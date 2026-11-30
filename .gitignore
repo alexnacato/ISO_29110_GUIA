@@ -1,0 +1,24 @@
+# Flutter y Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+
+# Configuración local y secretos
+.idea/
+*.iml
+.vscode/settings.json
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+android/key.properties
+
+# Material de referencia conservado fuera del repositorio
+Guia_Actividad_ISO_29110_ESPE.pdf
+Iso29110.pdf
+Proyecto2Parcial.pdf
+G2_Taller_Practico (1).pdf
