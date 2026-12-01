@@ -21,3 +21,9 @@ Repositorio en preparación. La aplicación, los requisitos y las evidencias se 
 - `entrega/`: archivos finales revisados.
 
 Cada integrante aportará cambios propios mediante ramas por tarea y Pull Requests.
+
+## Plan de trabajo
+
+La [ruta de entregables y cronograma relativo](docs/ROADMAP.md) relaciona las tareas de los cuatro integrantes con los criterios de la rúbrica. Es una propuesta que el equipo debe revisar y ajustar según su disponibilidad real.
+
+La [guía operativa del equipo](docs/GUIA_OPERATIVA_EQUIPO.md) detalla ramas, commits previstos, responsabilidades, pruebas y evidencias desde el inicio hasta la entrega. También señala las decisiones que requieren validación del docente o del cliente interno.
