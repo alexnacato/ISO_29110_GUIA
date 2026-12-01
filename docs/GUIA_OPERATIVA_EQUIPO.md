@@ -5,6 +5,29 @@
 **Equipo previsto:** Alexander Ñacato, Leidy Saraguro, Jerson Llumiquinga y Ariel Llumiquinga.  
 **Tiempo:** D1–D14 son jornadas de trabajo relativas. Leidy debe registrar fechas reales, horas y fecha límite de Moodle antes de convertirlas en calendario.
 
+## Empiecen aquí: versión sencilla
+
+Esta guía tiene tablas detalladas para consultar **cuando llegue cada etapa**. No hay que ejecutar todas las filas hoy, crear 34 tarjetas ni hacer un commit por cada renglón. La guía ESPE pide **aportes reales de los cuatro**, los módulos y los siete entregables; no fija un número de commits por persona. El Kanban tiene 17 tareas iniciales y se puede empezar con ellas.
+
+1. **Publicar la base común.** Las ramas `docs/project-roadmap` (guía, plantilla y Kanban) y `chore/flutter-web-scaffold` ya están subidas a GitHub. Verificar si sus PR existen; abrirlas si faltan, revisarlas e integrarlas en `main`. Así todos descargan la misma versión.
+2. **Tomar una tarea inicial por persona.** Alexander verifica el esqueleto Flutter y prepara el diseño; Leidy toma **TK-002** (disponibilidad, roles y riesgos); Ariel toma **TK-003** (requisitos); Jerson prepara su escenario y casos, y valida los requisitos en **TK-004** cuando Ariel le entregue un borrador. Cada uno puede investigar sus partes asignadas en paralelo.
+3. **Mostrar un resultado real.** Cada persona trabaja en su rama, guarda al menos un cambio sustantivo con su propia cuenta, abre una PR hacia `main` y pide revisión. En la tarjeta del Kanban deja el enlace de la PR o de la evidencia. **Hecha** significa que el resultado se comprobó; los pendientes quedan visibles.
+
+### Primera tarea de cada integrante
+
+| Persona y tarjeta | Qué hace primero | Archivo o resultado que sube | Rama y primer commit de ejemplo | Quién comprueba |
+|---|---|---|---|---|
+| **Alexander — TK-001** | Comprueba que el esqueleto Flutter arranque y que su rama se pueda integrar. Después prepara diseño cuando estén validados los requisitos. | PR de `chore/flutter-web-scaffold` con prueba real; luego `docs/diseno_software.md`. | El commit `1f4ef8a` del esqueleto ya existe; para el diseño: `docs/software-design` y `docs(design): define architecture and user flows`. | Ariel revisa diseño/código; Jerson prueba el recorrido. |
+| **Leidy — TK-002** | Pide disponibilidad, confirma roles y riesgos; consulta fecha de Moodle y situación del equipo de cuatro. Registra respuestas reales. | `docs/enunciado.md`, `docs/plan_proyecto.md` y acta real en `docs/evidencias/GP/`. | `docs/project-plan` → `docs(plan): define team schedule and estimates`. | Jerson revisa alcance; Ariel revisa viabilidad. |
+| **Ariel — TK-003** | Escribe RF-01–RF-15 y RNF-01–RNF-07 con criterios que se puedan probar. | `docs/requisitos.md` y `docs/trazabilidad.md`. | `docs/requirements` → `docs(requirements): specify functional acceptance criteria`. | Jerson valida necesidades como CL; Alexander revisa factibilidad. |
+| **Jerson — TK-004** | Explica el escenario de uso; cuando Ariel entregue requisitos, los revisa y registra su decisión. Mientras tanto puede iniciar sus fichas ISO. | `docs/evidencias/IS/validacion_requisitos.md` con observaciones reales; borradores propios en `docs/catalogo/`. | `docs/client-validation` → `docs(client): record requirement validation` cuando la revisión ocurra. | Ariel responde observaciones; Leidy registra la decisión. |
+
+**Cómo se sube:** quien redactó el resultado crea la rama indicada desde `main` actualizado, añade solo sus archivos, hace su commit con su cuenta, ejecuta `git push -u origin NOMBRE_RAMA` y abre una PR con **base `main`**. El mensaje de la tabla es un ejemplo; debe describir lo que realmente cambió. El paso a paso para alguien nuevo en Git está en la sección 3.2. La aprobación de una PR por código y la validación de Jerson como cliente son registros distintos.
+
+**Después del arranque:** Leidy, Ariel y Jerson redactan en paralelo sus **4 + 6 + 4** fichas/listas en archivos separados de `docs/catalogo/`; Ariel revisa fuentes y contenido. Alexander integra lo aprobado en la app. La evaluación guardada M4 precede al tablero M5, y el reporte M6 usa esa evaluación. Leidy registra avances y cambios durante el trabajo; al cierre reúne los siete entregables. Las secciones 4–12 explican el detalle y la evidencia para cada criterio de la rúbrica.
+
+**Para Leidy hoy:** abrir TK-002, pedir confirmación de disponibilidad y roles, consultar fecha de Moodle y situación del equipo de cuatro, y registrar respuestas reales. El plan y el acta se redactan con esos datos; las cuatro fichas asignadas a Leidy pueden avanzar después en archivos separados. Las tareas de informe y entrega final corresponden al cierre.
+
 ## 1. Decisiones que deben resolverse al inicio
 
 1. **Número de integrantes:** la guía de la actividad indica «grupal, de 3 estudiantes», pero este proyecto se ha planificado para cuatro. Leidy debe consultar al docente y guardar la respuesta real antes de presentar la composición del equipo como aprobada. Mientras tanto, las tareas de este documento están repartidas entre cuatro.
@@ -16,9 +39,9 @@
 ## 2. Estado inicial comprobado y regla de verdad
 
 - `main` contiene el README inicial; `chore/flutter-web-scaffold` contiene un esqueleto Flutter Web pendiente de integrar por PR.
-- `docs/project-roadmap` contiene el commit `a3a7d8b` del cronograma. Al revisar esta guía, el archivo y el libro Kanban están todavía **sin seguimiento Git** en esa rama; se deben revisar, añadir, confirmar y subir antes de abrir o actualizar su PR. No están en `main` por el solo hecho de existir en la carpeta local.
+- `docs/project-roadmap` contiene el cronograma (`a3a7d8b`) y el commit `2c73a77` con la guía, plantilla y Kanban; la rama sigue a `origin/docs/project-roadmap`. Verificar su PR e integración en `main` antes de indicar al equipo que actualice esa rama base.
 - El libro [Kanban_ISO29110.xlsm](gestion/Kanban_ISO29110.xlsm) sirve para coordinar tareas; **no sustituye** el sistema web, los commits, las pruebas ni las evidencias GP/IS.
-- Cada commit de las tablas siguientes es una **unidad de trabajo prevista**, con un mensaje sugerido. Solo se crea cuando los archivos descritos existen y el trabajo se realizó. Nadie simula autores, revisiones, aprobaciones, resultados de pruebas, fechas o aceptación.
+- Cada fila de las tablas siguientes es una **idea de resultado y de mensaje de commit**, no un commit obligatorio. Varias filas pueden cerrarse con una PR y commits reales de una misma tarea. Nadie simula autores, revisiones, aprobaciones, resultados de pruebas, fechas o aceptación.
 - Si cambia la solución técnica o el orden, Leidy registra el cambio y se actualiza esta guía. Un PR pequeño y real vale más que acumular commits vacíos para completar una cifra.
 
 ## 3. Flujo Git obligatorio para todos
@@ -58,7 +81,7 @@
 
 **Importante para este repositorio:** la carpeta antigua `Proyecto2paricalAseguramiento` es material de referencia y tiene otro Git local sin commits. Los aportes de esta guía van al clon de `ISO_29110_GUIA`, cuyo remoto figura arriba. Si se reutiliza un archivo del prototipo anterior, el autor lo revisa, adapta y prueba en una rama de este repositorio antes de confirmarlo.
 
-**Primera integración del equipo:** Alexander comprueba `git status` en `docs/project-roadmap`, revisa el cambio del README y el contenido del `.xlsm`, añade expresamente `docs/GUIA_OPERATIVA_EQUIPO.md` y `docs/gestion/Kanban_ISO29110.xlsm`, confirma solo su revisión y sube la rama con `git push -u origin docs/project-roadmap`. Si incorpora los scripts de generación, los revisa y los añade por separado; el libro ya creado no necesita volver a generarse para usarlo. Abre la PR de esa rama hacia `main`. Verifica también si ya existe una PR de `chore/flutter-web-scaffold`; si no existe, la abre desde esa rama remota. Ambas integraciones se comprueban en `main` antes de que los demás creen ramas que dependan de ellas.
+**Primera integración del equipo:** `docs/project-roadmap` y `chore/flutter-web-scaffold` ya están publicadas como ramas remotas. Alexander comprueba si cada una tiene PR hacia `main`, la abre si falta y coordina la revisión. Cuando estén integradas, Leidy avisa al equipo para que actualice `main`. Los scripts de generación del Kanban siguen fuera del commit y se revisan aparte solo si el equipo decide versionarlos.
 
 ### 3.2 Un ciclo completo de trabajo, desde la tarea hasta `main`
 
@@ -100,34 +123,12 @@ Después de integrar, cada persona ejecuta `git switch main` y `git pull --ff-on
 
 El libro está en [Kanban_ISO29110.xlsm](gestion/Kanban_ISO29110.xlsm). Tiene las hojas **Tablero**, **Tareas**, **Guia** y **Configuracion**. La hoja **Tareas** contiene `ID`, `Tarea`, `Hito`, `Responsable`, `Estado`, `Prioridad`, `Inicio`, `Vencimiento`, `Avance %`, `Días restantes`, `Alerta` y `Notas`. El equipo edita las columnas de datos de la tarea y deja que las fórmulas calculen días y alerta. La hoja **Tablero** sirve para mirar el progreso; la decisión y la evidencia siguen en los documentos y PR.
 
-1. Leidy crea o identifica una fila por resultado revisable, con ID único, responsable, jornada D1–D14, prioridad y fecha real cuando se confirme el plazo. En **Notas** escribe el RF/RNF o GP/IS, la rama prevista, el criterio de terminado y, al avanzar, enlaces a PR, commit, prueba o documento. Si una fila cubre más de un resultado independiente, dividirla para poder revisar cada uno.
+1. Leidy usa primero las tarjetas existentes, con su responsable y jornada D1–D14. En **Notas** escribe los pendientes concretos y, al avanzar, el enlace a PR, prueba o documento. Crea otra tarjeta solo si un trabajo importante necesita seguimiento propio.
 2. Usar exactamente estos estados de **Configuracion**: **Por hacer** cuando aún no inicia; **En curso** mientras se produce; **En revisión** cuando hay PR o evidencia esperando a otro integrante; **Bloqueada** cuando falta acceso, decisión o dependencia, con causa y responsable de desbloqueo en Notas; **Hecha** solo cuando el resultado se comprobó y, si corresponde, la PR quedó integrada en `main`. El porcentaje de avance no reemplaza esa condición.
 3. Al inicio de cada jornada, cada responsable toma sus filas y Leidy revisa dependencias; al cierre, añade enlace y resultado real, y actualiza estado. Si una tarea se retrasa, registra la causa, la acción y la fecha ajustada en el plan GP.2/GP.3. El Kanban coordina el trabajo, pero una casilla **Hecha** no demuestra una prueba o aceptación que no se haya ejecutado.
 4. Como el archivo es un `.xlsm` compartido, Leidy coordina quién lo edita y publica una versión revisada; los demás comunican sus cambios o trabajan sobre filas distintas con una estrategia acordada para evitar sobrescribir el libro. Los scripts de `scripts/` son para construir o comprobar el tablero; **no** se ejecutan como parte del flujo diario de mover tareas.
 
-**Cobertura pendiente del tablero:** el libro contiene **17 tarjetas iniciales (TK-001–TK-017)**. Son un resumen y todavía no separan todos los resultados exigidos por las tablas de este guion. Antes de usarlo como control de la rúbrica, Leidy crea las siguientes tarjetas o comprueba que ya existan con otro ID. Los IDs siguientes son **propuestos**, no registros ya creados; al añadirlos se conserva la numeración única del libro. Cada tarjeta recibe enlace a su PR/evidencia en **Notas** y pasa a **Hecha** solo tras comprobar su condición de cierre.
-
-| ID propuesto | Resultado que falta controlar por separado | Responsable | Hito |
-|---|---|---|---|
-| TK-018 | Integrar esta guía y el Kanban mediante PR; verificar también la PR del esqueleto Flutter | Alexander | D1 |
-| TK-019 | Confirmar con el docente el equipo de cuatro y registrar fecha oficial de Moodle | Leidy | D1–D2 |
-| TK-020 | Enunciado, plan, acta inicial real y revisión del plan IS.1 | Leidy | D2 |
-| TK-021 | Cuatro fichas/listas de Leidy, con fuentes y revisión de Ariel | Leidy | D5–D7 |
-| TK-022 | Cuatro fichas/listas de Jerson, con fuentes y revisión de Ariel | Jerson | D5–D7 |
-| TK-023 | Seis fichas/listas de Ariel y cobertura de tareas GP/IS en 5-1-2 | Ariel | D5–D7 |
-| TK-024 | Cargar y probar las 14 listas con ítems únicos y evidencias persistentes | Alexander | D8 |
-| TK-025 | Crear gráficos, brechas NC/P y acciones de mejora del tablero M5 | Alexander | D10 |
-| TK-026 | Implementar M7: usuarios, permisos efectivos y edición de contenido sin recompilar | Alexander | D12 |
-| TK-027 | Probar RNF-01–RNF-07 y registrar versión, ambiente, esperado y observado | Jerson | D12–D13 |
-| TK-028 | Desplegar o instalar en otro equipo y verificar acceso con usuario de prueba | Alexander | D12–D13 |
-| TK-029 | Redactar y comprobar manual de usuario | Jerson | D13 |
-| TK-030 | Redactar y reproducir manual técnico de instalación y mantenimiento | Alexander | D13 |
-| TK-031 | Generar desde la app y cotejar el reporte de la evaluación de ejemplo | Alexander | D13 |
-| TK-032 | Completar índice y paquete de evidencias GP.1–GP.4 e IS.1–IS.6 | Leidy | D13 |
-| TK-033 | Ejecutar aceptación final y registrar decisión real del cliente interno | Jerson | D14 |
-| TK-034 | Ensayar presentación de diez minutos con participación de los cuatro | Leidy | D14 |
-
-Las tarjetas TK-002, TK-016 y TK-017 existentes siguen siendo útiles para coordinación y cierre; las nuevas permiten saber **qué producto concreto falta**. Si un ID ya se empleó al trabajar el libro, usar el siguiente libre y conservar la relación con esta tabla en Notas.
+**Las 17 tarjetas actuales bastan para arrancar.** Cada tarjeta es un resultado grande; en **Notas** se puede poner una lista corta de pendientes y enlaces a PR o evidencias. Leidy solo crea una tarjeta adicional cuando un trabajo importante queda sin responsable o se necesita controlar una entrega por separado. Hoy se usa **TK-002** para el arranque de Leidy; **TK-016 y TK-017** corresponden al cierre. No hay obligación de llegar a 34 tarjetas.
 
 ## 4. Reparto exacto de las 14 partes
 
@@ -173,11 +174,11 @@ En el Kanban, una ficha pública completa puede pasar a **En revisión** aunque 
 
 ## 5. Secuencia de Alexander Ñacato — diseño, programación y despliegue
 
-**Rol:** DIS/PR. **Revisor principal:** Ariel para diseño, código y seguridad; Jerson ejecuta pruebas de uso. Cada fila representa un commit sugerido después de completar su resultado.
+**Rol:** DIS/PR. **Revisor principal:** Ariel para diseño, código y seguridad; Jerson ejecuta pruebas de uso. Cada fila describe un resultado posible; el mensaje es un ejemplo y no exige un commit separado.
 
 | Orden / jornada | Rama | Commit sugerido | Archivos y resultado comprobable |
 |---|---|---|---|
-| A00 · D1 | `docs/project-roadmap` | `docs(plan): add team execution guide and task board` | Revisar y subir este archivo y `docs/gestion/Kanban_ISO29110.xlsm`; revisar los scripts por separado si se van a versionar. Son herramientas de coordinación, no evidencia de módulos terminados. El commit previo `a3a7d8b` del cronograma ya existe. |
+| A00 · D1 | `docs/project-roadmap` | `docs(plan): add team guide catalog template and kanban` | **Ya existe** `2c73a77` en la rama remota; comprobar su PR e integración en `main`. No repetir este commit sin cambios reales. |
 | A01 · D1 | `chore/flutter-web-scaffold` | `chore(flutter): scaffold web application` | **Ya existe** `1f4ef8a`; abrir o terminar PR, confirmar que `flutter pub get`, análisis y arranque web funcionan en otra máquina. No crear un segundo commit con este mensaje sin cambios reales. |
 | A02 · D2–D3 | `docs/software-design` | `docs(design): define architecture and user flows` | `docs/diseno_software.md`: capas de presentación, negocio y datos; flujos M1–M7; mapa de navegación y relación RF → componentes. Depende de requisitos validados. |
 | A03 · D3–D4 | `docs/software-design` | `docs(design): specify persistence and access control` | En el mismo diseño: entidades de la Tabla 5, decisión de almacenamiento, autenticación, hash, permisos, evidencias, respaldo y forma de añadir normas sin recompilar; revisión de Ariel. |
