@@ -1,0 +1,100 @@
+import 'answer_store.dart';
+import 'evaluation_store.dart';
+import 'score.dart';
+
+class EvaluationScore {
+  const EvaluationScore({
+    required this.evaluation,
+    required this.summary,
+    required this.processes,
+  });
+
+  final Evaluation evaluation;
+  final ScoreSummary summary;
+  final Map<String, ScoreSummary> processes;
+}
+
+class OrganizationScore {
+  const OrganizationScore({
+    required this.organization,
+    required this.latest,
+    required this.averagePercent,
+    required this.includedNorms,
+    required this.gaps,
+    required this.states,
+  });
+
+  final Organization organization;
+  final List<EvaluationScore> latest;
+  final double? averagePercent;
+  final int includedNorms;
+  final int gaps;
+  final Map<ApplicationState, int> states;
+}
+
+/// Calcula siempre desde las respuestas guardadas para evitar cifras obsoletas.
+class ScoreService {
+  ScoreService(this.store);
+
+  final EvaluationStore store;
+  final ScoreCalculator calculator = const ScoreCalculator();
+
+  EvaluationScore? forEvaluation(int id) {
+    final evaluation = store.getEvaluation(id);
+    if (evaluation == null) return null;
+    final items = store.answers.itemsForVersion(evaluation.checklistVersionId);
+    final scoreItems = <ScoreItem>[
+      for (final item in items)
+        _scoreItem(
+          item,
+          store.answers.getAnswer(evaluationId: id, itemId: item.id),
+        ),
+    ];
+    return EvaluationScore(
+      evaluation: evaluation,
+      summary: calculator.calculate(scoreItems),
+      processes: calculator.byProcess(scoreItems),
+    );
+  }
+
+  OrganizationScore? forOrganization(int id) {
+    final organization = store.getOrganization(id);
+    if (organization == null) return null;
+    final latest = <EvaluationScore>[];
+    final seenParts = <String>{};
+    for (final evaluation in store.evaluationsForOrganization(id)) {
+      if (!seenParts.add(evaluation.partCode)) continue;
+      latest.add(forEvaluation(evaluation.id)!);
+    }
+    final included = latest.where(
+      (result) =>
+          result.summary.evaluated > 0 && result.summary.percent != null,
+    );
+    final scores = included.toList(growable: false);
+    final average = scores.isEmpty
+        ? null
+        : scores
+                  .map((result) => result.summary.percent!)
+                  .reduce((a, b) => a + b) /
+              scores.length;
+    final states = <ApplicationState, int>{};
+    for (final result in latest) {
+      final state = result.summary.state;
+      states[state] = (states[state] ?? 0) + 1;
+    }
+    return OrganizationScore(
+      organization: organization,
+      latest: List.unmodifiable(latest),
+      averagePercent: average,
+      includedNorms: scores.length,
+      gaps: latest.fold(0, (sum, result) => sum + result.summary.gaps),
+      states: Map.unmodifiable(states),
+    );
+  }
+
+  ScoreItem _scoreItem(ChecklistItem item, Answer? answer) => ScoreItem(
+    process: item.process,
+    value: answer?.value,
+    hasEvidence: answer?.evidenceUrl?.isNotEmpty ?? false,
+  );
+}

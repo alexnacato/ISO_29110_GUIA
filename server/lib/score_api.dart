@@ -1,0 +1,109 @@
+import 'dart:convert';
+
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+
+import 'evaluation_store.dart';
+import 'request_security.dart';
+import 'score.dart';
+import 'score_service.dart';
+
+const academicStateNotice =
+    'Los rangos son una convención académica de la actividad y no sustituyen '
+    'el dictamen de un organismo certificador acreditado.';
+
+class ScoreApi {
+  ScoreApi(EvaluationStore store)
+    : security = RequestSecurity(store.auth),
+      scores = ScoreService(store);
+
+  final RequestSecurity security;
+  final ScoreService scores;
+
+  Handler get handler {
+    final router = Router()
+      ..get('/api/evaluations/<id>/score', _evaluation)
+      ..get('/api/organizations/<id>/score', _organization);
+    return router.call;
+  }
+
+  Response _evaluation(Request request, String id) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final parsed = int.tryParse(id);
+    if (parsed == null || parsed < 1) {
+      return _json(400, {'error': 'ID inválido.'});
+    }
+    final result = scores.forEvaluation(parsed);
+    if (result == null) {
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    }
+    return _json(200, {
+      'evaluationId': result.evaluation.id,
+      'partCode': result.evaluation.partCode,
+      'score': _summaryJson(result.summary),
+      'processes': result.processes.map(
+        (name, summary) => MapEntry(name, _summaryJson(summary)),
+      ),
+      'notice': academicStateNotice,
+    });
+  }
+
+  Response _organization(Request request, String id) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final parsed = int.tryParse(id);
+    if (parsed == null || parsed < 1) {
+      return _json(400, {'error': 'ID inválido.'});
+    }
+    final result = scores.forOrganization(parsed);
+    if (result == null) {
+      return _json(404, {'error': 'Organización no encontrada.'});
+    }
+    return _json(200, {
+      'organizationId': result.organization.id,
+      'averagePercent': result.averagePercent,
+      'includedNorms': result.includedNorms,
+      'gaps': result.gaps,
+      'states': result.states.map(
+        (state, count) => MapEntry(state.name, count),
+      ),
+      'latest': [
+        for (final score in result.latest)
+          {
+            'evaluationId': score.evaluation.id,
+            'partCode': score.evaluation.partCode,
+            'createdAt': score.evaluation.createdAt.toIso8601String(),
+            'score': _summaryJson(score.summary),
+          },
+      ],
+      'notice': academicStateNotice,
+    });
+  }
+
+  Response? _guard(Request request) => security.session(request) == null
+      ? _json(401, {'error': 'Sesión requerida.'})
+      : null;
+
+  Map<String, Object?> _summaryJson(ScoreSummary score) => {
+    'total': score.total,
+    'C': score.c,
+    'P': score.p,
+    'NC': score.nc,
+    'NA': score.na,
+    'pending': score.pending,
+    'missingEvidence': score.missingEvidence,
+    'gaps': score.gaps,
+    'percent': score.percent,
+    'state': score.state.name,
+  };
+
+  Response _json(int status, Map<String, Object?> body) => Response(
+    status,
+    body: jsonEncode(body),
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  );
+}
