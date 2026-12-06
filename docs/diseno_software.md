@@ -1,6 +1,6 @@
 # Diseño técnico de la aplicación ISO/IEC 29110
 
-**Autor:** Alexander Ñacato. **Estado:** propuesta técnica para revisión de Ariel y validación de flujos por Jerson. **Fecha:** 2026-12-06. Esta propuesta no sustituye los RF/RNF ni la decisión de cliente que todavía deben registrarse.
+**Autor:** Alexander Ñacato. **Estado:** propuesta técnica para revisión de Ariel y validación de flujos por Jerson. **Fecha:** 2026-12-06. Se contrasta con el borrador de requisitos de Ariel en la PR #9; sus decisiones DP-01–DP-09 aún requieren validación del cliente y no se tratan como línea base.
 
 ## 1. Alcance y decisiones
 
@@ -24,11 +24,11 @@ La interfaz se conecta a rutas `/api/...` del mismo origen que sirve el sitio. E
 
 ## 3. Navegación y flujos
 
-1. **M1–M3, RF-01–RF-04:** catálogo → grupo o búsqueda/mapa → ficha → fuente oficial. La ficha distingue acceso gratuito, de pago o institucional. Sin fuente revisada muestra «Ficha en revisión» y no habilita el enlace. Las 14 fichas y enlaces se cargan tras la revisión de contenido de Ariel; Jerson los prueba uno a uno.
-2. **M4, RF-05/RF-06/RF-14:** evaluador inicia sesión → crea o elige organización → crea evaluación para un perfil y versión de lista → responde C/P/NC/NA por ítem → añade evidencia, responsable, fecha y observación → guarda → cierra y reabre. Cada modificación crea un evento de historial; la respuesta vigente es la última versión aceptada.
-3. **M5:** tablero lee respuestas guardadas; agrupa por parte/proceso/organización y calcula el porcentaje con `((C + 0,5 × P) / (T − NA)) × 100`. Si no hay respuestas aplicables muestra «Sin datos evaluables», no un 0 % engañoso. Las brechas NC/P enlazan a los ítems y a una acción de mejora.
+1. **M1–M3, RF-01–RF-04/RF-16:** catálogo → grupo o búsqueda/mapa → ficha → fuente oficial. La búsqueda debe considerar código, título y contenido de la ficha sin distinguir mayúsculas ni tildes; la búsqueda actual por código/título requiere esa ampliación. La ficha distingue acceso gratuito, de pago o institucional. Sin fuente revisada muestra «Ficha en revisión» y no habilita el enlace. Las 14 fichas y enlaces se cargan tras la revisión de contenido de Ariel; Jerson los prueba uno a uno. El borrador de Ariel propone exigir inicio de sesión incluso para la biblioteca (DP-01); hasta que Jerson lo valide, el diseño conserva esa decisión como abierta.
+2. **M4, RF-05/RF-06/RF-14:** evaluador inicia sesión → crea o elige organización → crea evaluación para un perfil y versión de lista → responde C/P/NC/NA por ítem → añade evidencia, responsable, fecha y observación → guarda → cierra y reabre. Cada modificación crea un evento de historial; la respuesta vigente es la última versión aceptada. El borrador propone que una evaluación finalizada sea inmutable y el avance posterior se registre en otra evaluación (DP-08).
+3. **M5:** tablero lee respuestas guardadas; agrupa por parte/proceso/organización y calcula el porcentaje con `((C + 0,5 × P) / (T − NA)) × 100`. El denominador incluye los ítems sin responder y excluye NA según la propuesta DP-04; debe mostrar cuántos faltan. Si todos son NA no calcula porcentaje (DP-02). Un 0 % con respuestas NC corresponde a «En inicio» (DP-03). El estado se determina con el porcentaje exacto y solo el número visible se redondea (DP-06). La propuesta DP-05 exige evidencia en cada C para mostrar «Conforme». El agregado de organización propuesto es un promedio simple de la evaluación más reciente de cada norma (DP-09). Estas reglas se fijan después de la validación de Jerson. Las brechas NC/P enlazan a los ítems y a una acción de mejora.
 4. **M6:** reporte se genera desde una evaluación guardada e identificada, con fecha, organización, responsable, norma, porcentaje, estado, brechas y referencias. El reporte y el tablero usan el mismo cálculo del servicio.
-5. **M7:** administrador gestiona usuarios, normas/partes, apartados e ítems. Los cambios quedan auditados y se ven al volver a cargar. Evaluador gestiona sus evaluaciones; consultor solo lee lo autorizado. Jerson prueba las tres cuentas y solicitudes denegadas directamente contra la API.
+5. **M7:** administrador gestiona usuarios, normas/partes, apartados e ítems. Los cambios quedan auditados y se ven al volver a cargar. Evaluador gestiona sus evaluaciones; consultor solo lee lo autorizado. La posibilidad de ver tablero, historial y exportar reportes para el consultor depende de DP-07. Jerson prueba las tres cuentas y solicitudes denegadas directamente contra la API.
 
 ## 4. Entidades y reglas de datos
 
