@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:iso_29110_server/answer_store.dart';
+import 'package:iso_29110_server/auth_store.dart';
+import 'package:iso_29110_server/evaluation_api.dart';
+import 'package:iso_29110_server/evaluation_store.dart';
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test(
+    'solo roles de escritura crean; consultor consulta datos guardados',
+    () async {
+      final store = EvaluationStore.inMemory();
+      try {
+        await store.auth.createInitialAdmin(
+          username: 'admin',
+          displayName: 'Alexander',
+          password: 'clave-de-prueba-segura',
+        );
+        final admin = (await store.auth.login(
+          'admin',
+          'clave-de-prueba-segura',
+        ))!;
+        await store.auth.createUser(
+          adminToken: admin.token,
+          username: 'consulta',
+          displayName: 'Consultor',
+          password: 'otra-clave-de-prueba',
+          role: UserRole.consultant,
+        );
+        final consultant = (await store.auth.login(
+          'consulta',
+          'otra-clave-de-prueba',
+        ))!;
+        final handler = EvaluationApi(store).handler;
+        final checklistId = store.registerReviewedChecklist(
+          partCode: '29110-5-1-2',
+          version: 'solo-prueba',
+          reviewedAt: DateTime.utc(2026, 12, 6),
+          items: const [
+            ChecklistItemDraft(
+              code: 'prueba-01',
+              process: 'GP',
+              question: 'Pregunta de prueba',
+              expectedEvidence: 'Evidencia de prueba',
+              responsibleRole: 'GP',
+              source: 'Dato de prueba, no contenido aprobado',
+            ),
+          ],
+        );
+
+        final unauthenticated = await handler(
+          _request('POST', '/api/organizations', body: {'name': 'Equipo'}),
+        );
+        expect(unauthenticated.statusCode, 401);
+
+        final missingCsrf = await handler(
+          _request(
+            'POST',
+            '/api/organizations',
+            login: admin,
+            body: {'name': 'Equipo'},
+          ),
+        );
+        expect(missingCsrf.statusCode, 403);
+
+        final consultantWrite = await handler(
+          _request(
+            'POST',
+            '/api/organizations',
+            login: consultant,
+            csrf: true,
+            body: {'name': 'Equipo'},
+          ),
+        );
+        expect(consultantWrite.statusCode, 403);
+
+        final created = await handler(
+          _request(
+            'POST',
+            '/api/organizations',
+            login: admin,
+            csrf: true,
+            body: {
+              'name': 'Equipo',
+              'peopleCount': 4,
+              'targetProfile': 'Básico',
+            },
+          ),
+        );
+        expect(created.statusCode, 201);
+        final organizationId = (jsonDecode(
+          await created.readAsString(),
+        ) as Map<String, dynamic>)['id'];
+
+        final evaluation = await handler(
+          _request(
+            'POST',
+            '/api/organizations/$organizationId/evaluations',
+            login: admin,
+            csrf: true,
+            body: {'checklistVersionId': checklistId},
+          ),
+        );
+        expect(evaluation.statusCode, 201);
+        final data =
+            jsonDecode(await evaluation.readAsString()) as Map<String, dynamic>;
+        expect(data['evaluator'], 'Alexander');
+        expect(data['partCode'], '29110-5-1-2');
+
+        final read = await handler(
+          _request(
+            'GET',
+            '/api/organizations/$organizationId/evaluations',
+            login: consultant,
+          ),
+        );
+        expect(read.statusCode, 200);
+        final list =
+            jsonDecode(await read.readAsString()) as Map<String, dynamic>;
+        expect(list['evaluations'], hasLength(1));
+      } finally {
+        store.close();
+      }
+    },
+  );
+}
+
+Request _request(
+  String method,
+  String path, {
+  LoginResult? login,
+  bool csrf = false,
+  Map<String, Object>? body,
+}) => Request(
+  method,
+  Uri.parse('http://localhost$path'),
+  headers: {
+    if (login != null) 'cookie': 'iso29110_session=${login.token}',
+    if (login != null && csrf) 'x-csrf-token': login.csrfToken,
+  },
+  body: body == null ? null : jsonEncode(body),
+);
