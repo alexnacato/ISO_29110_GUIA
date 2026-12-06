@@ -99,4 +99,71 @@ void main() {
       directory.deleteSync(recursive: true);
     }
   });
+
+  test('cambio de rol revoca sesiones y no deja al admin sin rol', () async {
+    final store = EvaluationStore.inMemory();
+    try {
+      final administrator = await store.auth.createInitialAdmin(
+        username: 'admin',
+        displayName: 'Admin',
+        password: 'clave-de-prueba-segura',
+      );
+      final admin = (await store.auth.login(
+        'admin',
+        'clave-de-prueba-segura',
+      ))!;
+      final user = await store.auth.createUser(
+        adminToken: admin.token,
+        username: 'evaluador',
+        displayName: 'Evaluador',
+        password: 'otra-clave-de-prueba',
+        role: UserRole.evaluator,
+      );
+      final evaluator = (await store.auth.login(
+        'evaluador',
+        'otra-clave-de-prueba',
+      ))!;
+
+      store.auth.updateUser(
+        adminToken: admin.token,
+        userId: user.id,
+        displayName: 'Consultor',
+        role: UserRole.consultant,
+        active: true,
+      );
+      expect(store.auth.authenticate(evaluator.token), isNull);
+      expect(store.auth.getUser(user.id)?.role, UserRole.consultant);
+      expect(store.auth.listUsers(adminToken: admin.token), hasLength(2));
+
+      expect(
+        () => store.auth.updateUser(
+          adminToken: admin.token,
+          userId: administrator.id,
+          displayName: 'Admin',
+          role: UserRole.consultant,
+          active: true,
+        ),
+        throwsStateError,
+      );
+      expect(
+        store.auth.getUser(administrator.id)?.role,
+        UserRole.administrator,
+      );
+
+      store.auth.updateUser(
+        adminToken: admin.token,
+        userId: user.id,
+        displayName: 'Consultor',
+        role: UserRole.consultant,
+        active: false,
+      );
+      expect(store.auth.getUser(user.id)?.active, isFalse);
+      expect(
+        await store.auth.login('evaluador', 'otra-clave-de-prueba'),
+        isNull,
+      );
+    } finally {
+      store.close();
+    }
+  });
 }
