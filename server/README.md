@@ -16,6 +16,8 @@ dart run bin/serve.dart .\datos.sqlite
 
 El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el puerto. Detrás de un proxy HTTPS, fija `ISO29110_SECURE_COOKIES=true` y conserva el servicio ligado a la interfaz local. El archivo `datos.sqlite` contiene cuentas y evaluaciones: no lo subas a Git. Haz una copia de seguridad mientras el servicio esté detenido. La interfaz Flutter y el despliegue externo siguen pendientes.
 
+`ScoreCalculator` aplica la fórmula y los casos especiales aceptados por Jerson en la PR #19 (DP-02 a DP-06): pendientes cuentan en el total, todos NA no tienen porcentaje, cero evaluado es «No iniciado», cero con respuestas NC es «En inicio», y 100 % sin evidencia en cada C queda «Casi conforme». La clasificación usa el valor exacto; la interfaz podrá redondear solo para mostrarlo. La PR #19 y la actualización de la línea base de requisitos aún deben integrarse antes de cerrar M5.
+
 Desde esta carpeta, con el SDK de Dart disponible:
 
 ```powershell
