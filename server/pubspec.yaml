@@ -6,6 +6,8 @@ environment:
   sdk: ^3.13.7
 
 dependencies:
+  crypto: ^3.0.8
+  password_guard: ^1.0.5
   sqlite3: ^3.9.2
 
 dev_dependencies:
