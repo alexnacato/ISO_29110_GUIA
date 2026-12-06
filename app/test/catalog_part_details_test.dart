@@ -1,0 +1,117 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:iso_29110_guia/catalog/catalog.dart';
+import 'package:iso_29110_guia/catalog/catalog_part_page.dart';
+
+void main() {
+  final detailsJson = <String, dynamic>{
+    'edition': '2020',
+    'introduction': 'Introducción sustentada en la fuente.',
+    'purpose': 'Guiar la evaluación.',
+    'audience': 'Evaluadores.',
+    'profiles': 'Aplicable a perfiles de software.',
+    'content': 'Resumen del contenido consultado.',
+    'relationships': 'Se relaciona con la parte 4-1.',
+    'citation': 'ISO/IEC. (2020). Título. ISO.',
+    'sourceUrl': 'https://www.iso.org/standard/71951.html',
+    'consultedOn': '2026-12-05',
+    'access': 'paid',
+  };
+
+  testWidgets('la ficha revisada muestra campos y abre la fuente oficial', (
+    tester,
+  ) async {
+    final details = CatalogPartDetails.fromJson(detailsJson);
+    final catalog = Catalog.fromJson(
+      '[{"code":"29110-3-1","title":"Guía de evaluación","group":"Evaluación"}]',
+      detailsByCode: {'29110-3-1': details},
+    );
+    Uri? openedUrl;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CatalogPartPage(
+          part: catalog.parts.single,
+          openUrl: (uri) async {
+            openedUrl = uri;
+            return true;
+          },
+        ),
+      ),
+    );
+
+    expect(find.text('Guía de evaluación'), findsOneWidget);
+    expect(find.text('2020'), findsOneWidget);
+    expect(find.text('Introducción sustentada en la fuente.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Consultar fuente oficial'), 250);
+    expect(find.text('De pago'), findsOneWidget);
+    await tester.tap(find.text('Consultar fuente oficial'));
+    await tester.pump();
+    expect(openedUrl, Uri.parse('https://www.iso.org/standard/71951.html'));
+  });
+
+  testWidgets('una ficha pendiente no ofrece un enlace sin revisar', (
+    tester,
+  ) async {
+    const part = CatalogPart(
+      code: '29110-1-1',
+      title: 'Visión general',
+      group: 'Visión general',
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: CatalogPartPage(part: part)),
+    );
+
+    expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
+    expect(find.text('Consultar fuente oficial'), findsNothing);
+  });
+
+  test('rechaza fichas sin fuente HTTPS o tipo de acceso válido', () {
+    expect(
+      () => CatalogPartDetails.fromJson({
+        ...detailsJson,
+        'sourceUrl': 'http://www.iso.org/standard/71951.html',
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => CatalogPartDetails.fromJson({...detailsJson, 'access': 'unknown'}),
+      throwsFormatException,
+    );
+  });
+
+  test('carga una ficha revisada desde su archivo individual', () async {
+    final bundle = _MemoryAssetBundle({
+      'assets/catalog.json': '[{"code":"29110-3-1","title":"Guía de evaluación","group":"Evaluación"}]',
+      'assets/parts/index.json': '["29110-3-1.json"]',
+      'assets/parts/29110-3-1.json': jsonEncode({
+        ...detailsJson,
+        'code': '29110-3-1',
+      }),
+    });
+
+    final catalog = await Catalog.load(bundle);
+
+    expect(catalog.parts.single.details?.access, CatalogAccess.paid);
+    expect(
+      catalog.parts.single.details?.sourceUrl,
+      Uri.parse('https://www.iso.org/standard/71951.html'),
+    );
+  });
+}
+
+class _MemoryAssetBundle extends CachingAssetBundle {
+  _MemoryAssetBundle(this.assets);
+
+  final Map<String, String> assets;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final content = assets[key];
+    if (content == null) throw FlutterError('No existe $key');
+    return ByteData.sublistView(Uint8List.fromList(utf8.encode(content)));
+  }
+}

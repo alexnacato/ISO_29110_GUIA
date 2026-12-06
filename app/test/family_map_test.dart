@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ISO/IEC 29110-5-1-2'), findsOneWidget);
-    expect(find.text('Información detallada en preparación.'), findsOneWidget);
+    expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
   });
 
   testWidgets('el índice también abre una ficha de la parte', (tester) async {
@@ -38,14 +38,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ISO/IEC 29110-1-2'), findsOneWidget);
-    expect(find.text('Información detallada en preparación.'), findsOneWidget);
+    expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
   });
 
   testWidgets('el mapa presenta un enlace para cada una de las 14 partes', (
     tester,
   ) async {
     final fullCatalog = await Catalog.load(rootBundle);
-    await tester.pumpWidget(MaterialApp(home: CatalogPage(catalog: fullCatalog)));
+    await tester.pumpWidget(
+      MaterialApp(home: CatalogPage(catalog: fullCatalog)),
+    );
 
     await tester.tap(find.byTooltip('Mapa de la familia'));
     await tester.pumpAndSettle();
