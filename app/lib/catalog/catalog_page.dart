@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'catalog.dart';
+import 'catalog_part_page.dart';
+import 'family_map_page.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({required this.catalog, super.key});
@@ -22,7 +24,20 @@ class _CatalogPageState extends State<CatalogPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Guía ISO/IEC 29110')),
+      appBar: AppBar(
+        title: const Text('Guía ISO/IEC 29110'),
+        actions: [
+          IconButton(
+            tooltip: 'Mapa de la familia',
+            icon: const Icon(Icons.account_tree_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => FamilyMapPage(catalog: widget.catalog),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -54,6 +69,12 @@ class _CatalogPageState extends State<CatalogPage> {
                               child: ListTile(
                                 title: Text(part.title),
                                 subtitle: Text('ISO/IEC ${part.code}'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => CatalogPartPage(part: part),
+                                  ),
+                                ),
                               ),
                             ),
                         ],
