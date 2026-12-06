@@ -1,6 +1,6 @@
 # Aplicación Flutter Web
 
-Base técnica de la guía interactiva ISO/IEC 29110. `assets/catalog.json` contiene los códigos y títulos breves de las 14 partes individuales de la Tabla 6 de la guía ESPE, separados de la interfaz. Esta primera entrega de datos aún no muestra el catálogo en pantalla; las fichas, ediciones y enlaces requieren revisión de fuentes antes de incorporarse.
+La pantalla inicial muestra las 14 partes individuales de la Tabla 6 de la guía ESPE, agrupadas y con búsqueda por código o título. Los datos se cargan desde `assets/catalog.json`, separados de la interfaz. Las fichas, ediciones y enlaces requieren revisión de fuentes antes de incorporarse en cambios posteriores.
 
 Desde esta carpeta:
 
