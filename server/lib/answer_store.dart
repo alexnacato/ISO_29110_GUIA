@@ -232,19 +232,31 @@ class ChecklistItem {
     required this.id,
     required this.versionId,
     required this.code,
+    required this.process,
     required this.question,
+    required this.expectedEvidence,
+    required this.responsibleRole,
+    required this.source,
   });
 
   final int id;
   final int versionId;
   final String code;
+  final String process;
   final String question;
+  final String expectedEvidence;
+  final String responsibleRole;
+  final String source;
 
   factory ChecklistItem.fromRow(Row row) => ChecklistItem(
     id: row['id'] as int,
     versionId: row['checklist_version_id'] as int,
     code: row['code'] as String,
+    process: row['process'] as String,
     question: row['question'] as String,
+    expectedEvidence: row['expected_evidence'] as String,
+    responsibleRole: row['responsible_role'] as String,
+    source: row['source'] as String,
   );
 }
 

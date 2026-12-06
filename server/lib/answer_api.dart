@@ -1,0 +1,203 @@
+import 'dart:convert';
+
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+
+import 'answer_store.dart';
+import 'auth_store.dart';
+import 'evaluation_store.dart';
+import 'request_security.dart';
+
+/// Ítems y respuestas de una evaluación revisada.
+class AnswerApi {
+  AnswerApi(this.store) : security = RequestSecurity(store.auth);
+
+  final EvaluationStore store;
+  final RequestSecurity security;
+
+  Handler get handler {
+    final router = Router()
+      ..get('/api/evaluations/<id>/items', _items)
+      ..get('/api/evaluations/<id>/answers/<itemId>', _answer)
+      ..put('/api/evaluations/<id>/answers/<itemId>', _saveAnswer)
+      ..get('/api/evaluations/<id>/answers/<itemId>/history', _history);
+    return router.call;
+  }
+
+  Response _items(Request request, String id) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final evaluation = _evaluation(id);
+    if (evaluation == null) {
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    }
+    return _json(200, {
+      'items': store.answers
+          .itemsForVersion(evaluation.checklistVersionId)
+          .map(_itemJson)
+          .toList(),
+    });
+  }
+
+  Response _answer(Request request, String id, String itemId) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null || store.getEvaluation(ids.$1) == null) {
+      return _json(404, {'error': 'Evaluación o ítem no encontrado.'});
+    }
+    final answer = store.answers.getAnswer(
+      evaluationId: ids.$1,
+      itemId: ids.$2,
+    );
+    return answer == null
+        ? _json(404, {'error': 'Respuesta no encontrada.'})
+        : _json(200, _answerJson(answer));
+  }
+
+  Future<Response> _saveAnswer(
+    Request request,
+    String id,
+    String itemId,
+  ) async {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null || store.getEvaluation(ids.$1) == null) {
+      return _json(404, {'error': 'Evaluación o ítem no encontrado.'});
+    }
+    final body = await _readObject(request);
+    if (body == null ||
+        body['value'] is! String ||
+        body['responsible'] is! String ||
+        body['observedAt'] is! String ||
+        body['observation'] is! String ||
+        (body['evidenceUrl'] != null && body['evidenceUrl'] is! String) ||
+        (body['naReason'] != null && body['naReason'] is! String)) {
+      return _json(400, {'error': 'Datos de respuesta inválidos.'});
+    }
+    final valueName = (body['value'] as String).toLowerCase();
+    final value = AnswerValue.values
+        .where((v) => v.name == valueName)
+        .firstOrNull;
+    final observedAt = DateTime.tryParse(body['observedAt'] as String);
+    if (value == null || observedAt == null) {
+      return _json(400, {'error': 'Valor o fecha inválida.'});
+    }
+    try {
+      final answer = store.answers.saveAnswer(
+        evaluationId: ids.$1,
+        itemId: ids.$2,
+        value: value,
+        responsible: body['responsible'] as String,
+        observedAt: observedAt,
+        observation: body['observation'] as String,
+        evidenceUrl: body['evidenceUrl'] as String?,
+        naReason: body['naReason'] as String?,
+        changedBy: security.session(request)!.user.displayName,
+      );
+      return _json(200, _answerJson(answer));
+    } on ArgumentError {
+      return _json(400, {'error': 'Datos de respuesta inválidos.'});
+    } on StateError {
+      return _json(409, {'error': 'Ítem ajeno o evaluación cerrada.'});
+    }
+  }
+
+  Response _history(Request request, String id, String itemId) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null || store.getEvaluation(ids.$1) == null) {
+      return _json(404, {'error': 'Evaluación o ítem no encontrado.'});
+    }
+    final answer = store.answers.getAnswer(
+      evaluationId: ids.$1,
+      itemId: ids.$2,
+    );
+    if (answer == null) {
+      return _json(404, {'error': 'Respuesta no encontrada.'});
+    }
+    return _json(200, {
+      'history': store.answers.historyFor(answer.id).map(_eventJson).toList(),
+    });
+  }
+
+  Response? _guard(Request request, {bool write = false}) {
+    final session = security.session(request);
+    if (session == null) return _json(401, {'error': 'Sesión requerida.'});
+    if (write && session.user.role == UserRole.consultant) {
+      return _json(403, {'error': 'Permiso insuficiente.'});
+    }
+    if (write && !security.validCsrf(request, session)) {
+      return _json(403, {'error': 'Token CSRF no válido.'});
+    }
+    return null;
+  }
+
+  Evaluation? _evaluation(String id) {
+    final value = int.tryParse(id);
+    return value == null || value < 1 ? null : store.getEvaluation(value);
+  }
+
+  (int, int)? _ids(String id, String itemId) {
+    final evaluation = int.tryParse(id);
+    final item = int.tryParse(itemId);
+    return evaluation == null || evaluation < 1 || item == null || item < 1
+        ? null
+        : (evaluation, item);
+  }
+
+  Future<Map<String, dynamic>?> _readObject(Request request) async {
+    try {
+      final value = jsonDecode(await request.readAsString());
+      return value is Map<String, dynamic> ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Map<String, Object> _itemJson(ChecklistItem item) => {
+    'id': item.id,
+    'code': item.code,
+    'process': item.process,
+    'question': item.question,
+    'expectedEvidence': item.expectedEvidence,
+    'responsibleRole': item.responsibleRole,
+    'source': item.source,
+  };
+
+  Map<String, Object?> _answerJson(Answer value) => {
+    'id': value.id,
+    'evaluationId': value.evaluationId,
+    'itemId': value.itemId,
+    'value': value.value.name.toUpperCase(),
+    'responsible': value.responsible,
+    'observedAt': value.observedAt.toIso8601String(),
+    'observation': value.observation,
+    'evidenceUrl': value.evidenceUrl,
+    'naReason': value.naReason,
+    'updatedAt': value.updatedAt.toIso8601String(),
+  };
+
+  Map<String, Object?> _eventJson(AnswerEvent value) => {
+    'id': value.id,
+    'value': value.value.name.toUpperCase(),
+    'responsible': value.responsible,
+    'observedAt': value.observedAt.toIso8601String(),
+    'observation': value.observation,
+    'evidenceUrl': value.evidenceUrl,
+    'naReason': value.naReason,
+    'changedBy': value.changedBy,
+    'changedAt': value.changedAt.toIso8601String(),
+  };
+
+  Response _json(int status, Map<String, Object?> body) => Response(
+    status,
+    body: jsonEncode(body),
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  );
+}
