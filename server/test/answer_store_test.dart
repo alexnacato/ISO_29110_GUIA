@@ -122,4 +122,51 @@ void main() {
     );
     expect(store.answers.itemsForVersion(validId), hasLength(1));
   });
+
+  test('guarda resultado exacto y bloquea respuestas al finalizar', () {
+    expect(store.getEvaluation(evaluationId)?.scorePercent, 0);
+    expect(store.getEvaluation(evaluationId)?.applicationState, 'notStarted');
+    store.answers.saveAnswer(
+      evaluationId: evaluationId,
+      itemId: itemId,
+      value: AnswerValue.c,
+      responsible: 'Alexander',
+      observedAt: DateTime.utc(2026, 12, 6),
+      observation: 'Prueba',
+      changedBy: 'Alexander',
+    );
+    expect(store.getEvaluation(evaluationId)?.scorePercent, 100);
+    expect(
+      store.getEvaluation(evaluationId)?.applicationState,
+      'nearlyCompliant',
+    );
+    store.answers.saveAnswer(
+      evaluationId: evaluationId,
+      itemId: itemId,
+      value: AnswerValue.c,
+      responsible: 'Alexander',
+      observedAt: DateTime.utc(2026, 12, 6),
+      observation: 'Prueba',
+      changedBy: 'Alexander',
+      evidenceUrl: 'https://example.org/prueba',
+    );
+    expect(store.getEvaluation(evaluationId)?.applicationState, 'compliant');
+    final finalEvaluation = store.finalizeEvaluation(evaluationId);
+    expect(finalEvaluation.status, 'finalized');
+    expect(finalEvaluation.finalizedAt, isNotNull);
+    expect(finalEvaluation.scorePercent, 100);
+    expect(
+      () => store.answers.saveAnswer(
+        evaluationId: evaluationId,
+        itemId: itemId,
+        value: AnswerValue.nc,
+        responsible: 'Alexander',
+        observedAt: DateTime.utc(2026, 12, 6),
+        observation: 'Intento posterior',
+        changedBy: 'Alexander',
+      ),
+      throwsStateError,
+    );
+    expect(store.getEvaluation(evaluationId)?.applicationState, 'compliant');
+  });
 }

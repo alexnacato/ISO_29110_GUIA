@@ -2,6 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
 import 'auth_store.dart';
+import 'score_persistence.dart';
 
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
 class EvaluationStore {
@@ -33,17 +34,57 @@ class EvaluationStore {
         evaluator TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'in_progress'
           CHECK (status IN ('in_progress', 'finalized')),
+        score_percent REAL,
+        application_state TEXT,
+        finalized_at TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )
     ''');
+    _ensureEvaluationColumn('score_percent', 'REAL');
+    _ensureEvaluationColumn('application_state', 'TEXT');
+    _ensureEvaluationColumn('finalized_at', 'TEXT');
     answers = ChecklistAnswerStore(_db);
     auth = AuthStore(_db);
+    _backfillScores();
   }
 
   final Database _db;
   late final ChecklistAnswerStore answers;
   late final AuthStore auth;
+
+  void _ensureEvaluationColumn(String name, String type) {
+    final existing = _db
+        .select('PRAGMA table_info(evaluations)')
+        .map((row) => row['name'] as String)
+        .toSet();
+    if (!existing.contains(name)) {
+      _db.execute('ALTER TABLE evaluations ADD COLUMN $name $type');
+    }
+  }
+
+  void _backfillScores() {
+    final ids = _db
+        .select('SELECT id FROM evaluations WHERE application_state IS NULL')
+        .map((row) => row['id'] as int)
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final id in ids) {
+        final score = calculateStoredScore(_db, id);
+        _db.execute(
+          'UPDATE evaluations SET score_percent = ?, application_state = ? '
+          'WHERE id = ?',
+          [score.percent, score.state.name, id],
+        );
+      }
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
 
   factory EvaluationStore.open(String path) =>
       EvaluationStore._(sqlite3.open(path));
@@ -180,11 +221,44 @@ class EvaluationStore {
     final now = DateTime.now().toUtc().toIso8601String();
     _db.execute(
       'INSERT INTO evaluations '
-      '(organization_id, checklist_version_id, evaluator, created_at, updated_at) '
-      'VALUES (?, ?, ?, ?, ?)',
-      [organizationId, checklistVersionId, cleanEvaluator, now, now],
+      '(organization_id, checklist_version_id, evaluator, score_percent, '
+      'application_state, created_at, updated_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [
+        organizationId,
+        checklistVersionId,
+        cleanEvaluator,
+        0,
+        'notStarted',
+        now,
+        now,
+      ],
     );
     return getEvaluation(_lastId)!;
+  }
+
+  Evaluation finalizeEvaluation(int id) {
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final evaluation = getEvaluation(id);
+      if (evaluation == null) throw ArgumentError.value(id, 'id');
+      if (evaluation.status != 'in_progress') {
+        throw StateError('La evaluación ya está finalizada.');
+      }
+      final score = calculateStoredScore(_db, id);
+      final now = DateTime.now().toUtc().toIso8601String();
+      _db.execute(
+        'UPDATE evaluations SET status = ?, score_percent = ?, '
+        'application_state = ?, finalized_at = ?, updated_at = ? '
+        'WHERE id = ?',
+        ['finalized', score.percent, score.state.name, now, now, id],
+      );
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+    return getEvaluation(id)!;
   }
 
   Evaluation? getEvaluation(int id) {
@@ -192,6 +266,7 @@ class EvaluationStore {
       '''
       SELECT e.id, e.organization_id, e.checklist_version_id,
              c.part_code, c.version, e.evaluator, e.status,
+             e.score_percent, e.application_state, e.finalized_at,
              e.created_at, e.updated_at
       FROM evaluations e
       JOIN checklist_versions c ON c.id = e.checklist_version_id
@@ -207,6 +282,7 @@ class EvaluationStore {
         '''
         SELECT e.id, e.organization_id, e.checklist_version_id,
                c.part_code, c.version, e.evaluator, e.status,
+               e.score_percent, e.application_state, e.finalized_at,
                e.created_at, e.updated_at
         FROM evaluations e
         JOIN checklist_versions c ON c.id = e.checklist_version_id
@@ -280,6 +356,9 @@ class Evaluation {
     required this.listVersion,
     required this.evaluator,
     required this.status,
+    required this.scorePercent,
+    required this.applicationState,
+    required this.finalizedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -291,6 +370,9 @@ class Evaluation {
   final String listVersion;
   final String evaluator;
   final String status;
+  final double? scorePercent;
+  final String? applicationState;
+  final DateTime? finalizedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -302,6 +384,11 @@ class Evaluation {
     listVersion: row['version'] as String,
     evaluator: row['evaluator'] as String,
     status: row['status'] as String,
+    scorePercent: (row['score_percent'] as num?)?.toDouble(),
+    applicationState: row['application_state'] as String?,
+    finalizedAt: row['finalized_at'] == null
+        ? null
+        : DateTime.parse(row['finalized_at'] as String),
     createdAt: DateTime.parse(row['created_at'] as String),
     updatedAt: DateTime.parse(row['updated_at'] as String),
   );

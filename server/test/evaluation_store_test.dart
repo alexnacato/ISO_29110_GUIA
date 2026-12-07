@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:iso_29110_server/answer_store.dart';
 import 'package:iso_29110_server/evaluation_store.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -76,6 +77,56 @@ void main() {
       );
     } finally {
       store.close();
+    }
+  });
+
+  test('migra una base anterior y calcula el estado de sus evaluaciones', () {
+    final directory = Directory.systemTemp.createTempSync('iso29110-old-');
+    final path = '${directory.path}${Platform.pathSeparator}data.sqlite';
+    try {
+      final db = sqlite3.open(path);
+      db.execute('''CREATE TABLE organizations (
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL, people_count INTEGER NOT NULL,
+        target_profile TEXT NOT NULL, created_at TEXT NOT NULL)''');
+      db.execute('''CREATE TABLE checklist_versions (
+        id INTEGER PRIMARY KEY, part_code TEXT NOT NULL,
+        version TEXT NOT NULL, reviewed_at TEXT)''');
+      db.execute(
+        '''CREATE TABLE evaluations (
+        id INTEGER PRIMARY KEY, organization_id INTEGER NOT NULL,
+        checklist_version_id INTEGER NOT NULL, evaluator TEXT NOT NULL,
+        status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)''',
+      );
+      db.execute('''CREATE TABLE checklist_items (
+        id INTEGER PRIMARY KEY, checklist_version_id INTEGER NOT NULL,
+        code TEXT NOT NULL, process TEXT NOT NULL, question TEXT NOT NULL,
+        expected_evidence TEXT NOT NULL, responsible_role TEXT NOT NULL,
+        source TEXT NOT NULL)''');
+      db.execute(
+        "INSERT INTO organizations VALUES "
+        "(1, 'Equipo', 4, 'Básico', '2026-12-06T00:00:00Z')",
+      );
+      db.execute(
+        "INSERT INTO checklist_versions VALUES "
+        "(1, '29110-3-1', 'prueba', '2026-12-06T00:00:00Z')",
+      );
+      db.execute(
+        "INSERT INTO checklist_items VALUES "
+        "(1, 1, 'item-01', 'GP', 'Pregunta', 'Documento', 'GP', 'Prueba')",
+      );
+      db.execute(
+        "INSERT INTO evaluations VALUES "
+        "(1, 1, 1, 'Alexander', 'in_progress', "
+        "'2026-12-06T00:00:00Z', '2026-12-06T00:00:00Z')",
+      );
+      db.close();
+
+      final store = EvaluationStore.open(path);
+      expect(store.getEvaluation(1)?.scorePercent, 0);
+      expect(store.getEvaluation(1)?.applicationState, 'notStarted');
+      store.close();
+    } finally {
+      directory.deleteSync(recursive: true);
     }
   });
 }

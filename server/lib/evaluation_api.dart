@@ -22,7 +22,8 @@ class EvaluationApi {
       ..get('/api/organizations/<id>', _getOrganization)
       ..post('/api/organizations/<id>/evaluations', _createEvaluation)
       ..get('/api/organizations/<id>/evaluations', _listEvaluations)
-      ..get('/api/evaluations/<id>', _getEvaluation);
+      ..get('/api/evaluations/<id>', _getEvaluation)
+      ..post('/api/evaluations/<id>/finalize', _finalizeEvaluation);
     return router.call;
   }
 
@@ -147,6 +148,22 @@ class EvaluationApi {
         : _json(200, _evaluationJson(evaluation));
   }
 
+  Response _finalizeEvaluation(Request request, String id) {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final parsed = int.tryParse(id);
+    if (parsed == null || parsed < 1) {
+      return _json(400, {'error': 'ID inválido.'});
+    }
+    try {
+      return _json(200, _evaluationJson(store.finalizeEvaluation(parsed)));
+    } on ArgumentError {
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    } on StateError {
+      return _json(409, {'error': 'La evaluación ya está finalizada.'});
+    }
+  }
+
   Response? _guard(Request request, {bool write = false}) {
     final session = security.session(request);
     if (session == null) return _json(401, {'error': 'Sesión requerida.'});
@@ -184,6 +201,11 @@ class EvaluationApi {
     'listVersion': value.listVersion,
     'evaluator': value.evaluator,
     'status': value.status,
+    if (value.scorePercent != null) 'scorePercent': value.scorePercent!,
+    if (value.applicationState != null)
+      'applicationState': value.applicationState!,
+    if (value.finalizedAt != null)
+      'finalizedAt': value.finalizedAt!.toIso8601String(),
     'createdAt': value.createdAt.toIso8601String(),
     'updatedAt': value.updatedAt.toIso8601String(),
   };
