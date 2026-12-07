@@ -1,0 +1,20 @@
+# Seguimiento del proyecto — GP.2 y GP.3
+
+**Responsable:** Leidy Saraguro. **Corte:** 7 de diciembre de 2026. **Base examinada:** `main` en `bbaf5cc` y referencias remotas disponibles. Este registro se levantó mediante revisión documental del repositorio.
+
+| Trabajo previsto | Resultado observado | Acción de seguimiento | Evidencia |
+|---|---|---|---|
+| TK-001, integrar esqueleto | Integrado el 29 de noviembre. | Tomarlo como base técnica del proyecto. | [PR #1](https://github.com/alexnacato/ISO_29110_GUIA/pull/1) |
+| TK-002, documentar alcance, plan y riesgos | Borradores disponibles para revisión. Horas reales y revisión del equipo sin registro en este corte. | Jerson revisa alcance. El equipo usa el plan para coordinar los bloques restantes. | [Enunciado](../../enunciado.md) y [plan](../../plan_proyecto.md) |
+| TK-003 y TK-004, requisitos y validación | Jerson registró el resultado el 6 de diciembre. La especificación v1.0 y la validación están en `main`. | Usar la versión integrada como línea base y registrar las solicitudes de cambio que la afecten. | [PR #9](https://github.com/alexnacato/ISO_29110_GUIA/pull/9) y [PR #19](https://github.com/alexnacato/ISO_29110_GUIA/pull/19) |
+| TK-006 y TK-009, fuentes y revisión del catálogo | Hay una matriz de 14 fuentes y revisión documentada de las cuatro fichas de Jerson. Dos de sus listas tienen correcciones abiertas en ese registro. | Ariel revisa las fichas de Leidy y Jerson atiende las observaciones de sus listas. | [Matriz](https://github.com/alexnacato/ISO_29110_GUIA/blob/027ffb4/docs/catalogo/fuentes.md) y [revisión](https://github.com/alexnacato/ISO_29110_GUIA/blob/dc9bba5/docs/evidencias/IS/revision_fichas_catalogo.md) |
+| TK-010 y TK-012, evaluación y cálculo | `main` ya incluye el flujo de evaluación hasta su finalización en el servicio. El tablero tiene trabajo adicional en ramas de Alexander. | Registrar commit de la candidata, resultado de reapertura y comparación manual antes de cerrar. | [PR #28](https://github.com/alexnacato/ISO_29110_GUIA/pull/28) |
+| TK-016 y TK-017, entregables | Se dispone de un control por entregable para consolidar los resultados sobre la candidata. | Completar informe e índice con aportes comprobados y cotejar los archivos en la ventana de entrega. | [Control de entrega](../../informe/control_entrega.md) |
+
+## Decisiones y desviaciones
+
+- **Calendario.** La entrega comunicada para el 10 de diciembre obliga a convertir el cronograma relativo del roadmap en bloques de calendario. Leidy propone concentrar la revisión y comprobación de la candidata entre el 7 y el 9. El alcance se conserva. Las tareas con dependencia externa se verifican en la versión candidata.
+- **Fuentes de pago.** La ficha pública sustenta metadatos y propósito de 2-1 y 3-2. El equipo debe resolver la disponibilidad de texto completo antes de acreditar revisión de cláusulas. Mientras tanto, ambas listas conservan su estado de validación pendiente.
+- **Actas, respaldo y aceptación.** Vincular aquí los registros cuando ocurran. Para una reunión, registrar participantes, acuerdos y fecha real. Para un respaldo, registrar referencia del repositorio, ubicación autorizada y resultado de la verificación. La aceptación se registra tras demostrar la candidata y conocer la decisión de Jerson.
+
+Para cada nuevo seguimiento anotar fecha, tarea, plan, resultado y horas reales si se conocen, impacto, acción, responsable y enlace. Cuando cambie el alcance, registrar la decisión de Jerson y la versión afectada.
