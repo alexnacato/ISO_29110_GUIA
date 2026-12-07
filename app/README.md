@@ -18,3 +18,7 @@ flutter run -d chrome
 En **Evaluaciones guardadas**, el botón PDF de cada evaluación descarga un reporte con organización, norma, fecha, evaluador, cumplimiento por proceso, brechas y acciones. En el **Tablero**, el botón PDF de la barra superior genera el consolidado de la organización con la evaluación más reciente de cada norma. Los porcentajes y estados proceden de los mismos endpoints que usa el tablero. La generación incluye fecha y usuario de exportación, aviso académico y nombre de archivo con organización, norma y fecha. Cualquier rol con sesión activa, incluido consultor, puede exportar sin cambiar datos.
 
 Los PDF incorporan [Noto Sans](https://github.com/notofonts/noto-fonts) desde `assets/fonts/` para mostrar tildes y ñ sin descargar fuentes durante el uso; su licencia SIL OFL 1.1 está en `assets/fonts/OFL.txt`. Los reportes de muestra de las pruebas usan datos ficticios; el reporte final de entrega debe generarse desde una evaluación real guardada en el sistema.
+
+## Administración M7
+
+El botón **Administración** aparece solo para el rol administrador. La pantalla permite registrar una cuenta con correo como identificador de inicio de sesión, nombre, rol y contraseña inicial; también permite cambiar nombre, rol y estado activo. Las escrituras usan el token CSRF y el servidor vuelve a comprobar el rol. El administrador actual no puede desactivarse ni quitarse su rol. La gestión de familias, normas, apartados e ítems se incorpora en el siguiente incremento.

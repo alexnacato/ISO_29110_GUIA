@@ -10,6 +10,7 @@ class CatalogPage extends StatefulWidget {
     this.onLogout,
     this.onEvaluations,
     this.onEvaluatePart,
+    this.onAdministration,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class CatalogPage extends StatefulWidget {
   final VoidCallback? onLogout;
   final VoidCallback? onEvaluations;
   final ValueChanged<String>? onEvaluatePart;
+  final VoidCallback? onAdministration;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -36,6 +38,12 @@ class _CatalogPageState extends State<CatalogPage> {
       appBar: AppBar(
         title: const Text('Guía ISO/IEC 29110'),
         actions: [
+          if (widget.onAdministration != null)
+            IconButton(
+              tooltip: 'Administración',
+              icon: const Icon(Icons.manage_accounts_outlined),
+              onPressed: widget.onAdministration,
+            ),
           if (widget.onEvaluations != null)
             IconButton(
               tooltip: 'Evaluaciones',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'catalog/catalog.dart';
+import 'admin/user_admin_page.dart';
 import 'catalog/catalog_page.dart';
 import 'evaluation/evaluation_home_page.dart';
 import 'session/login_page.dart';
@@ -140,6 +141,10 @@ class _SessionGateState extends State<_SessionGate> {
     ),
   );
 
+  void _openAdministration() => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => UserAdminPage(session: session!)),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (loading) {
@@ -153,6 +158,9 @@ class _SessionGateState extends State<_SessionGate> {
       onLogout: _logout,
       onEvaluations: () => _openEvaluations(),
       onEvaluatePart: _openEvaluations,
+      onAdministration: session!.role == 'administrator'
+          ? _openAdministration
+          : null,
     );
   }
 }
