@@ -48,7 +48,7 @@ Se revisaron las nueve decisiones pendientes planteadas en la Sección 9 de `doc
 
 ## 4. Observaciones y notas de seguimiento
 
-1. **Coherencia con ediciones ISO verificadas (`RD-01`):** Se deja constancia de que la tabla de `RD-01` refleja los años referenciales de la guía académica, mientras que las ediciones vigentes contrastadas en ISO.org (por ejemplo, `29110-3-1:2015` y `29110-5-6-2:2014`) quedan gobernadas por `CA-RD01.2` y registradas en `docs/catalogo/fuentes.md`.
+1. **Coherencia con ediciones ISO verificadas (`RD-01`):** Se deja constancia de que la tabla de `RD-01` refleja los años referenciales de la guía académica, mientras que las ediciones vigentes contrastadas en ISO.org (por ejemplo, `29110-3-1:2020` y `29110-5-6-2:2014`) quedan gobernadas por `CA-RD01.2` y registradas en `docs/catalogo/fuentes.md`.
 2. **Formatos de evidencia (`CA-08.2`):** Los formatos permitidos (`PDF`, `PNG`, `JPG`, `DOCX`, `XLSX` hasta `10 MB`) son adecuados para los productos de trabajo típicos de GP e IS (actas, cronogramas, matrices de trazabilidad, capturas de pruebas y reportes).
 3. **Paso a línea base:** Con la verificación técnica de Alexander Ñacato y la presente validación del cliente interno, se autoriza a actualizar la Sección 9 y Sección 10 de `docs/requisitos.md` (marcando `DP-01` a `DP-09` como *Aceptadas* y el estado del documento como *Validado / Línea base*) e integrar la PR `#9` en `main`.
 
