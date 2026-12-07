@@ -25,12 +25,13 @@ void main() {
           request.method == 'POST') {
         expect(request.headers['x-csrf-token'], 'csrf-de-prueba');
         final data = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(data['peopleCount'], 4);
+        expect(data['peopleCount'], 26);
+        expect(data['targetProfile'], 'Básico');
         return http.Response(
           jsonEncode({
             'id': 1,
             'name': 'Equipo de prueba',
-            'peopleCount': 4,
+            'peopleCount': 26,
             'targetProfile': 'Básico',
           }),
           201,
@@ -67,8 +68,13 @@ void main() {
       find.byType(TextFormField).at(0),
       'Equipo de prueba',
     );
-    await tester.enterText(find.byType(TextFormField).at(1), '4');
-    await tester.enterText(find.byType(TextFormField).at(2), 'Básico');
+    await tester.enterText(find.byType(TextFormField).at(1), '26');
+    await tester.pump();
+    expect(find.textContaining('supera el tamaño de una VSE'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Básico').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(find.text('Equipo de prueba'), findsOneWidget);

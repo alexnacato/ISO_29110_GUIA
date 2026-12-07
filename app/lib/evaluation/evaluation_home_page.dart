@@ -121,6 +121,15 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         loading = false;
         error = null;
       });
+      if (created.peopleCount > 25) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Esta organización supera el tamaño de una VSE (25 personas).',
+            ),
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -251,13 +260,12 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
   final key = GlobalKey<FormState>();
   final name = TextEditingController();
   final people = TextEditingController();
-  final profile = TextEditingController();
+  String? profile;
 
   @override
   void dispose() {
     name.dispose();
     people.dispose();
-    profile.dispose();
     super.dispose();
   }
 
@@ -280,19 +288,29 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
             controller: people,
             decoration: const InputDecoration(labelText: 'Número de personas'),
             keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
             validator: (value) {
               final count = int.tryParse(value ?? '');
-              return count == null || count < 1 || count > 25
-                  ? 'Escribe un número entre 1 y 25.'
+              return count == null || count < 1
+                  ? 'Escribe un número mayor que cero.'
                   : null;
             },
           ),
-          TextFormField(
-            controller: profile,
+          if ((int.tryParse(people.text) ?? 0) > 25)
+            const Text(
+              'Esta organización supera el tamaño de una VSE (25 personas).',
+            ),
+          DropdownButtonFormField<String>(
+            initialValue: profile,
             decoration: const InputDecoration(labelText: 'Perfil objetivo'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Escribe el perfil.'
-                : null,
+            items: const [
+              DropdownMenuItem(value: 'Entrada', child: Text('Entrada')),
+              DropdownMenuItem(value: 'Básico', child: Text('Básico')),
+              DropdownMenuItem(value: 'Intermedio', child: Text('Intermedio')),
+              DropdownMenuItem(value: 'Avanzado', child: Text('Avanzado')),
+            ],
+            onChanged: (value) => setState(() => profile = value),
+            validator: (value) => value == null ? 'Elige un perfil.' : null,
           ),
         ],
       ),
@@ -310,7 +328,7 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
             _OrganizationDraft(
               name.text.trim(),
               int.parse(people.text),
-              profile.text.trim(),
+              profile!,
             ),
           );
         },
