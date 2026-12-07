@@ -4,6 +4,7 @@ import 'package:shelf_static/shelf_static.dart';
 import 'answer_api.dart';
 import 'evaluation_api.dart';
 import 'evaluation_store.dart';
+import 'request_security.dart';
 import 'session_api.dart';
 import 'score_api.dart';
 import 'user_api.dart';
@@ -20,10 +21,19 @@ Handler createServerApp(
       .add(AnswerApi(store).handler)
       .add(UserApi(store.auth).handler)
       .add(ScoreApi(store).handler);
-  return (webRoot == null
-          ? cascade
-          : cascade.add(
-              createStaticHandler(webRoot, defaultDocument: 'index.html'),
-            ))
-      .handler;
+  if (webRoot == null) return cascade.handler;
+  final files = createStaticHandler(webRoot, defaultDocument: 'index.html');
+  final security = RequestSecurity(store.auth);
+  return cascade.add((request) {
+    final path = request.url.path.toLowerCase();
+    if (path == 'assets/catalog.json' ||
+        path == 'assets/assets/catalog.json' ||
+        path.startsWith('assets/parts/') ||
+        path.startsWith('assets/assets/parts/')) {
+      if (security.session(request) == null) {
+        return Response(401, body: 'Sesión requerida.');
+      }
+    }
+    return files(request);
+  }).handler;
 }
