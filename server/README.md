@@ -35,6 +35,8 @@ La aplicación Flutter solicita inicio de sesión antes de cargar la biblioteca.
 
 `GET /api/evaluations/{id}/answers` devuelve todas las respuestas guardadas para reabrir una lista. Flutter permite iniciar una evaluación de una lista revisada, responder C/P/NC/NA, indicar responsable, observación, motivo NA y enlace HTTPS, y consultar el porcentaje actualizado. La carga de archivos de evidencia y las acciones de mejora siguen pendientes.
 
+Cada respuesta guarda también el porcentaje exacto y el estado de la evaluación en la misma transacción. `POST /api/evaluations/{id}/finalize` exige sesión de administrador/evaluador y CSRF; fija fecha y resultado final, y las respuestas posteriores quedan bloqueadas. Al abrir una base SQLite de la versión anterior se añaden las columnas y se calculan los resultados existentes. El botón de finalización en Flutter todavía debe conectarse.
+
 Desde esta carpeta, con el SDK de Dart disponible:
 
 ```powershell

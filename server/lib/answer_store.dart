@@ -1,6 +1,9 @@
 import 'package:sqlite3/sqlite3.dart';
 
-enum AnswerValue { c, p, nc, na }
+import 'answer_value.dart';
+import 'score_persistence.dart';
+
+export 'answer_value.dart';
 
 class ChecklistItemDraft {
   const ChecklistItemDraft({
@@ -193,6 +196,12 @@ class ChecklistAnswerStore {
           cleanChangedBy,
           now,
         ],
+      );
+      final score = calculateStoredScore(_db, evaluationId);
+      _db.execute(
+        'UPDATE evaluations SET score_percent = ?, application_state = ?, '
+        'updated_at = ? WHERE id = ?',
+        [score.percent, score.state.name, now, evaluationId],
       );
       _db.execute('COMMIT');
     } catch (_) {

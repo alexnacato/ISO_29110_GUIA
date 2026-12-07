@@ -130,6 +130,34 @@ void main() {
         expect(data['evaluator'], 'Alexander');
         expect(data['partCode'], '29110-5-1-2');
 
+        final finalizePath = '/api/evaluations/${data['id']}/finalize';
+        expect(
+          (await handler(
+            _request('POST', finalizePath, login: consultant, csrf: true),
+          )).statusCode,
+          403,
+        );
+        expect(
+          (await handler(_request('POST', finalizePath, login: admin)))
+              .statusCode,
+          403,
+        );
+        final finalized = await handler(
+          _request('POST', finalizePath, login: admin, csrf: true),
+        );
+        expect(finalized.statusCode, 200);
+        final finalizedData =
+            jsonDecode(await finalized.readAsString()) as Map<String, dynamic>;
+        expect(finalizedData['status'], 'finalized');
+        expect(finalizedData['scorePercent'], 0);
+        expect(finalizedData['finalizedAt'], isNotNull);
+        expect(
+          (await handler(
+            _request('POST', finalizePath, login: admin, csrf: true),
+          )).statusCode,
+          409,
+        );
+
         final read = await handler(
           _request(
             'GET',
