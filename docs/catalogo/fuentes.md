@@ -10,7 +10,7 @@
 | Autor (LT/AN) | Ariel Llumiquinga |
 | Fecha de consulta | 2026-12-06 |
 | Fuente consultada | Catálogo oficial de ISO (`https://www.iso.org/standard/<id>.html`) |
-| Versión | 1.1 (registra la decisión F-01) |
+| Versión | 1.2 (registra F-01 y la enmienda de 29110-2-1) |
 | Revisión solicitada | Leidy Saraguro (GP) |
 
 ## 2. Criterios
@@ -30,7 +30,7 @@
 |---:|---|---|---|---|---|---|---|---|
 | 1 | 29110-1-1 | 2024 | ISO/IEC 29110-1-1:2024, ed. 1 (2024-05) | Publicada | CHF 0 | Gratuito | **Gratuito** | https://www.iso.org/standard/85337.html |
 | 2 | 29110-1-2 | 2024 | ISO/IEC 29110-1-2:2024, ed. 1 (2024-05) | Publicada | CHF 0 | Catálogo ISO | **Gratuito** | https://www.iso.org/standard/85338.html |
-| 3 | 29110-2-1 | 2015 | ISO/IEC 29110-2-1:2015, ed. 1 (2015-11) | Publicada | CHF 159 | Catálogo ISO | **De pago** | https://www.iso.org/standard/62712.html |
+| 3 | 29110-2-1 | 2015 | ISO/IEC 29110-2-1:2015, ed. 1 (2015-11), revisada y confirmada en 2026; con su Amd 1:2022 (2022-03) | Publicada; la Amd 2 está en desarrollo | CHF 159 (norma) y CHF 18 (enmienda) | Catálogo ISO | **De pago** | https://www.iso.org/standard/62712.html (enmienda: https://www.iso.org/standard/82492.html) |
 | 4 | 29110-3-1 | 2020 | ISO/IEC TR 29110-3-1:2020, ed. 2 (2020-04) | Publicada | CHF 227 | Verificar | **De pago** | https://www.iso.org/standard/71951.html |
 | 5 | 29110-3-2 | 2018 + Amd 1:2025 | ISO/IEC 29110-3-2:2018, ed. 1 (2018-04), y su Amd 1:2025 (2025-09) | Publicadas | CHF 135 (norma) y CHF 18 (enmienda) | Catálogo ISO | **De pago** | https://www.iso.org/standard/62732.html (enmienda: https://www.iso.org/standard/91116.html) |
 | 6 | 29110-4-1 | 2018 | ISO/IEC 29110-4-1:2018, ed. 2 (2018-04) | Publicada | CHF 100 | Catálogo ISO | **De pago** | https://www.iso.org/standard/67223.html |
@@ -64,6 +64,7 @@ Las URL de las cuatro fichas de Jerson coinciden con las de este registro.
 | 29110-5-4 | Acceso «Catálogo ISO» | Gratuita (CHF 0) | El botón indica «Gratuito» |
 | 29110-5-1-1 | Edición 2012, «Verificar» | La edición 2012 está retirada; la 2025 es gratuita | Resuelto con F-01: la ficha sigue la edición 2025 |
 | 29110-5-1-2 | Edición 2011, «Verificar» | La edición 2011 está retirada; la 2025 es gratuita | Resuelto con F-01: la ficha sigue la edición 2025 |
+| 29110-2-1 | Edición 2015 | Edición 2015 con su Amd 1:2022 (actualización de referencias y mejoras editoriales); revisada y confirmada en 2026 | La ficha menciona la enmienda; el botón lleva a la norma base |
 | 29110-4-1 | Edición 2018 | Edición 2 de 2018 | Ninguno: coincide |
 | 29110-5-1-3, 5-1-4, 5-3, 5-6-1, 5-6-2 | Ediciones 2017, 2018, 2018, 2015 y 2014 | Siguen publicadas, pero ISO anuncia su reemplazo próximo | Ninguno por ahora; se anota en la ficha y se vuelve a comprobar antes de la entrega |
 
@@ -98,6 +99,8 @@ ISO/IEC. (2018c). *Systems and software engineering — Lifecycle profiles for V
 ISO/IEC. (2018d). *Systems and software engineering — Lifecycle profiles for Very Small Entities (VSEs) — Part 5-3: Service delivery guidelines* (ISO/IEC TR 29110-5-3:2018). International Organization for Standardization. https://www.iso.org/standard/69049.html
 
 ISO/IEC. (2020). *Systems and software engineering — Lifecycle profiles for Very Small Entities (VSEs) — Part 3-1: Process assessment guidelines* (ISO/IEC TR 29110-3-1:2020). International Organization for Standardization. https://www.iso.org/standard/71951.html
+
+ISO/IEC. (2022). *Software engineering — Lifecycle profiles for Very Small Entities (VSEs) — Part 2-1: Framework and taxonomy — Amendment 1: Update of references and editorial improvements* (ISO/IEC 29110-2-1:2015/Amd 1:2022). International Organization for Standardization. https://www.iso.org/standard/82492.html
 
 ISO/IEC. (2024a). *Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 1-1: Overview* (ISO/IEC 29110-1-1:2024). International Organization for Standardization. https://www.iso.org/standard/85337.html
 
