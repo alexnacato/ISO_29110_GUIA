@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:iso_29110_server/evaluation_store.dart';
 import 'package:iso_29110_server/server_app.dart';
@@ -49,6 +50,26 @@ void main() {
       expect(store.getOrganization(1)?.name, 'Equipo de prueba');
     } finally {
       store.close();
+    }
+  });
+
+  test('sirve Flutter local sin interceptar rutas protegidas de API', () async {
+    final directory = Directory.systemTemp.createTempSync('iso29110-web-');
+    final store = EvaluationStore.inMemory();
+    try {
+      File('${directory.path}${Platform.pathSeparator}index.html')
+          .writeAsStringSync('<html>Aplicación de prueba</html>');
+      final app = createServerApp(store, webRoot: directory.path);
+      final page = await app(Request('GET', Uri.parse('http://localhost/')));
+      expect(page.statusCode, 200);
+      expect(await page.readAsString(), contains('Aplicación de prueba'));
+      final api = await app(
+        Request('GET', Uri.parse('http://localhost/api/session')),
+      );
+      expect(api.statusCode, 401);
+    } finally {
+      store.close();
+      directory.deleteSync(recursive: true);
     }
   });
 }
