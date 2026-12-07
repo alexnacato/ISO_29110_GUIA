@@ -94,6 +94,27 @@ void main() {
           await created.readAsString(),
         ) as Map<String, dynamic>)['id'];
 
+        final organizations = await handler(
+          _request('GET', '/api/organizations', login: consultant),
+        );
+        expect(organizations.statusCode, 200);
+        final organizationRows =
+            (jsonDecode(await organizations.readAsString())
+                    as Map<String, dynamic>)['organizations']
+                as List<dynamic>;
+        expect(organizationRows.single['id'], organizationId);
+
+        final checklists = await handler(
+          _request('GET', '/api/checklists/reviewed', login: consultant),
+        );
+        expect(checklists.statusCode, 200);
+        final checklistRows =
+            (jsonDecode(await checklists.readAsString())
+                    as Map<String, dynamic>)['checklists']
+                as List<dynamic>;
+        expect(checklistRows.single['id'], checklistId);
+        expect(checklistRows.single['itemCount'], 1);
+
         final evaluation = await handler(
           _request(
             'POST',
