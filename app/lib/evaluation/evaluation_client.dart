@@ -129,6 +129,25 @@ class AnswerRecord {
   );
 }
 
+class EvidenceLinkRecord {
+  const EvidenceLinkRecord({
+    required this.id,
+    required this.url,
+    required this.description,
+  });
+
+  final int id;
+  final Uri url;
+  final String description;
+
+  factory EvidenceLinkRecord.fromJson(Map<String, dynamic> json) =>
+      EvidenceLinkRecord(
+        id: json['id'] as int,
+        url: Uri.parse(json['url'] as String),
+        description: json['description'] as String,
+      );
+}
+
 class EvaluationScoreRecord {
   const EvaluationScoreRecord({
     required this.percent,
@@ -475,6 +494,53 @@ class EvaluationClient {
     return AnswerRecord.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
+  }
+
+  Future<List<EvidenceLinkRecord>> evidenceLinks({
+    required int evaluationId,
+    required int itemId,
+  }) async {
+    final body = await _get(
+      '/api/evaluations/$evaluationId/answers/$itemId/evidences',
+    );
+    return (body['evidences'] as List<dynamic>)
+        .map((row) => EvidenceLinkRecord.fromJson(row as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<EvidenceLinkRecord> addEvidenceLink({
+    required int evaluationId,
+    required int itemId,
+    required String url,
+    required String description,
+    required String csrfToken,
+  }) async {
+    final response = await _client.post(
+      _baseUri.resolve(
+        '/api/evaluations/$evaluationId/answers/$itemId/evidences',
+      ),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({'url': url.trim(), 'description': description.trim()}),
+    );
+    if (response.statusCode != 201) throw _error(response.statusCode);
+    return EvidenceLinkRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> deleteEvidenceLink({
+    required int evaluationId,
+    required int itemId,
+    required int evidenceId,
+    required String csrfToken,
+  }) async {
+    final response = await _client.delete(
+      _baseUri.resolve(
+        '/api/evaluations/$evaluationId/answers/$itemId/evidences/$evidenceId',
+      ),
+      headers: {'x-csrf-token': csrfToken},
+    );
+    if (response.statusCode != 204) throw _error(response.statusCode);
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
