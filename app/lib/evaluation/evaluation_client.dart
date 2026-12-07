@@ -75,6 +75,7 @@ class ChecklistItemRecord {
     required this.process,
     required this.question,
     required this.expectedEvidence,
+    required this.responsibleRole,
     required this.source,
   });
 
@@ -83,6 +84,7 @@ class ChecklistItemRecord {
   final String process;
   final String question;
   final String expectedEvidence;
+  final String responsibleRole;
   final String source;
 
   factory ChecklistItemRecord.fromJson(Map<String, dynamic> json) =>
@@ -92,6 +94,7 @@ class ChecklistItemRecord {
         process: json['process'] as String,
         question: json['question'] as String,
         expectedEvidence: json['expectedEvidence'] as String,
+        responsibleRole: json['responsibleRole'] as String,
         source: json['source'] as String,
       );
 }
