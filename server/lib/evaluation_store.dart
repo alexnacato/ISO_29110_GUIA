@@ -1,5 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
+import 'answer_store.dart';
+
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
 class EvaluationStore {
   EvaluationStore._(this._db) {
@@ -34,9 +36,11 @@ class EvaluationStore {
         updated_at TEXT NOT NULL
       )
     ''');
+    answers = ChecklistAnswerStore(_db);
   }
 
   final Database _db;
+  late final ChecklistAnswerStore answers;
 
   factory EvaluationStore.open(String path) =>
       EvaluationStore._(sqlite3.open(path));
@@ -80,16 +84,54 @@ class EvaluationStore {
     required String partCode,
     required String version,
     required DateTime reviewedAt,
+    required List<ChecklistItemDraft> items,
   }) {
     if (partCode.trim().isEmpty || version.trim().isEmpty) {
       throw ArgumentError('Código y versión son obligatorios.');
     }
-    _db.execute(
-      'INSERT INTO checklist_versions (part_code, version, reviewed_at) '
-      'VALUES (?, ?, ?)',
-      [partCode.trim(), version.trim(), reviewedAt.toUtc().toIso8601String()],
-    );
-    return _lastId;
+    if (items.isEmpty ||
+        items.any(
+          (item) =>
+              item.code.trim().isEmpty ||
+              item.question.trim().isEmpty ||
+              item.source.trim().isEmpty,
+        )) {
+      throw ArgumentError(
+        'La lista revisada requiere ítems con ID, pregunta y fuente.',
+      );
+    }
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      _db.execute(
+        'INSERT INTO checklist_versions (part_code, version, reviewed_at) '
+        'VALUES (?, ?, ?)',
+        [partCode.trim(), version.trim(), reviewedAt.toUtc().toIso8601String()],
+      );
+      final versionId = _lastId;
+      for (final item in items) {
+        _db.execute(
+          '''
+          INSERT INTO checklist_items (checklist_version_id, code, process,
+            question, expected_evidence, responsible_role, source)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''',
+          [
+            versionId,
+            item.code.trim(),
+            item.process.trim(),
+            item.question.trim(),
+            item.expectedEvidence.trim(),
+            item.responsibleRole.trim(),
+            item.source.trim(),
+          ],
+        );
+      }
+      _db.execute('COMMIT');
+      return versionId;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   Evaluation createEvaluation({

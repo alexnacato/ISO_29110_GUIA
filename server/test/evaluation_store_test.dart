@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:iso_29110_server/answer_store.dart';
 import 'package:iso_29110_server/evaluation_store.dart';
 import 'package:test/test.dart';
 
@@ -19,6 +20,16 @@ void main() {
         partCode: '29110-5-1-2',
         version: 'prueba-1',
         reviewedAt: DateTime.utc(2026, 12, 6),
+        items: const [
+          ChecklistItemDraft(
+            code: '29110-5-1-2-01',
+            process: 'GP',
+            question: 'Pregunta de prueba',
+            expectedEvidence: 'Documento de prueba',
+            responsibleRole: 'GP',
+            source: 'Dato de prueba, no norma revisada',
+          ),
+        ],
       );
       final evaluation = store.createEvaluation(
         organizationId: organization.id,
