@@ -9,11 +9,11 @@
 |---|---|
 | Proyecto | ISO-Guía 29110: biblioteca digital, lista de verificación y tablero de estado |
 | Documento | `docs/requisitos.md` |
-| Versión | 0.1 |
-| Estado del documento | Borrador enviado a verificación y validación. Estados posibles: borrador → verificado → validado → línea base |
+| Versión | 1.0 |
+| Estado del documento | Validado. Pasa a línea base al integrarse en `main` mediante la PR #9. Estados posibles: borrador → verificado → validado → línea base |
 | Autor (AN) | Ariel Llumiquinga |
-| Verificación (IS.2.3) | Pendiente |
-| Validación del cliente (IS.2.4) | Pendiente. La registra el CL en `docs/evidencias/IS/validacion_requisitos.md` |
+| Verificación (IS.2.3) | Aprobada por Alexander Ñacato en la PR #9 (2026-12-06) |
+| Validación del cliente (IS.2.4) | Aprobada por Jerson Llumiquinga (CL) el 2026-12-06. Registro en `docs/evidencias/IS/validacion_requisitos.md` (PR #19) |
 | Documento relacionado | `docs/trazabilidad.md` (matriz de trazabilidad) |
 
 ### Historial de cambios
@@ -21,6 +21,7 @@
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | 0.1 | 2026-12-06 | Ariel Llumiquinga | Borrador inicial: estructura, introducción, descripción general, RF-01 a RF-16, reglas de negocio, requisitos de datos, de interfaz y no funcionales, y decisiones pendientes |
+| 1.0 | 2026-12-06 | Ariel Llumiquinga | Registro de la verificación (PR #9) y de la validación del CL (PR #19): requisitos en estado «Validado» y DP-01 a DP-09 aceptadas sin modificaciones |
 
 Una vez el documento esté en línea base, cualquier cambio se tramita como solicitud de cambio (GP.3) y se registra en esta tabla.
 
@@ -80,6 +81,7 @@ El sistema se compone de siete módulos:
 | `docs/plan_proyecto.md` (pendiente, GP) | Plan del proyecto revisado al iniciar la implementación (IS.1) |
 | `docs/trazabilidad.md` (pendiente, AN; se entrega en una PR posterior) | Relación requisito → diseño → prueba → evidencia |
 | `docs/catalogo/` | Fichas y listas de verificación de cada parte |
+| `docs/evidencias/IS/validacion_requisitos.md` (CL) | Registro de la validación de esta especificación (IS.2.4) |
 
 ### 1.5 Definiciones y abreviaturas
 
@@ -220,7 +222,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Familia (nombre); Norma (código, título, tipo) |
 | Dependencias | RD-01 (contenido mínimo de 14 partes); RF-15 (alta de normas desde administración) |
 | Método de verificación | Prueba (automatizada y manual) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -247,7 +249,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Norma (código, título, edición, tipo, audiencia, introducción); propósito, perfiles relacionados, contenido principal, normas vinculadas y fuentes de la ficha |
 | Dependencias | RF-01; RD-02, RD-03; RES-05 |
 | Método de verificación | Inspección (contenido y citas) y prueba (presentación y navegación) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -276,7 +278,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Norma (código, título, tipo); normas vinculadas, si el mapa muestra relaciones |
 | Dependencias | RF-01, RF-02, RNF-07 |
 | Método de verificación | Prueba y demostración |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -302,7 +304,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Norma (código, título, propósito, introducción, audiencia, contenido principal) |
 | Dependencias | RF-01, RF-02 |
 | Método de verificación | Prueba (automatizada) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -328,7 +330,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Norma (enlace oficial, tipo de acceso) |
 | Dependencias | RF-02; RES-04; RF-15 (actualizar enlaces) |
 | Método de verificación | Prueba (enlaces) e inspección (tipo de acceso y ausencia de copias de pago) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -359,7 +361,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Organización o proyecto (nombre, número de personas, perfil objetivo) |
 | Dependencias | Ninguna |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -390,7 +392,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Norma; Apartado (código, nombre, orden); Ítem de verificación (código, enunciado, producto esperado, rol responsable); Evaluación (fecha, evaluador, norma); Organización o proyecto |
 | Dependencias | RF-02, RF-05; RD-04 a RD-06 |
 | Método de verificación | Prueba e inspección |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -419,7 +421,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Respuesta (ítem, valor) |
 | Dependencias | RF-06; RN (valores de respuesta) |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -447,7 +449,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Respuesta (observación, responsable, fecha); Evidencia (tipo, ruta, descripción) |
 | Dependencias | RF-07; DP-05 |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -479,7 +481,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Respuesta (valor); Ítem de verificación; Apartado (proceso); Evaluación (porcentaje); Organización o proyecto |
 | Dependencias | RF-07; RN-01 a RN-03, RN-05 a RN-08, RN-10 |
 | Método de verificación | Prueba automatizada (RES-09) y análisis (comparación con cálculo manual) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -509,7 +511,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Evaluación (porcentaje, estado); Respuesta (valor); Evidencia |
 | Dependencias | RF-09; RN-04 a RN-06 |
 | Método de verificación | Prueba automatizada (RES-09) |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -544,7 +546,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Organización o proyecto; Evaluación (norma, fecha, porcentaje, estado); Respuesta |
 | Dependencias | RF-09, RF-10, RF-12; RNF-07 |
 | Método de verificación | Prueba y demostración |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -568,7 +570,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Respuesta (valor, observación, responsable, acción de mejora); Ítem de verificación; Evaluación |
 | Dependencias | RF-07; RN-09 |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -596,7 +598,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Evaluación (fecha, evaluador, norma, porcentaje, estado); Organización o proyecto |
 | Dependencias | RF-06, RF-09, RF-10; RN-10, RN-11 |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -625,7 +627,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Organización o proyecto; Evaluación; Respuesta; Usuario |
 | Dependencias | RF-09 a RF-12 |
 | Método de verificación | Prueba e inspección del archivo generado |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -654,7 +656,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 | Datos | Familia; Norma; Apartado; Ítem de verificación; Usuario (nombre, correo, rol, contraseña cifrada) |
 | Dependencias | RNF-03; RES-03; RD-07, RD-08 |
 | Método de verificación | Prueba |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -678,7 +680,7 @@ Cuando la Tabla 1 de la guía exige una función mínima que la Tabla 2 no numer
 
 ## 4. Reglas de negocio (RN)
 
-Las reglas RN-01 a RN-04 y RN-09 reproducen lo que establece la guía ESPE. Las demás resuelven casos que la guía no define; son la propuesta del analista y quedan sujetas a la decisión del cliente indicada (DP).
+Las reglas RN-01 a RN-04 y RN-09 reproducen lo que establece la guía ESPE. Las demás resuelven casos que la guía no define; son propuestas del analista que el cliente aceptó en la validación (DP, sección 9).
 
 | ID | Regla | Origen |
 |---|---|---|
@@ -686,13 +688,13 @@ Las reglas RN-01 a RN-04 y RN-09 reproducen lo que establece la guía ESPE. Las 
 | RN-02 | **Peso de cada valor.** C vale 1; P vale 0,5; NC vale 0; NA se excluye del cálculo. | Guía ESPE, 4.5 |
 | RN-03 | **Cumplimiento de una norma:** `Cumplimiento (%) = [(C + 0,5 × P) / (T − NA)] × 100`, donde C es el número de ítems que cumplen, P los que cumplen parcialmente, T el total de ítems de la norma y NA los que no aplican. | Guía ESPE, 4.5 |
 | RN-04 | **Estado de aplicación** según la Tabla 4 (ver tabla siguiente). Se asigna automáticamente a partir del cumplimiento. | Guía ESPE, 4.5 y Tabla 4 |
-| RN-05 | **Aplicación de los rangos.** El estado se asigna con el valor exacto del cumplimiento, sin redondear, usando intervalos continuos: más de 0 % y menos de 40 % → En inicio; desde 40 % y menos de 80 % → En progreso; desde 80 % y menos de 100 % → Casi conforme; exactamente 100 % → Conforme, salvo lo indicado en RN-06 sobre las evidencias. El porcentaje se muestra con un decimal. | Propuesta (DP-06) |
-| RN-06 | **Casos especiales** (ver tabla siguiente). | Propuesta (DP-02 a DP-05) |
+| RN-05 | **Aplicación de los rangos.** El estado se asigna con el valor exacto del cumplimiento, sin redondear, usando intervalos continuos: más de 0 % y menos de 40 % → En inicio; desde 40 % y menos de 80 % → En progreso; desde 80 % y menos de 100 % → Casi conforme; exactamente 100 % → Conforme, salvo lo indicado en RN-06 sobre las evidencias. El porcentaje se muestra con un decimal. | Propuesta aceptada por el CL (DP-06) |
+| RN-06 | **Casos especiales** (ver tabla siguiente). | Propuesta aceptada por el CL (DP-02 a DP-05) |
 | RN-07 | **Cumplimiento por proceso.** Se aplica la fórmula de RN-03 solo a los ítems cuyos apartados pertenecen a ese proceso (por ejemplo, GP o IS). | Guía ESPE, RF-09 |
-| RN-08 | **Cumplimiento por organización.** Es el promedio simple de los porcentajes de las normas evaluadas de la organización, tomando la evaluación más reciente de cada norma. Se excluyen las normas sin ítems evaluados y las que no tienen ítems aplicables. La organización no recibe un estado de la Tabla 4; el tablero muestra cuántas de sus normas hay en cada estado. | Propuesta (DP-09) |
+| RN-08 | **Cumplimiento por organización.** Es el promedio simple de los porcentajes de las normas evaluadas de la organización, tomando la evaluación más reciente de cada norma. Se excluyen las normas sin ítems evaluados y las que no tienen ítems aplicables. La organización no recibe un estado de la Tabla 4; el tablero muestra cuántas de sus normas hay en cada estado. | Propuesta aceptada por el CL (DP-09) |
 | RN-09 | **Brecha.** Es todo ítem evaluado como NC o P. Cada brecha puede tener una acción de mejora. | Guía ESPE, RF-12 |
 | RN-10 | **Recálculo.** El cumplimiento y el estado se recalculan cada vez que cambia una respuesta o una evidencia, y se guardan en la evaluación junto con su fecha. | Guía ESPE: Tabla 5 (Evaluación: porcentaje, estado) |
-| RN-11 | **Ciclo de una evaluación.** Una evaluación está «En curso» o «Finalizada». Una evaluación finalizada es de solo lectura; el avance posterior se registra en una evaluación nueva. | Propuesta (DP-08) |
+| RN-11 | **Ciclo de una evaluación.** Una evaluación está «En curso» o «Finalizada». Una evaluación finalizada es de solo lectura; el avance posterior se registra en una evaluación nueva. | Propuesta aceptada por el CL (DP-08) |
 
 **Estados de aplicación (Tabla 4 de la guía ESPE)**
 
@@ -882,7 +884,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Prueba con usuarios |
 | Responsable de la prueba | Jerson |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -903,7 +905,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Prueba |
 | Responsable de la prueba | Jerson |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -925,7 +927,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Prueba e inspección |
 | Responsable de la prueba | Ariel y Jerson |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -947,7 +949,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Prueba (5 mediciones de la ficha y 5 de la lista) |
 | Responsable de la prueba | Jerson |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -969,7 +971,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Inspección y prueba |
 | Responsable de la prueba | Alexander y Ariel |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -989,7 +991,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Prueba |
 | Responsable de la prueba | Ariel |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -1007,7 +1009,7 @@ Los identificadores, atributos y criterios RNF-01 a RNF-07 son los de la guía E
 | Método de verificación | Inspección y prueba |
 | Responsable de la prueba | Ariel y Jerson |
 | Origen | Guía ESPE, Tabla 3 |
-| Estado | Propuesto |
+| Estado | Validado |
 
 **Criterios de aceptación**
 
@@ -1047,19 +1049,19 @@ La Guía del Perfil Básico describe qué debe contener una Especificación de r
 
 ## 9. Decisiones pendientes del cliente (DP)
 
-La guía ESPE no define estos casos. Para cada uno, el analista propone una opción, que ya está reflejada en los requisitos y reglas. El CL la acepta o elige otra durante la validación (IS.2.4); si elige otra, se ajustan los requisitos afectados.
+La guía ESPE no define estos casos. Para cada uno, el analista propuso una opción, reflejada en los requisitos y reglas. El 2026-12-06 el CL **aceptó las nueve propuestas sin modificaciones** durante la validación (IS.2.4), con su justificación en `docs/evidencias/IS/validacion_requisitos.md` (PR #19).
 
 | ID | Pregunta | Propuesta del analista | Afecta a | Estado |
 |---|---|---|---|---|
-| DP-01 | ¿La biblioteca y las fichas (M1–M3) se pueden consultar sin iniciar sesión, o todo el sistema exige autenticación? | Todo el sistema exige iniciar sesión, como indica RNF-03. Quien solo quiera consultar usa una cuenta con rol consultor | RF-01 a RF-04, RF-16, RNF-03 | Abierta |
-| DP-02 | ¿Qué porcentaje y estado se muestran si todos los ítems de una norma son «No aplica» (T − NA = 0)? | No se calcula: se muestra «—» con la etiqueta «Sin ítems aplicables», y la norma no entra en el promedio de la organización | RF-09, RF-10, RN-06 | Abierta |
-| DP-03 | Si hay ítems evaluados pero el resultado es 0 % (todos «No cumple»), ¿el estado es «No iniciado» o «En inicio»? | «En inicio». «No iniciado» queda solo para cuando no hay ítems evaluados, como dice la Tabla 4 | RF-10, RN-06 | Abierta |
-| DP-04 | ¿Los ítems todavía sin responder cuentan dentro de T, o se excluyen del cálculo? | Cuentan en T y valen 0, como indica la fórmula. El sistema muestra cuántos faltan por responder | RF-09, RN-06 | Abierta |
-| DP-05 | ¿El estado «Conforme» exige evidencia adjunta en cada ítem «Cumple»? | Sí. Con 100 % pero sin evidencia completa, el estado es «Casi conforme» con el aviso «Faltan evidencias en N ítems» | RF-08, RF-10, RN-06 | Abierta |
-| DP-06 | ¿Cómo se redondea el porcentaje para asignar el estado? Por ejemplo, 39,5 % cae entre los rangos «1–39» y «40–79». | No se redondea para asignar el estado: se usan intervalos continuos sobre el valor exacto. Solo se redondea a un decimal para mostrarlo | RF-09, RF-10, RN-05 | Abierta |
-| DP-07 | ¿El consultor puede ver el tablero, las brechas y el historial de las evaluaciones, y exportar reportes, o solo consulta la biblioteca? | Sí puede verlos y exportarlos, siempre en solo lectura | RF-11 a RF-14, RF-13 | Abierta |
-| DP-08 | ¿Una evaluación finalizada queda bloqueada (solo lectura), de modo que el avance posterior se registre en una evaluación nueva? | Sí. Así el historial permite comparar el avance real | RF-07, RF-08, RF-14, RN-11 | Abierta |
-| DP-09 | ¿Cómo se calcula el cumplimiento de una organización? La guía da la fórmula por norma, pero no por organización. | Promedio simple de los porcentajes de sus normas evaluadas (evaluación más reciente de cada una), para que una lista larga no pese más que una corta. La organización no recibe estado de la Tabla 4 | RF-09, RF-11, RF-13, RN-08 | Abierta |
+| DP-01 | ¿La biblioteca y las fichas (M1–M3) se pueden consultar sin iniciar sesión, o todo el sistema exige autenticación? | Todo el sistema exige iniciar sesión, como indica RNF-03. Quien solo quiera consultar usa una cuenta con rol consultor | RF-01 a RF-04, RF-16, RNF-03 | Aceptada (PR #19) |
+| DP-02 | ¿Qué porcentaje y estado se muestran si todos los ítems de una norma son «No aplica» (T − NA = 0)? | No se calcula: se muestra «—» con la etiqueta «Sin ítems aplicables», y la norma no entra en el promedio de la organización | RF-09, RF-10, RN-06 | Aceptada (PR #19) |
+| DP-03 | Si hay ítems evaluados pero el resultado es 0 % (todos «No cumple»), ¿el estado es «No iniciado» o «En inicio»? | «En inicio». «No iniciado» queda solo para cuando no hay ítems evaluados, como dice la Tabla 4 | RF-10, RN-06 | Aceptada (PR #19) |
+| DP-04 | ¿Los ítems todavía sin responder cuentan dentro de T, o se excluyen del cálculo? | Cuentan en T y valen 0, como indica la fórmula. El sistema muestra cuántos faltan por responder | RF-09, RN-06 | Aceptada (PR #19) |
+| DP-05 | ¿El estado «Conforme» exige evidencia adjunta en cada ítem «Cumple»? | Sí. Con 100 % pero sin evidencia completa, el estado es «Casi conforme» con el aviso «Faltan evidencias en N ítems» | RF-08, RF-10, RN-06 | Aceptada (PR #19) |
+| DP-06 | ¿Cómo se redondea el porcentaje para asignar el estado? Por ejemplo, 39,5 % cae entre los rangos «1–39» y «40–79». | No se redondea para asignar el estado: se usan intervalos continuos sobre el valor exacto. Solo se redondea a un decimal para mostrarlo | RF-09, RF-10, RN-05 | Aceptada (PR #19) |
+| DP-07 | ¿El consultor puede ver el tablero, las brechas y el historial de las evaluaciones, y exportar reportes, o solo consulta la biblioteca? | Sí puede verlos y exportarlos, siempre en solo lectura | RF-11 a RF-14, RF-13 | Aceptada (PR #19) |
+| DP-08 | ¿Una evaluación finalizada queda bloqueada (solo lectura), de modo que el avance posterior se registre en una evaluación nueva? | Sí. Así el historial permite comparar el avance real | RF-07, RF-08, RF-14, RN-11 | Aceptada (PR #19) |
+| DP-09 | ¿Cómo se calcula el cumplimiento de una organización? La guía da la fórmula por norma, pero no por organización. | Promedio simple de los porcentajes de sus normas evaluadas (evaluación más reciente de cada una), para que una lista larga no pese más que una corta. La organización no recibe estado de la Tabla 4 | RF-09, RF-11, RF-13, RN-08 | Aceptada (PR #19) |
 
 ---
 
@@ -1067,9 +1069,9 @@ La guía ESPE no define estos casos. Para cada uno, el analista propone una opci
 
 | Actividad | Qué se comprueba | Responsable | Resultado y evidencia | Fecha |
 |---|---|---|---|---|
-| Verificación (IS.2.3) | Requisitos correctos, completos, sin ambigüedad, sin contradicciones, verificables y factibles | Alexander Ñacato (revisión de la PR: factibilidad técnica y verificabilidad) | Pendiente | Pendiente |
-| Validación (IS.2.4) | Los requisitos satisfacen las necesidades del cliente, incluidas las decisiones pendientes de la sección 9 | CL (Jerson Llumiquinga) | Pendiente; se registra en `docs/evidencias/IS/validacion_requisitos.md` | Pendiente |
-| Línea base | Documento verificado, validado e integrado en `main` mediante PR | GP / LT | Pendiente | Pendiente |
+| Verificación (IS.2.3) | Requisitos correctos, completos, sin ambigüedad, sin contradicciones, verificables y factibles | Alexander Ñacato (revisión de la PR: factibilidad técnica y verificabilidad) | Aprobada en la PR #9 | 2026-12-06 |
+| Validación (IS.2.4) | Los requisitos satisfacen las necesidades del cliente, incluidas las decisiones pendientes de la sección 9 | CL (Jerson Llumiquinga) | Aprobada; DP-01 a DP-09 aceptadas. Registro en `docs/evidencias/IS/validacion_requisitos.md` (PR #19) | 2026-12-06 |
+| Línea base | Documento verificado, validado e integrado en `main` mediante PR | GP / LT | Pendiente: integración de la PR #9 en `main` | Pendiente |
 
 ---
 
