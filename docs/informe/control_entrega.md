@@ -14,12 +14,12 @@
 
 ## Insumos del informe e índice de evidencias
 
-El informe incluye introducción y alcance, requisitos, arquitectura y modelo de datos, justificación tecnológica, pruebas, referencias y declaración de IA. La consigna fija APA 7, Times New Roman 12, interlineado 1,5 y sangría 1,27 cm. Como insumo para la declaración, se usó IA para estructurar borradores, comparar referencias públicas y preparar propuestas de planificación. Completar la declaración con el uso de todo el equipo al consolidar.
+La [fuente editable del informe](informe_tecnico.md) incluye introducción y alcance, requisitos, arquitectura y modelo de datos, justificación tecnológica, pruebas, referencias y declaración de IA. La consigna fija APA 7, Times New Roman 12, interlineado 1,5 y sangría 1,27 cm. Como insumo para la declaración, se usó IA para estructurar borradores, comparar referencias públicas y preparar propuestas de planificación. Completar la declaración con el uso de todo el equipo al consolidar.
 
 | Actividad | Evidencia localizada o prevista |
 |---|---|
-| GP.1 | [Enunciado](../enunciado.md) y [plan](../plan_proyecto.md). Incorporar revisión del PR cuando ocurra. |
-| GP.2 y GP.3 | [Registro de seguimiento](../evidencias/GP/seguimiento.md). Agregar respaldos, resultados y decisiones verificadas. |
+| GP.1 | [PR #36, enunciado y plan](https://github.com/alexnacato/ISO_29110_GUIA/pull/36). Incorporar revisión del PR cuando ocurra. |
+| GP.2 y GP.3 | Registro en `docs/evidencias/GP/seguimiento.md`, rama `docs/progress-control`.. Agregar respaldos, resultados y decisiones verificadas. |
 | GP.4 | Identificación de la configuración entregada y decisión del cliente tras la demostración. |
 | IS.1 | Registro de la revisión efectiva del plan, con fecha y participantes. |
 | IS.2 | [Especificación](https://github.com/alexnacato/ISO_29110_GUIA/blob/8843728/docs/requisitos.md) y [validación](https://github.com/alexnacato/ISO_29110_GUIA/blob/c64e803/docs/evidencias/IS/validacion_requisitos.md). |
