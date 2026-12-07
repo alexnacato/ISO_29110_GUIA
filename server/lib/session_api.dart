@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'auth_store.dart';
+import 'request_security.dart';
 
 /// Rutas de sesión. No se exponen datos de evaluación hasta agregar RBAC.
 class SessionApi {
@@ -11,6 +12,7 @@ class SessionApi {
 
   final AuthStore auth;
   final bool secureCookies;
+  late final RequestSecurity security = RequestSecurity(auth);
 
   Handler get handler {
     final router = Router()
@@ -46,7 +48,7 @@ class SessionApi {
   }
 
   Response _session(Request request) {
-    final session = _authenticate(request);
+    final session = security.session(request);
     if (session == null) return _json(401, {'error': 'Sesión requerida.'});
     return _json(200, {
       'user': _userJson(session.user),
@@ -55,13 +57,10 @@ class SessionApi {
   }
 
   Response _logout(Request request) {
-    final token = _sessionToken(request);
+    final token = security.token(request);
     final session = token == null ? null : auth.authenticate(token);
     if (session == null) return _json(401, {'error': 'Sesión requerida.'});
-    if (!_constantTimeEqual(
-      request.headers['x-csrf-token'] ?? '',
-      session.csrfToken,
-    )) {
+    if (!security.validCsrf(request, session)) {
       return _json(403, {'error': 'Token CSRF no válido.'});
     }
     auth.logout(token!);
@@ -70,24 +69,6 @@ class SessionApi {
       {'ok': true},
       headers: {'set-cookie': _cookie('', maxAge: 0)},
     );
-  }
-
-  ActiveSession? _authenticate(Request request) {
-    final token = _sessionToken(request);
-    return token == null ? null : auth.authenticate(token);
-  }
-
-  String? _sessionToken(Request request) {
-    final header = request.headers['cookie'];
-    if (header == null) return null;
-    for (final cookie in header.split(';')) {
-      final separator = cookie.indexOf('=');
-      if (separator < 0) continue;
-      if (cookie.substring(0, separator).trim() == 'iso29110_session') {
-        return cookie.substring(separator + 1).trim();
-      }
-    }
-    return null;
   }
 
   String _cookie(String value, {required int maxAge}) =>
@@ -114,14 +95,4 @@ class SessionApi {
       ...headers,
     },
   );
-
-  bool _constantTimeEqual(String left, String right) {
-    final a = utf8.encode(left);
-    final b = utf8.encode(right);
-    var difference = a.length ^ b.length;
-    for (var i = 0; i < a.length || i < b.length; i++) {
-      difference |= (i < a.length ? a[i] : 0) ^ (i < b.length ? b[i] : 0);
-    }
-    return difference == 0;
-  }
 }
