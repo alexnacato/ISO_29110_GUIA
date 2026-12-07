@@ -5,11 +5,17 @@
 | Trabajo previsto | Resultado observado | Acción de seguimiento | Evidencia |
 |---|---|---|---|
 | TK-001, integrar esqueleto | Integrado el 29 de noviembre. | Tomarlo como base técnica del proyecto. | [PR #1](https://github.com/alexnacato/ISO_29110_GUIA/pull/1) |
-| TK-002, documentar alcance, plan y riesgos | Borradores disponibles para revisión. Horas reales y revisión del equipo sin registro en este corte. | Jerson revisa alcance. El equipo usa el plan para coordinar los bloques restantes. | [Enunciado](../../enunciado.md) y [plan](../../plan_proyecto.md) |
+| TK-002, documentar alcance, plan y riesgos | Borradores disponibles para revisión. Horas reales y revisión del equipo sin registro en este corte. | Jerson revisa alcance. El equipo usa el plan para coordinar los bloques restantes. | [PR #36, enunciado y plan](https://github.com/alexnacato/ISO_29110_GUIA/pull/36) |
 | TK-003 y TK-004, requisitos y validación | Jerson registró el resultado el 6 de diciembre. La especificación v1.0 y la validación están en `main`. | Usar la versión integrada como línea base y registrar las solicitudes de cambio que la afecten. | [PR #9](https://github.com/alexnacato/ISO_29110_GUIA/pull/9) y [PR #19](https://github.com/alexnacato/ISO_29110_GUIA/pull/19) |
 | TK-006 y TK-009, fuentes y revisión del catálogo | Hay una matriz de 14 fuentes y revisión documentada de las cuatro fichas de Jerson. Dos de sus listas tienen correcciones abiertas en ese registro. | Ariel revisa las fichas de Leidy y Jerson atiende las observaciones de sus listas. | [Matriz](https://github.com/alexnacato/ISO_29110_GUIA/blob/027ffb4/docs/catalogo/fuentes.md) y [revisión](https://github.com/alexnacato/ISO_29110_GUIA/blob/dc9bba5/docs/evidencias/IS/revision_fichas_catalogo.md) |
 | TK-010 y TK-012, evaluación y cálculo | `main` ya incluye el flujo de evaluación hasta su finalización en el servicio. El tablero tiene trabajo adicional en ramas de Alexander. | Registrar commit de la candidata, resultado de reapertura y comparación manual antes de cerrar. | [PR #28](https://github.com/alexnacato/ISO_29110_GUIA/pull/28) |
-| TK-016 y TK-017, entregables | Se dispone de un control por entregable para consolidar los resultados sobre la candidata. | Completar informe e índice con aportes comprobados y cotejar los archivos en la ventana de entrega. | [Control de entrega](../../informe/control_entrega.md) |
+| TK-016 y TK-017, entregables | Se dispone de un control por entregable para consolidar los resultados sobre la candidata. | Completar informe e índice con aportes comprobados y cotejar los archivos en la ventana de entrega. | Ruta prevista: `docs/informe/control_entrega.md`. |
+
+## Revisión documental
+
+- **Plan:** [PR #36](https://github.com/alexnacato/ISO_29110_GUIA/pull/36), con aprobación de Ariel registrada. La validación de alcance corresponde a Jerson.
+- **Fichas de Leidy:** [PR #37](https://github.com/alexnacato/ISO_29110_GUIA/pull/37), con aprobación de Ariel registrada. La integración y prueba en aplicación tienen su propia evidencia.
+- **Cambios formales del alcance:** en las fuentes revisadas para este corte no se identificó una solicitud adicional con decisión del cliente.
 
 ## Decisiones y desviaciones
 
