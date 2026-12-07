@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../evaluation/evaluation_client.dart';
+import 'process_score_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
@@ -162,27 +163,45 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _partCard(BuildContext context, PartScoreRecord part) {
     final hasResult = part.state != 'notStarted' && part.percent != null;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ISO/IEC ${part.partCode}',
-              style: Theme.of(context).textTheme.titleMedium,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProcessScorePage(
+              evaluationId: part.evaluationId,
+              partCode: part.partCode,
+              client: client,
             ),
-            Text(
-              '${hasResult ? _percent(part.percent!) : 'Sin porcentaje'} · ${_stateLabel(part.state)}',
-            ),
-            Text('${part.pending} sin responder · ${part.gaps} brechas'),
-            if (hasResult) ...[
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: (part.percent! / 100).clamp(0, 1),
-                semanticsLabel: 'Cumplimiento de ${part.partCode}',
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'ISO/IEC ${part.partCode}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
               ),
+              Text(
+                '${hasResult ? _percent(part.percent!) : 'Sin porcentaje'} · ${_stateLabel(part.state)}',
+              ),
+              Text('${part.pending} sin responder · ${part.gaps} brechas'),
+              if (hasResult) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: (part.percent! / 100).clamp(0, 1),
+                  semanticsLabel: 'Cumplimiento de ${part.partCode}',
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
