@@ -10,6 +10,7 @@ dependencies:
   password_guard: ^1.0.5
   shelf: ^1.4.3
   shelf_router: ^1.1.5
+  shelf_static: ^1.2.1
   sqlite3: ^3.9.2
 
 dev_dependencies:

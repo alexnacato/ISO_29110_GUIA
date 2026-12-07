@@ -5,8 +5,11 @@ import 'package:iso_29110_server/server_app.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
 Future<void> main(List<String> args) async {
-  if (args.length != 1) {
-    stderr.writeln('Uso: dart run bin/serve.dart <ruta-a-datos.sqlite>');
+  if (args.isEmpty || args.length > 2) {
+    stderr.writeln(
+      'Uso: dart run bin/serve.dart <ruta-a-datos.sqlite> '
+      '[ruta-a-app/build/web]',
+    );
     exitCode = 64;
     return;
   }
@@ -18,10 +21,17 @@ Future<void> main(List<String> args) async {
   }
   final secureCookies =
       Platform.environment['ISO29110_SECURE_COOKIES'] == 'true';
-  final store = EvaluationStore.open(args.single);
+  final webRoot = args.length == 2 ? args[1] : null;
+  if (webRoot != null &&
+      !File('$webRoot${Platform.pathSeparator}index.html').existsSync()) {
+    stderr.writeln('No existe index.html en la compilación web indicada.');
+    exitCode = 64;
+    return;
+  }
+  final store = EvaluationStore.open(args.first);
   try {
     final server = await shelf_io.serve(
-      createServerApp(store, secureCookies: secureCookies),
+      createServerApp(store, secureCookies: secureCookies, webRoot: webRoot),
       InternetAddress.loopbackIPv4,
       port,
     );
