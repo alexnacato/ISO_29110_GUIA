@@ -44,7 +44,7 @@ class _CatalogPageState extends State<CatalogPage> {
           children: [
             TextField(
               decoration: const InputDecoration(
-                labelText: 'Buscar por código o título',
+                labelText: 'Buscar por código, título o ficha',
                 prefixIcon: Icon(Icons.search),
                 border: OutlineInputBorder(),
               ),

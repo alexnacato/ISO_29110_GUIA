@@ -34,4 +34,29 @@ void main() {
 
     expect(find.text('No se encontraron partes.'), findsOneWidget);
   });
+
+  test('busca sin tildes en título y en los datos de una ficha', () {
+    final details = CatalogPartDetails.fromJson({
+      'edition': '2020',
+      'introduction': 'Revisión de procesos de gestión.',
+      'purpose': 'Apoyar la evaluación.',
+      'audience': 'Equipos pequeños.',
+      'profiles': 'Perfil Básico.',
+      'content': 'Tareas y productos.',
+      'relationships': 'Parte 4-1.',
+      'citation': 'ISO/IEC (2020).',
+      'sourceUrl': 'https://www.iso.org/standard/71951.html',
+      'consultedOn': '2026-12-06',
+      'access': 'paid',
+    });
+    final withDetails = Catalog.fromJson(
+      '[{"code":"29110-3-1","title":"Guía de evaluación","group":"Evaluación"}]',
+      detailsByCode: {'29110-3-1': details},
+    );
+
+    expect(withDetails.search('evaluacion'), hasLength(1));
+    expect(withDetails.search('gestion'), hasLength(1));
+    expect(withDetails.search('pequenos'), hasLength(1));
+    expect(withDetails.search('inexistente'), isEmpty);
+  });
 }

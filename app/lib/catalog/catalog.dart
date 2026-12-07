@@ -153,13 +153,37 @@ class Catalog {
   }
 
   List<CatalogPart> search(String query) {
-    final term = query.trim().toLowerCase();
+    final term = _fold(query.trim());
     if (term.isEmpty) return parts;
     return parts
         .where((part) {
-          return part.code.toLowerCase().contains(term) ||
-              part.title.toLowerCase().contains(term);
+          final details = part.details;
+          final text = [
+            part.code,
+            part.title,
+            part.group,
+            if (details != null) ...[
+              details.edition,
+              details.introduction,
+              details.purpose,
+              details.audience,
+              details.profiles,
+              details.content,
+              details.relationships,
+              details.citation,
+            ],
+          ].join(' ');
+          return _fold(text).contains(term);
         })
         .toList(growable: false);
   }
+
+  static String _fold(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp('[áàâäã]'), 'a')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[íìîï]'), 'i')
+      .replaceAll(RegExp('[óòôöõ]'), 'o')
+      .replaceAll(RegExp('[úùûü]'), 'u')
+      .replaceAll('ñ', 'n');
 }
