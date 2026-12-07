@@ -56,19 +56,25 @@ class CatalogPartPage extends StatelessWidget {
           _section(context, 'Relación con otras partes', details.relationships),
           _section(context, 'Referencia', details.citation),
           _section(context, 'Fecha de consulta', details.consultedOn),
-          _section(context, 'Tipo de acceso', switch (details.access) {
-            CatalogAccess.free => 'Gratuito',
-            CatalogAccess.paid => 'De pago',
-            CatalogAccess.institutional => 'Institucional',
-          }),
           const SizedBox(height: 20),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: () => _openSource(context, details.sourceUrl),
-              icon: const Icon(Icons.open_in_new),
-              label: const Text('Consultar fuente oficial'),
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: () => _openSource(context, details.sourceUrl),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Descargar o consultar norma'),
+              ),
+              Chip(
+                label: Text(switch (details.access) {
+                  CatalogAccess.free => 'Gratuito',
+                  CatalogAccess.paid => 'De pago',
+                  CatalogAccess.institutional => 'Institucional',
+                }),
+              ),
+            ],
           ),
         ] else
           _section(
