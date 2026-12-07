@@ -118,7 +118,8 @@ class AuthStore {
     if (token.isEmpty) return null;
     final rows = _db.select(
       '''
-      SELECT u.id, u.username, u.display_name, u.role, s.csrf_token, s.expires_at
+      SELECT u.id, u.username, u.display_name, u.role, u.active,
+             s.csrf_token, s.expires_at
       FROM auth_sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND u.active = 1
     ''',
@@ -142,10 +143,66 @@ class AuthStore {
 
   UserAccount? getUser(int id) {
     final rows = _db.select(
-      'SELECT id, username, display_name, role FROM users WHERE id = ?',
+      'SELECT id, username, display_name, role, active FROM users WHERE id = ?',
       [id],
     );
     return rows.isEmpty ? null : UserAccount.fromRow(rows.single);
+  }
+
+  List<UserAccount> listUsers({required String adminToken}) {
+    _requireAdmin(adminToken);
+    return _db
+        .select(
+          'SELECT id, username, display_name, role, active '
+          'FROM users ORDER BY id',
+        )
+        .map(UserAccount.fromRow)
+        .toList(growable: false);
+  }
+
+  UserAccount updateUser({
+    required String adminToken,
+    required int userId,
+    required String displayName,
+    required UserRole role,
+    required bool active,
+  }) {
+    final cleanName = displayName.trim();
+    if (cleanName.isEmpty) {
+      throw ArgumentError('El nombre es obligatorio.');
+    }
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final actor = _requireAdmin(adminToken);
+      final current = getUser(userId);
+      if (current == null) throw ArgumentError.value(userId, 'userId');
+      if (actor.user.id == userId &&
+          (!active || role != UserRole.administrator)) {
+        throw StateError(
+          'El administrador no puede desactivarse o quitarse su rol.',
+        );
+      }
+      _db.execute(
+        'UPDATE users SET display_name = ?, role = ?, active = ? WHERE id = ?',
+        [cleanName, role.name, active ? 1 : 0, userId],
+      );
+      if (!active || current.role != role) {
+        _db.execute('DELETE FROM auth_sessions WHERE user_id = ?', [userId]);
+      }
+      _db.execute('COMMIT');
+      return getUser(userId)!;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  ActiveSession _requireAdmin(String token) {
+    final actor = authenticate(token);
+    if (actor == null || actor.user.role != UserRole.administrator) {
+      throw StateError('Solo un administrador puede gestionar usuarios.');
+    }
+    return actor;
   }
 
   void _insertUser(
@@ -191,18 +248,21 @@ class UserAccount {
     required this.username,
     required this.displayName,
     required this.role,
+    required this.active,
   });
 
   final int id;
   final String username;
   final String displayName;
   final UserRole role;
+  final bool active;
 
   factory UserAccount.fromRow(Row row) => UserAccount(
     id: row['id'] as int,
     username: row['username'] as String,
     displayName: row['display_name'] as String,
     role: UserRole.values.byName(row['role'] as String),
+    active: row['active'] == 1,
   );
 }
 
