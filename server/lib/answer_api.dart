@@ -18,10 +18,26 @@ class AnswerApi {
   Handler get handler {
     final router = Router()
       ..get('/api/evaluations/<id>/items', _items)
+      ..get('/api/evaluations/<id>/answers', _answers)
       ..get('/api/evaluations/<id>/answers/<itemId>', _answer)
       ..put('/api/evaluations/<id>/answers/<itemId>', _saveAnswer)
       ..get('/api/evaluations/<id>/answers/<itemId>/history', _history);
     return router.call;
+  }
+
+  Response _answers(Request request, String id) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final evaluation = _evaluation(id);
+    if (evaluation == null) {
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    }
+    return _json(200, {
+      'answers': store.answers
+          .answersForEvaluation(evaluation.id)
+          .map(_answerJson)
+          .toList(),
+    });
   }
 
   Response _items(Request request, String id) {

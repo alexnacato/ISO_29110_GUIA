@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+
+import '../session/session_client.dart';
+import 'evaluation_client.dart';
+
+class EvaluationChecklistPage extends StatefulWidget {
+  const EvaluationChecklistPage({
+    required this.evaluation,
+    required this.session,
+    this.client,
+    super.key,
+  });
+
+  final EvaluationRecord evaluation;
+  final SessionData session;
+  final EvaluationClient? client;
+
+  @override
+  State<EvaluationChecklistPage> createState() =>
+      _EvaluationChecklistPageState();
+}
+
+class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
+  late final EvaluationClient client = widget.client ?? EvaluationClient();
+  List<ChecklistItemRecord> items = const [];
+  Map<int, AnswerRecord> answers = const {};
+  EvaluationScoreRecord? score;
+  bool loading = true;
+  String? error;
+
+  bool get canEdit =>
+      widget.evaluation.status == 'in_progress' &&
+      (widget.session.role == 'administrator' ||
+          widget.session.role == 'evaluator');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    if (widget.client == null) client.close();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final values = await Future.wait<Object>([
+        client.items(widget.evaluation.id),
+        client.answers(widget.evaluation.id),
+        client.score(widget.evaluation.id),
+      ]);
+      if (!mounted) return;
+      final loadedAnswers = values[1] as List<AnswerRecord>;
+      setState(() {
+        items = values[0] as List<ChecklistItemRecord>;
+        answers = {for (final answer in loadedAnswers) answer.itemId: answer};
+        score = values[2] as EvaluationScoreRecord;
+        loading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo abrir esta evaluación.';
+        });
+      }
+    }
+  }
+
+  Future<void> _edit(ChecklistItemRecord item) async {
+    final draft = await showDialog<_AnswerDraft>(
+      context: context,
+      builder: (_) => _AnswerDialog(
+        item: item,
+        current: answers[item.id],
+        defaultResponsible: widget.session.displayName,
+      ),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => loading = true);
+    try {
+      final saved = await client.saveAnswer(
+        evaluationId: widget.evaluation.id,
+        itemId: item.id,
+        value: draft.value,
+        responsible: draft.responsible,
+        observedAt: DateTime.now(),
+        observation: draft.observation,
+        evidenceUrl: draft.evidenceUrl,
+        naReason: draft.naReason,
+        csrfToken: widget.session.csrfToken,
+      );
+      final updatedScore = await client.score(widget.evaluation.id);
+      if (!mounted) return;
+      setState(() {
+        answers = {...answers, item.id: saved};
+        score = updatedScore;
+        loading = false;
+        error = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo guardar la respuesta. Revisa sus datos.';
+        });
+      }
+    }
+  }
+
+  String _stateLabel(String state) => switch (state) {
+    'notStarted' => 'No iniciado',
+    'starting' => 'En inicio',
+    'progressing' => 'En progreso',
+    'nearlyCompliant' => 'Casi conforme',
+    'compliant' => 'Conforme',
+    'notApplicable' => 'Sin ítems aplicables',
+    _ => state,
+  };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('ISO/IEC ${widget.evaluation.partCode}')),
+    body: loading
+        ? const Center(child: CircularProgressIndicator())
+        : error != null
+        ? Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(error!),
+                TextButton(onPressed: _load, child: const Text('Reintentar')),
+              ],
+            ),
+          )
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (score != null) ...[
+                Text(
+                  '${score!.percent?.toStringAsFixed(1) ?? '—'} % · '
+                  '${_stateLabel(score!.state)}',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                Text(
+                  '${score!.pending} sin responder · '
+                  '${score!.gaps} brechas · '
+                  '${score!.missingEvidence} C sin evidencia',
+                ),
+                const SizedBox(height: 8),
+                Text(score!.notice),
+                const SizedBox(height: 24),
+              ],
+              if (items.isEmpty)
+                const Text('Esta lista no tiene ítems revisados.')
+              else
+                for (final item in items)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${item.code} · ${item.process}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(item.question),
+                          const SizedBox(height: 8),
+                          Text('Evidencia esperada: ${item.expectedEvidence}'),
+                          Text('Fuente: ${item.source}'),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Respuesta: ${answers[item.id]?.value ?? 'Sin responder'}',
+                          ),
+                          if (answers[item.id] case final answer?) ...[
+                            Text('Responsable: ${answer.responsible}'),
+                            Text(
+                              'Fecha: ${answer.observedAt.toLocal().toString().substring(0, 16)}',
+                            ),
+                            if (answer.observation.isNotEmpty)
+                              Text('Observación: ${answer.observation}'),
+                            if (answer.evidenceUrl != null)
+                              Text('Evidencia: ${answer.evidenceUrl}'),
+                            if (answer.naReason != null)
+                              Text('Motivo NA: ${answer.naReason}'),
+                          ],
+                          if (canEdit)
+                            TextButton(
+                              onPressed: () => _edit(item),
+                              child: Text(
+                                answers.containsKey(item.id)
+                                    ? 'Editar respuesta'
+                                    : 'Responder',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+  );
+}
+
+class _AnswerDraft {
+  const _AnswerDraft({
+    required this.value,
+    required this.responsible,
+    required this.observation,
+    required this.evidenceUrl,
+    required this.naReason,
+  });
+
+  final String value;
+  final String responsible;
+  final String observation;
+  final String? evidenceUrl;
+  final String? naReason;
+}
+
+class _AnswerDialog extends StatefulWidget {
+  const _AnswerDialog({
+    required this.item,
+    required this.current,
+    required this.defaultResponsible,
+  });
+
+  final ChecklistItemRecord item;
+  final AnswerRecord? current;
+  final String defaultResponsible;
+
+  @override
+  State<_AnswerDialog> createState() => _AnswerDialogState();
+}
+
+class _AnswerDialogState extends State<_AnswerDialog> {
+  final key = GlobalKey<FormState>();
+  late String value = widget.current?.value ?? 'C';
+  late final responsible = TextEditingController(
+    text: widget.current?.responsible ?? widget.defaultResponsible,
+  );
+  late final observation = TextEditingController(
+    text: widget.current?.observation ?? '',
+  );
+  late final evidence = TextEditingController(
+    text: widget.current?.evidenceUrl ?? '',
+  );
+  late final naReason = TextEditingController(
+    text: widget.current?.naReason ?? '',
+  );
+
+  @override
+  void dispose() {
+    responsible.dispose();
+    observation.dispose();
+    evidence.dispose();
+    naReason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Responder ${widget.item.code}'),
+    content: SizedBox(
+      width: 480,
+      child: SingleChildScrollView(
+        child: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: value,
+                decoration: const InputDecoration(labelText: 'Resultado'),
+                items: const [
+                  DropdownMenuItem(value: 'C', child: Text('Cumple (C)')),
+                  DropdownMenuItem(value: 'P', child: Text('Parcial (P)')),
+                  DropdownMenuItem(value: 'NC', child: Text('No cumple (NC)')),
+                  DropdownMenuItem(value: 'NA', child: Text('No aplica (NA)')),
+                ],
+                onChanged: (selected) {
+                  if (selected != null) setState(() => value = selected);
+                },
+              ),
+              TextFormField(
+                controller: responsible,
+                decoration: const InputDecoration(labelText: 'Responsable'),
+                validator: (text) => text == null || text.trim().isEmpty
+                    ? 'Escribe el responsable.'
+                    : null,
+              ),
+              TextFormField(
+                controller: observation,
+                decoration: const InputDecoration(labelText: 'Observación'),
+                maxLines: 2,
+              ),
+              TextFormField(
+                controller: evidence,
+                decoration: const InputDecoration(
+                  labelText: 'Enlace de evidencia HTTPS (opcional)',
+                ),
+                validator: (text) {
+                  if (text == null || text.trim().isEmpty) return null;
+                  final uri = Uri.tryParse(text.trim());
+                  return uri == null ||
+                          uri.scheme != 'https' ||
+                          uri.host.isEmpty
+                      ? 'Escribe un enlace HTTPS válido.'
+                      : null;
+                },
+              ),
+              if (value == 'NA')
+                TextFormField(
+                  controller: naReason,
+                  decoration: const InputDecoration(labelText: 'Motivo de NA'),
+                  validator: (text) => text == null || text.trim().isEmpty
+                      ? 'Explica por qué no aplica.'
+                      : null,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (!key.currentState!.validate()) return;
+          Navigator.pop(
+            context,
+            _AnswerDraft(
+              value: value,
+              responsible: responsible.text.trim(),
+              observation: observation.text.trim(),
+              evidenceUrl: evidence.text.trim(),
+              naReason: value == 'NA' ? naReason.text.trim() : null,
+            ),
+          );
+        },
+        child: const Text('Guardar respuesta'),
+      ),
+    ],
+  );
+}

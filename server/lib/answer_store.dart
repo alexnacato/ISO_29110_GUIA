@@ -214,6 +214,18 @@ class ChecklistAnswerStore {
     return rows.isEmpty ? null : Answer.fromRow(rows.single);
   }
 
+  List<Answer> answersForEvaluation(int evaluationId) => _db
+      .select(
+        '''
+        SELECT id, evaluation_id, item_id, value, responsible, observed_at,
+               observation, evidence_url, na_reason, updated_at
+        FROM answers WHERE evaluation_id = ? ORDER BY item_id
+      ''',
+        [evaluationId],
+      )
+      .map(Answer.fromRow)
+      .toList(growable: false);
+
   List<AnswerEvent> historyFor(int answerId) => _db
       .select(
         '''

@@ -1,0 +1,111 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:iso_29110_guia/evaluation/evaluation_checklist_page.dart';
+import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
+import 'package:iso_29110_guia/session/session_client.dart';
+
+void main() {
+  testWidgets('registra C con evidencia y actualiza el estado', (tester) async {
+    var saved = false;
+    final httpClient = MockClient((request) async {
+      if (request.url.path == '/api/evaluations/1/items') {
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 7,
+                'code': 'GP.1',
+                'process': 'GP',
+                'question': '¿Existe un plan?',
+                'expectedEvidence': 'Plan de proyecto',
+                'source': 'Fuente revisada de prueba',
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/evaluations/1/answers' &&
+          request.method == 'GET') {
+        return http.Response('{"answers":[]}', 200);
+      }
+      if (request.url.path == '/api/evaluations/1/score') {
+        return http.Response(
+          jsonEncode({
+            'score': {
+              'percent': saved ? 100 : 0,
+              'state': saved ? 'compliant' : 'notStarted',
+              'pending': saved ? 0 : 1,
+              'gaps': 0,
+              'missingEvidence': 0,
+            },
+            'notice': 'Convención académica de prueba.',
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/evaluations/1/answers/7' &&
+          request.method == 'PUT') {
+        expect(request.headers['x-csrf-token'], 'csrf-de-prueba');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['value'], 'C');
+        expect(body['evidenceUrl'], 'https://example.org/plan');
+        saved = true;
+        return http.Response(
+          jsonEncode({
+            'itemId': 7,
+            'value': 'C',
+            'responsible': 'Alexander',
+            'observation': '',
+            'observedAt': '2026-12-06T12:00:00Z',
+            'evidenceUrl': 'https://example.org/plan',
+            'naReason': null,
+          }),
+          200,
+        );
+      }
+      return http.Response('No encontrado', 404);
+    });
+    final client = EvaluationClient(
+      client: httpClient,
+      baseUri: Uri.parse('http://localhost/'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EvaluationChecklistPage(
+          evaluation: EvaluationRecord(
+            id: 1,
+            partCode: '29110-5-1-2',
+            status: 'in_progress',
+            createdAt: DateTime.utc(2026, 12, 6),
+          ),
+          session: const SessionData(
+            displayName: 'Alexander',
+            role: 'evaluator',
+            csrfToken: 'csrf-de-prueba',
+          ),
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¿Existe un plan?'), findsOneWidget);
+    expect(find.text('0.0 % · No iniciado'), findsOneWidget);
+
+    await tester.tap(find.text('Responder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'https://example.org/plan',
+    );
+    await tester.tap(find.text('Guardar respuesta'));
+    await tester.pumpAndSettle();
+    expect(find.text('100.0 % · Conforme'), findsOneWidget);
+    expect(find.text('Respuesta: C'), findsOneWidget);
+    client.close();
+  });
+}

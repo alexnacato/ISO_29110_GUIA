@@ -68,6 +68,94 @@ class EvaluationRecord {
       );
 }
 
+class ChecklistItemRecord {
+  const ChecklistItemRecord({
+    required this.id,
+    required this.code,
+    required this.process,
+    required this.question,
+    required this.expectedEvidence,
+    required this.source,
+  });
+
+  final int id;
+  final String code;
+  final String process;
+  final String question;
+  final String expectedEvidence;
+  final String source;
+
+  factory ChecklistItemRecord.fromJson(Map<String, dynamic> json) =>
+      ChecklistItemRecord(
+        id: json['id'] as int,
+        code: json['code'] as String,
+        process: json['process'] as String,
+        question: json['question'] as String,
+        expectedEvidence: json['expectedEvidence'] as String,
+        source: json['source'] as String,
+      );
+}
+
+class AnswerRecord {
+  const AnswerRecord({
+    required this.itemId,
+    required this.value,
+    required this.responsible,
+    required this.observation,
+    required this.observedAt,
+    this.evidenceUrl,
+    this.naReason,
+  });
+
+  final int itemId;
+  final String value;
+  final String responsible;
+  final String observation;
+  final DateTime observedAt;
+  final String? evidenceUrl;
+  final String? naReason;
+
+  factory AnswerRecord.fromJson(Map<String, dynamic> json) => AnswerRecord(
+    itemId: json['itemId'] as int,
+    value: json['value'] as String,
+    responsible: json['responsible'] as String,
+    observation: json['observation'] as String,
+    observedAt: DateTime.parse(json['observedAt'] as String),
+    evidenceUrl: json['evidenceUrl'] as String?,
+    naReason: json['naReason'] as String?,
+  );
+}
+
+class EvaluationScoreRecord {
+  const EvaluationScoreRecord({
+    required this.percent,
+    required this.state,
+    required this.pending,
+    required this.gaps,
+    required this.missingEvidence,
+    required this.notice,
+  });
+
+  final double? percent;
+  final String state;
+  final int pending;
+  final int gaps;
+  final int missingEvidence;
+  final String notice;
+
+  factory EvaluationScoreRecord.fromJson(Map<String, dynamic> json) {
+    final score = json['score'] as Map<String, dynamic>;
+    return EvaluationScoreRecord(
+      percent: (score['percent'] as num?)?.toDouble(),
+      state: score['state'] as String,
+      pending: score['pending'] as int,
+      gaps: score['gaps'] as int,
+      missingEvidence: score['missingEvidence'] as int,
+      notice: json['notice'] as String,
+    );
+  }
+}
+
 class EvaluationClient {
   EvaluationClient({http.Client? client, Uri? baseUri})
     : _client = client ?? http.Client(),
@@ -121,6 +209,75 @@ class EvaluationClient {
     );
     if (response.statusCode != 201) throw _error(response.statusCode);
     return OrganizationRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<EvaluationRecord> startEvaluation({
+    required int organizationId,
+    required int checklistVersionId,
+    required String csrfToken,
+  }) async {
+    final response = await _client.post(
+      _baseUri.resolve('/api/organizations/$organizationId/evaluations'),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({'checklistVersionId': checklistVersionId}),
+    );
+    if (response.statusCode != 201) throw _error(response.statusCode);
+    return EvaluationRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<List<ChecklistItemRecord>> items(int evaluationId) async {
+    final body = await _get('/api/evaluations/$evaluationId/items');
+    return (body['items'] as List<dynamic>)
+        .map(
+          (entry) =>
+              ChecklistItemRecord.fromJson(entry as Map<String, dynamic>),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<AnswerRecord>> answers(int evaluationId) async {
+    final body = await _get('/api/evaluations/$evaluationId/answers');
+    return (body['answers'] as List<dynamic>)
+        .map((entry) => AnswerRecord.fromJson(entry as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<EvaluationScoreRecord> score(int evaluationId) async =>
+      EvaluationScoreRecord.fromJson(
+        await _get('/api/evaluations/$evaluationId/score'),
+      );
+
+  Future<AnswerRecord> saveAnswer({
+    required int evaluationId,
+    required int itemId,
+    required String value,
+    required String responsible,
+    required DateTime observedAt,
+    required String observation,
+    required String csrfToken,
+    String? evidenceUrl,
+    String? naReason,
+  }) async {
+    final response = await _client.put(
+      _baseUri.resolve('/api/evaluations/$evaluationId/answers/$itemId'),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({
+        'value': value,
+        'responsible': responsible,
+        'observedAt': observedAt.toUtc().toIso8601String(),
+        'observation': observation,
+        if (evidenceUrl != null && evidenceUrl.trim().isNotEmpty)
+          'evidenceUrl': evidenceUrl.trim(),
+        if (naReason != null && naReason.trim().isNotEmpty)
+          'naReason': naReason.trim(),
+      }),
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
+    return AnswerRecord.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
   }

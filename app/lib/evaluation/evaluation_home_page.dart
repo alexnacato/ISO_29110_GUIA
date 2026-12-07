@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../session/session_client.dart';
+import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
 
 class EvaluationHomePage extends StatefulWidget {
@@ -131,6 +132,48 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
     }
   }
 
+  Future<void> _openEvaluation(EvaluationRecord evaluation) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EvaluationChecklistPage(
+          evaluation: evaluation,
+          session: widget.session,
+          client: client,
+        ),
+      ),
+    );
+    if (mounted && selectedOrganization != null) {
+      await _selectOrganization(selectedOrganization!);
+    }
+  }
+
+  Future<void> _startEvaluation(ReviewedChecklistRecord checklist) async {
+    final organizationId = selectedOrganization;
+    if (organizationId == null) return;
+    setState(() => loading = true);
+    try {
+      final evaluation = await client.startEvaluation(
+        organizationId: organizationId,
+        checklistVersionId: checklist.id,
+        csrfToken: widget.session.csrfToken,
+      );
+      if (!mounted) return;
+      setState(() {
+        evaluations = [evaluation, ...evaluations];
+        loading = false;
+        error = null;
+      });
+      await _openEvaluation(evaluation);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo iniciar la evaluación.';
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Evaluaciones')),
@@ -203,6 +246,8 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
                       '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
                     ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openEvaluation(evaluation),
                   ),
               const SizedBox(height: 24),
               Text(
@@ -225,6 +270,12 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       'Versión ${checklist.version} · '
                       '${checklist.itemCount} ítems',
                     ),
+                    trailing: canWrite && selectedOrganization != null
+                        ? TextButton(
+                            onPressed: () => _startEvaluation(checklist),
+                            child: const Text('Iniciar'),
+                          )
+                        : null,
                   ),
             ],
           ),
