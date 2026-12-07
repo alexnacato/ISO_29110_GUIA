@@ -11,6 +11,7 @@ import 'package:iso_29110_guia/session/session_client.dart';
 void main() {
   testWidgets('registra C con evidencia y actualiza el estado', (tester) async {
     var saved = false;
+    String? savedEvidence;
     final httpClient = MockClient((request) async {
       if (request.url.path == '/api/evaluations/1/items') {
         return http.Response(
@@ -22,6 +23,7 @@ void main() {
                 'process': 'GP',
                 'question': '¿Existe un plan?',
                 'expectedEvidence': 'Plan de proyecto',
+                'responsibleRole': 'Gestor de proyecto',
                 'source': 'Fuente revisada de prueba',
               },
             ],
@@ -38,10 +40,14 @@ void main() {
           jsonEncode({
             'score': {
               'percent': saved ? 100 : 0,
-              'state': saved ? 'compliant' : 'notStarted',
+              'state': saved
+                  ? savedEvidence == null
+                        ? 'nearlyCompliant'
+                        : 'compliant'
+                  : 'notStarted',
               'pending': saved ? 0 : 1,
               'gaps': 0,
-              'missingEvidence': 0,
+              'missingEvidence': saved && savedEvidence == null ? 1 : 0,
             },
             'notice': 'Convención académica de prueba.',
           }),
@@ -53,8 +59,9 @@ void main() {
         expect(request.headers['x-csrf-token'], 'csrf-de-prueba');
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['value'], 'C');
-        expect(body['evidenceUrl'], 'https://example.org/plan');
+        expect(body['responsible'], 'Alexander');
         saved = true;
+        savedEvidence = body['evidenceUrl'] as String?;
         return http.Response(
           jsonEncode({
             'itemId': 7,
@@ -62,7 +69,7 @@ void main() {
             'responsible': 'Alexander',
             'observation': '',
             'observedAt': '2026-12-06T12:00:00Z',
-            'evidenceUrl': 'https://example.org/plan',
+            'evidenceUrl': savedEvidence,
             'naReason': null,
           }),
           200,
@@ -94,9 +101,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('¿Existe un plan?'), findsOneWidget);
+    expect(find.text('Rol responsable: Gestor de proyecto'), findsOneWidget);
     expect(find.text('0.0 % · No iniciado'), findsOneWidget);
 
-    await tester.tap(find.text('Responder'));
+    await tester.tap(find.text('Cumple'));
+    await tester.pumpAndSettle();
+    expect(find.text('100.0 % · Casi conforme'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.tap(find.text('Editar detalles y evidencia'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).at(2),

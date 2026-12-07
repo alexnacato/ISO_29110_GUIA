@@ -12,7 +12,7 @@ class EvaluationStore {
       CREATE TABLE IF NOT EXISTS organizations (
         id INTEGER PRIMARY KEY,
         name TEXT NOT NULL,
-        people_count INTEGER NOT NULL CHECK (people_count BETWEEN 1 AND 25),
+        people_count INTEGER NOT NULL CHECK (people_count >= 1),
         target_profile TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
@@ -102,8 +102,8 @@ class EvaluationStore {
     if (cleanName.isEmpty || cleanProfile.isEmpty) {
       throw ArgumentError('Nombre y perfil son obligatorios.');
     }
-    if (peopleCount < 1 || peopleCount > 25) {
-      throw RangeError.range(peopleCount, 1, 25, 'peopleCount');
+    if (peopleCount < 1) {
+      throw RangeError.range(peopleCount, 1, null, 'peopleCount');
     }
     final now = DateTime.now().toUtc().toIso8601String();
     _db.execute(
@@ -313,6 +313,9 @@ class Organization {
   final int peopleCount;
   final String targetProfile;
   final DateTime createdAt;
+
+  /// El registro se conserva; la interfaz advierte que supera una VSE.
+  bool get exceedsVseSize => peopleCount > 25;
 
   factory Organization.fromRow(Row row) => Organization(
     id: row['id'] as int,
