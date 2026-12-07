@@ -68,6 +68,34 @@ class EvaluationRecord {
       );
 }
 
+class EvaluationDetailRecord {
+  const EvaluationDetailRecord({
+    required this.id,
+    required this.organizationId,
+    required this.partCode,
+    required this.evaluator,
+    required this.createdAt,
+    required this.status,
+  });
+
+  final int id;
+  final int organizationId;
+  final String partCode;
+  final String evaluator;
+  final DateTime createdAt;
+  final String status;
+
+  factory EvaluationDetailRecord.fromJson(Map<String, dynamic> json) =>
+      EvaluationDetailRecord(
+        id: json['id'] as int,
+        organizationId: json['organizationId'] as int,
+        partCode: json['partCode'] as String,
+        evaluator: json['evaluator'] as String,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        status: json['status'] as String,
+      );
+}
+
 class ChecklistItemRecord {
   const ChecklistItemRecord({
     required this.id,
@@ -392,6 +420,12 @@ class EvaluationClient {
         )
         .toList(growable: false);
   }
+
+  Future<OrganizationRecord> organization(int id) async =>
+      OrganizationRecord.fromJson(await _get('/api/organizations/$id'));
+
+  Future<EvaluationDetailRecord> evaluationDetail(int id) async =>
+      EvaluationDetailRecord.fromJson(await _get('/api/evaluations/$id'));
 
   Future<OrganizationRecord> createOrganization({
     required String name,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../catalog/catalog.dart';
 import '../dashboard/dashboard_page.dart';
+import '../reports/report_service.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
@@ -36,6 +38,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   int? selectedOrganization;
   bool loading = true;
   String? error;
+  bool exporting = false;
 
   bool get canWrite =>
       widget.session.role == 'administrator' ||
@@ -176,6 +179,23 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
     );
     if (mounted && selectedOrganization != null) {
       await _selectOrganization(selectedOrganization!);
+    }
+  }
+
+  Future<void> _exportEvaluation(EvaluationRecord evaluation) async {
+    if (exporting) return;
+    setState(() => exporting = true);
+    try {
+      final report = await ReportService(client).evaluationPdf(
+        evaluationId: evaluation.id,
+        generatedBy: widget.session.displayName,
+        catalogParts: widget.catalog?.parts ?? const [],
+      );
+      await Printing.sharePdf(bytes: report.bytes, filename: report.fileName);
+    } catch (_) {
+      if (mounted) _showNotice('No se pudo generar el reporte PDF.');
+    } finally {
+      if (mounted) setState(() => exporting = false);
     }
   }
 
@@ -335,7 +355,13 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
                       '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: IconButton(
+                      tooltip: 'Exportar reporte PDF',
+                      onPressed: exporting
+                          ? null
+                          : () => _exportEvaluation(evaluation),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                    ),
                     onTap: () => _openEvaluation(evaluation),
                   ),
               const SizedBox(height: 24),
