@@ -100,6 +100,20 @@ void main() {
       expect(data['value'], 'NA');
       expect(data['naReason'], 'No aplica al caso');
 
+      final allAnswers = await handler(
+        _request(
+          'GET',
+          '/api/evaluations/${evaluation.id}/answers',
+          login: consultant,
+        ),
+      );
+      expect(allAnswers.statusCode, 200);
+      final answerRows =
+          (jsonDecode(await allAnswers.readAsString())
+                  as Map<String, dynamic>)['answers']
+              as List<dynamic>;
+      expect(answerRows.single['value'], 'NA');
+
       final history = await handler(
         _request('GET', '$path/history', login: consultant),
       );

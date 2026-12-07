@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../session/session_client.dart';
+import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
 
 class EvaluationHomePage extends StatefulWidget {
-  const EvaluationHomePage({required this.session, this.client, super.key});
+  const EvaluationHomePage({
+    required this.session,
+    this.client,
+    this.initialOrganizationId,
+    this.onOrganizationSelected,
+    this.partCodeToEvaluate,
+    super.key,
+  });
 
   final SessionData session;
   final EvaluationClient? client;
+  final int? initialOrganizationId;
+  final ValueChanged<int>? onOrganizationSelected;
+  final String? partCodeToEvaluate;
 
   @override
   State<EvaluationHomePage> createState() => _EvaluationHomePageState();
@@ -50,8 +61,11 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
       ]);
       final loadedOrganizations = responses[0] as List<OrganizationRecord>;
       final loadedChecklists = responses[1] as List<ReviewedChecklistRecord>;
+      final preferred = widget.initialOrganizationId;
       final selected = loadedOrganizations.isEmpty
           ? null
+          : loadedOrganizations.any((org) => org.id == preferred)
+          ? preferred
           : loadedOrganizations.first.id;
       final loadedEvaluations = selected == null
           ? <EvaluationRecord>[]
@@ -64,6 +78,10 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         selectedOrganization = selected;
         loading = false;
       });
+      if (selected != null) widget.onOrganizationSelected?.call(selected);
+      if (widget.partCodeToEvaluate != null) {
+        await _openForPart(widget.partCodeToEvaluate!);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -75,6 +93,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   }
 
   Future<void> _selectOrganization(int id) async {
+    widget.onOrganizationSelected?.call(id);
     setState(() {
       selectedOrganization = id;
       evaluations = const [];
@@ -121,6 +140,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         loading = false;
         error = null;
       });
+      widget.onOrganizationSelected?.call(created.id);
       if (created.peopleCount > 25) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -138,6 +158,77 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         });
       }
     }
+  }
+
+  Future<void> _openEvaluation(EvaluationRecord evaluation) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EvaluationChecklistPage(
+          evaluation: evaluation,
+          session: widget.session,
+          client: client,
+        ),
+      ),
+    );
+    if (mounted && selectedOrganization != null) {
+      await _selectOrganization(selectedOrganization!);
+    }
+  }
+
+  Future<void> _startEvaluation(ReviewedChecklistRecord checklist) async {
+    final organizationId = selectedOrganization;
+    if (organizationId == null) return;
+    setState(() => loading = true);
+    try {
+      final evaluation = await client.startEvaluation(
+        organizationId: organizationId,
+        checklistVersionId: checklist.id,
+        csrfToken: widget.session.csrfToken,
+      );
+      if (!mounted) return;
+      setState(() {
+        evaluations = [evaluation, ...evaluations];
+        loading = false;
+        error = null;
+      });
+      await _openEvaluation(evaluation);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo iniciar la evaluación.';
+        });
+      }
+    }
+  }
+
+  Future<void> _openForPart(String partCode) async {
+    if (selectedOrganization == null) {
+      _showNotice('Primero registra una organización para evaluar esta norma.');
+      return;
+    }
+    for (final evaluation in evaluations) {
+      if (evaluation.partCode == partCode &&
+          evaluation.status == 'in_progress') {
+        await _openEvaluation(evaluation);
+        return;
+      }
+    }
+    if (canWrite) {
+      for (final checklist in checklists) {
+        if (checklist.partCode == partCode) {
+          await _startEvaluation(checklist);
+          return;
+        }
+      }
+    }
+    _showNotice('No hay una lista revisada disponible para esta norma.');
+  }
+
+  void _showNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -212,6 +303,8 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
                       '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
                     ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openEvaluation(evaluation),
                   ),
               const SizedBox(height: 24),
               Text(
@@ -234,6 +327,12 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       'Versión ${checklist.version} · '
                       '${checklist.itemCount} ítems',
                     ),
+                    trailing: canWrite && selectedOrganization != null
+                        ? TextButton(
+                            onPressed: () => _startEvaluation(checklist),
+                            child: const Text('Iniciar'),
+                          )
+                        : null,
                   ),
             ],
           ),

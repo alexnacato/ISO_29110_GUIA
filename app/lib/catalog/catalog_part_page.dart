@@ -4,10 +4,16 @@ import 'package:url_launcher/url_launcher.dart';
 import 'catalog.dart';
 
 class CatalogPartPage extends StatelessWidget {
-  const CatalogPartPage({required this.part, this.openUrl, super.key});
+  const CatalogPartPage({
+    required this.part,
+    this.openUrl,
+    this.onEvaluatePart,
+    super.key,
+  });
 
   final CatalogPart part;
   final Future<bool> Function(Uri)? openUrl;
+  final ValueChanged<String>? onEvaluatePart;
 
   Future<void> _openSource(BuildContext context, Uri url) async {
     bool opened;
@@ -46,6 +52,17 @@ class CatalogPartPage extends StatelessWidget {
         Text(part.title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         Text(part.group),
+        if (onEvaluatePart != null) ...[
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: () => onEvaluatePart!(part.code),
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Evaluar esta norma'),
+            ),
+          ),
+        ],
         if (part.details case final details?) ...[
           _section(context, 'Edición', details.edition),
           _section(context, 'Introducción', details.introduction),
