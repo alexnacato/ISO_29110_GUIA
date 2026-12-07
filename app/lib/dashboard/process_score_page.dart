@@ -107,7 +107,7 @@ class _ProcessScorePageState extends State<ProcessScorePage> {
       '${value.toStringAsFixed(1).replaceAll('.', ',')} %';
 
   String _stateLabel(String state) => switch (state) {
-    'notStarted' => 'Sin respuestas',
+    'notStarted' => 'No iniciado',
     'starting' => 'En inicio',
     'progressing' => 'En progreso',
     'nearlyCompliant' => 'Casi conforme',
