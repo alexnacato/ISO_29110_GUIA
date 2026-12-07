@@ -16,12 +16,44 @@ class EvaluationApi {
 
   Handler get handler {
     final router = Router()
+      ..get('/api/organizations', _listOrganizations)
       ..post('/api/organizations', _createOrganization)
+      ..get('/api/checklists/reviewed', _reviewedChecklists)
       ..get('/api/organizations/<id>', _getOrganization)
       ..post('/api/organizations/<id>/evaluations', _createEvaluation)
       ..get('/api/organizations/<id>/evaluations', _listEvaluations)
       ..get('/api/evaluations/<id>', _getEvaluation);
     return router.call;
+  }
+
+  Response _listOrganizations(Request request) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    return _json(200, {
+      'organizations': store
+          .listOrganizations()
+          .map(_organizationJson)
+          .toList(),
+    });
+  }
+
+  Response _reviewedChecklists(Request request) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    return _json(200, {
+      'checklists': store
+          .reviewedChecklists()
+          .map(
+            (value) => {
+              'id': value.id,
+              'partCode': value.partCode,
+              'version': value.version,
+              'reviewedAt': value.reviewedAt.toIso8601String(),
+              'itemCount': value.itemCount,
+            },
+          )
+          .toList(),
+    });
   }
 
   Future<Response> _createOrganization(Request request) async {

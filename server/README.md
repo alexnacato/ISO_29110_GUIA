@@ -31,6 +31,8 @@ La aplicación Flutter solicita inicio de sesión antes de cargar la biblioteca.
 
 `ScoreService` obtiene resultados de las respuestas persistidas. La API ofrece `GET /api/evaluations/{id}/score` y `GET /api/organizations/{id}/score` para usuarios autenticados. El promedio de la organización toma la evaluación más reciente de cada parte y excluye las que no tienen ítems evaluados o aplicables. La respuesta incluye el aviso académico exigido por los requisitos. El porcentaje todavía se recalcula al consultar; falta registrar una instantánea final al cerrar la evaluación.
 
+`GET /api/organizations` enumera las organizaciones guardadas y `GET /api/checklists/reviewed` las versiones realmente registradas como revisadas, con su número de ítems. La interfaz puede mostrar una lista vacía mientras el equipo prepara y aprueba el contenido. Estos endpoints requieren sesión.
+
 Desde esta carpeta, con el SDK de Dart disponible:
 
 ```powershell

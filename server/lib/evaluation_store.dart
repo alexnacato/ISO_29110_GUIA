@@ -82,6 +82,27 @@ class EvaluationStore {
     return rows.isEmpty ? null : Organization.fromRow(rows.single);
   }
 
+  List<Organization> listOrganizations() => _db
+      .select(
+        'SELECT id, name, people_count, target_profile, created_at '
+        'FROM organizations ORDER BY name COLLATE NOCASE, id',
+      )
+      .map(Organization.fromRow)
+      .toList(growable: false);
+
+  List<ReviewedChecklist> reviewedChecklists() => _db
+      .select('''
+        SELECT c.id, c.part_code, c.version, c.reviewed_at,
+               COUNT(i.id) AS item_count
+        FROM checklist_versions c
+        LEFT JOIN checklist_items i ON i.checklist_version_id = c.id
+        WHERE c.reviewed_at IS NOT NULL
+        GROUP BY c.id
+        ORDER BY c.part_code, c.id DESC
+      ''')
+      .map(ReviewedChecklist.fromRow)
+      .toList(growable: false);
+
   /// Registra una versión revisada en el equipo antes de habilitar evaluaciones.
   int registerReviewedChecklist({
     required String partCode,
@@ -223,6 +244,30 @@ class Organization {
     peopleCount: row['people_count'] as int,
     targetProfile: row['target_profile'] as String,
     createdAt: DateTime.parse(row['created_at'] as String),
+  );
+}
+
+class ReviewedChecklist {
+  const ReviewedChecklist({
+    required this.id,
+    required this.partCode,
+    required this.version,
+    required this.reviewedAt,
+    required this.itemCount,
+  });
+
+  final int id;
+  final String partCode;
+  final String version;
+  final DateTime reviewedAt;
+  final int itemCount;
+
+  factory ReviewedChecklist.fromRow(Row row) => ReviewedChecklist(
+    id: row['id'] as int,
+    partCode: row['part_code'] as String,
+    version: row['version'] as String,
+    reviewedAt: DateTime.parse(row['reviewed_at'] as String),
+    itemCount: row['item_count'] as int,
   );
 }
 
