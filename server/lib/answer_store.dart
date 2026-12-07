@@ -96,14 +96,12 @@ class ChecklistAnswerStore {
     if (cleanResponsible.isEmpty || cleanChangedBy.isEmpty) {
       throw ArgumentError('Responsable y autor del cambio son obligatorios.');
     }
-    if (value == AnswerValue.na &&
-        (cleanReason == null || cleanReason.isEmpty)) {
-      throw ArgumentError('NA requiere un motivo.');
-    }
     if (cleanEvidence != null && cleanEvidence.isNotEmpty) {
       final url = Uri.tryParse(cleanEvidence);
-      if (url == null || url.scheme != 'https' || url.host.isEmpty) {
-        throw ArgumentError('La evidencia debe ser una URL HTTPS.');
+      if (url == null ||
+          !const {'http', 'https'}.contains(url.scheme) ||
+          url.host.isEmpty) {
+        throw ArgumentError('La evidencia debe ser una URL HTTP o HTTPS.');
       }
     }
     final now = DateTime.now().toUtc().toIso8601String();
@@ -112,7 +110,9 @@ class ChecklistAnswerStore {
     final evidence = cleanEvidence == null || cleanEvidence.isEmpty
         ? null
         : cleanEvidence;
-    final reason = value == AnswerValue.na ? cleanReason : null;
+    final reason = value == AnswerValue.na && cleanReason?.isNotEmpty == true
+        ? cleanReason
+        : null;
     _db.execute('BEGIN IMMEDIATE');
     try {
       final membership = _db.select(
