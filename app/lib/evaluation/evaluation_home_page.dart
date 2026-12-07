@@ -6,10 +6,20 @@ import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
 
 class EvaluationHomePage extends StatefulWidget {
-  const EvaluationHomePage({required this.session, this.client, super.key});
+  const EvaluationHomePage({
+    required this.session,
+    this.client,
+    this.initialOrganizationId,
+    this.onOrganizationSelected,
+    this.partCodeToEvaluate,
+    super.key,
+  });
 
   final SessionData session;
   final EvaluationClient? client;
+  final int? initialOrganizationId;
+  final ValueChanged<int>? onOrganizationSelected;
+  final String? partCodeToEvaluate;
 
   @override
   State<EvaluationHomePage> createState() => _EvaluationHomePageState();
@@ -52,8 +62,11 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
       ]);
       final loadedOrganizations = responses[0] as List<OrganizationRecord>;
       final loadedChecklists = responses[1] as List<ReviewedChecklistRecord>;
+      final preferred = widget.initialOrganizationId;
       final selected = loadedOrganizations.isEmpty
           ? null
+          : loadedOrganizations.any((org) => org.id == preferred)
+          ? preferred
           : loadedOrganizations.first.id;
       final loadedEvaluations = selected == null
           ? <EvaluationRecord>[]
@@ -66,6 +79,10 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         selectedOrganization = selected;
         loading = false;
       });
+      if (selected != null) widget.onOrganizationSelected?.call(selected);
+      if (widget.partCodeToEvaluate != null) {
+        await _openForPart(widget.partCodeToEvaluate!);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -77,6 +94,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   }
 
   Future<void> _selectOrganization(int id) async {
+    widget.onOrganizationSelected?.call(id);
     setState(() {
       selectedOrganization = id;
       evaluations = const [];
@@ -123,6 +141,16 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         loading = false;
         error = null;
       });
+      widget.onOrganizationSelected?.call(created.id);
+      if (created.peopleCount > 25) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Esta organización supera el tamaño de una VSE (25 personas).',
+            ),
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -189,6 +217,35 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         });
       }
     }
+  }
+
+  Future<void> _openForPart(String partCode) async {
+    if (selectedOrganization == null) {
+      _showNotice('Primero registra una organización para evaluar esta norma.');
+      return;
+    }
+    for (final evaluation in evaluations) {
+      if (evaluation.partCode == partCode &&
+          evaluation.status == 'in_progress') {
+        await _openEvaluation(evaluation);
+        return;
+      }
+    }
+    if (canWrite) {
+      for (final checklist in checklists) {
+        if (checklist.partCode == partCode) {
+          await _startEvaluation(checklist);
+          return;
+        }
+      }
+    }
+    _showNotice('No hay una lista revisada disponible para esta norma.');
+  }
+
+  void _showNotice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -330,13 +387,12 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
   final key = GlobalKey<FormState>();
   final name = TextEditingController();
   final people = TextEditingController();
-  final profile = TextEditingController();
+  String? profile;
 
   @override
   void dispose() {
     name.dispose();
     people.dispose();
-    profile.dispose();
     super.dispose();
   }
 
@@ -359,19 +415,29 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
             controller: people,
             decoration: const InputDecoration(labelText: 'Número de personas'),
             keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
             validator: (value) {
               final count = int.tryParse(value ?? '');
-              return count == null || count < 1 || count > 25
-                  ? 'Escribe un número entre 1 y 25.'
+              return count == null || count < 1
+                  ? 'Escribe un número mayor que cero.'
                   : null;
             },
           ),
-          TextFormField(
-            controller: profile,
+          if ((int.tryParse(people.text) ?? 0) > 25)
+            const Text(
+              'Esta organización supera el tamaño de una VSE (25 personas).',
+            ),
+          DropdownButtonFormField<String>(
+            initialValue: profile,
             decoration: const InputDecoration(labelText: 'Perfil objetivo'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Escribe el perfil.'
-                : null,
+            items: const [
+              DropdownMenuItem(value: 'Entrada', child: Text('Entrada')),
+              DropdownMenuItem(value: 'Básico', child: Text('Básico')),
+              DropdownMenuItem(value: 'Intermedio', child: Text('Intermedio')),
+              DropdownMenuItem(value: 'Avanzado', child: Text('Avanzado')),
+            ],
+            onChanged: (value) => setState(() => profile = value),
+            validator: (value) => value == null ? 'Elige un perfil.' : null,
           ),
         ],
       ),
@@ -389,7 +455,7 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
             _OrganizationDraft(
               name.text.trim(),
               int.parse(people.text),
-              profile.text.trim(),
+              profile!,
             ),
           );
         },

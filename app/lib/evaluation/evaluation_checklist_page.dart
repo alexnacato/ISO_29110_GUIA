@@ -84,6 +84,23 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       ),
     );
     if (draft == null || !mounted) return;
+    await _saveAnswer(item, draft);
+  }
+
+  Future<void> _quickAnswer(ChecklistItemRecord item, String value) =>
+      _saveAnswer(
+        item,
+        _AnswerDraft(
+          value: value,
+          responsible:
+              answers[item.id]?.responsible ?? widget.session.displayName,
+          observation: answers[item.id]?.observation ?? '',
+          evidenceUrl: answers[item.id]?.evidenceUrl,
+          naReason: value == 'NA' ? answers[item.id]?.naReason : null,
+        ),
+      );
+
+  Future<void> _saveAnswer(ChecklistItemRecord item, _AnswerDraft draft) async {
     setState(() => loading = true);
     try {
       final saved = await client.saveAnswer(
@@ -176,6 +193,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                           Text(item.question),
                           const SizedBox(height: 8),
                           Text('Evidencia esperada: ${item.expectedEvidence}'),
+                          Text('Rol responsable: ${item.responsibleRole}'),
                           Text('Fuente: ${item.source}'),
                           const SizedBox(height: 8),
                           Text(
@@ -193,15 +211,32 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                             if (answer.naReason != null)
                               Text('Motivo NA: ${answer.naReason}'),
                           ],
-                          if (canEdit)
+                          if (canEdit) ...[
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                for (final option in const [
+                                  ('C', 'Cumple'),
+                                  ('P', 'Parcial'),
+                                  ('NC', 'No cumple'),
+                                  ('NA', 'No aplica'),
+                                ])
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        _quickAnswer(item, option.$1),
+                                    child: Text(option.$2),
+                                  ),
+                              ],
+                            ),
                             TextButton(
                               onPressed: () => _edit(item),
                               child: Text(
                                 answers.containsKey(item.id)
-                                    ? 'Editar respuesta'
-                                    : 'Responder',
+                                    ? 'Editar detalles y evidencia'
+                                    : 'Añadir detalles y evidencia',
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -306,15 +341,15 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               TextFormField(
                 controller: evidence,
                 decoration: const InputDecoration(
-                  labelText: 'Enlace de evidencia HTTPS (opcional)',
+                  labelText: 'Enlace de evidencia HTTP(S) (opcional)',
                 ),
                 validator: (text) {
                   if (text == null || text.trim().isEmpty) return null;
                   final uri = Uri.tryParse(text.trim());
                   return uri == null ||
-                          uri.scheme != 'https' ||
+                          !const {'http', 'https'}.contains(uri.scheme) ||
                           uri.host.isEmpty
-                      ? 'Escribe un enlace HTTPS válido.'
+                      ? 'Escribe un enlace HTTP o HTTPS válido.'
                       : null;
                 },
               ),
@@ -322,9 +357,6 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                 TextFormField(
                   controller: naReason,
                   decoration: const InputDecoration(labelText: 'Motivo de NA'),
-                  validator: (text) => text == null || text.trim().isEmpty
-                      ? 'Explica por qué no aplica.'
-                      : null,
                 ),
             ],
           ),

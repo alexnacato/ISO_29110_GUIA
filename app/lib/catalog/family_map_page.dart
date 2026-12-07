@@ -4,9 +4,10 @@ import 'catalog.dart';
 import 'catalog_part_page.dart';
 
 class FamilyMapPage extends StatelessWidget {
-  const FamilyMapPage({required this.catalog, super.key});
+  const FamilyMapPage({required this.catalog, this.onEvaluatePart, super.key});
 
   final Catalog catalog;
+  final ValueChanged<String>? onEvaluatePart;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +60,10 @@ class FamilyMapPage extends StatelessWidget {
                               TextButton.icon(
                                 onPressed: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => CatalogPartPage(part: part),
+                                    builder: (_) => CatalogPartPage(
+                                      part: part,
+                                      onEvaluatePart: onEvaluatePart,
+                                    ),
                                   ),
                                 ),
                                 icon: const Icon(Icons.arrow_forward),

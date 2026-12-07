@@ -45,9 +45,22 @@ void main() {
     expect(find.text('Guía de evaluación'), findsOneWidget);
     expect(find.text('2020'), findsOneWidget);
     expect(find.text('Introducción sustentada en la fuente.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Consultar fuente oficial'), 250);
-    expect(find.text('De pago'), findsOneWidget);
-    await tester.tap(find.text('Consultar fuente oficial'));
+    await tester.scrollUntilVisible(
+      find.text('Descargar o consultar norma'),
+      250,
+    );
+    final accessGroup = find.ancestor(
+      of: find.text('De pago'),
+      matching: find.byType(Wrap),
+    );
+    expect(
+      find.descendant(
+        of: accessGroup,
+        matching: find.text('Descargar o consultar norma'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Descargar o consultar norma'));
     await tester.pump();
     expect(openedUrl, Uri.parse('https://www.iso.org/standard/71951.html'));
   });
@@ -65,7 +78,7 @@ void main() {
     );
 
     expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
-    expect(find.text('Consultar fuente oficial'), findsNothing);
+    expect(find.text('Descargar o consultar norma'), findsNothing);
   });
 
   test('rechaza fichas sin fuente HTTPS o tipo de acceso válido', () {

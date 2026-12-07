@@ -51,13 +51,20 @@ void main() {
     }
   });
 
-  test('rechaza datos fuera de una VSE y listas sin revisión', () {
+  test('acepta más de 25 personas con advertencia y exige lista revisada', () {
     final store = EvaluationStore.inMemory();
     try {
+      final large = store.createOrganization(
+        name: 'Grande',
+        peopleCount: 26,
+        targetProfile: 'Básico',
+      );
+      expect(store.getOrganization(large.id)?.peopleCount, 26);
+      expect(store.getOrganization(large.id)?.exceedsVseSize, isTrue);
       expect(
         () => store.createOrganization(
-          name: 'Grande',
-          peopleCount: 26,
+          name: 'Inválida',
+          peopleCount: 0,
           targetProfile: 'Básico',
         ),
         throwsRangeError,
@@ -67,6 +74,7 @@ void main() {
         peopleCount: 5,
         targetProfile: 'Básico',
       );
+      expect(organization.exceedsVseSize, isFalse);
       expect(
         () => store.createEvaluation(
           organizationId: organization.id,

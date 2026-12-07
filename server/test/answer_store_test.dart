@@ -71,20 +71,29 @@ void main() {
     expect(history.last.naReason, 'No corresponde');
   });
 
-  test('rechaza NA sin motivo y evidencia con URL insegura', () {
+  test('acepta NA sin motivo y enlaces HTTP(S), rechaza otros esquemas', () {
     final observedAt = DateTime.utc(2026, 12, 6);
-    expect(
-      () => store.answers.saveAnswer(
-        evaluationId: evaluationId,
-        itemId: itemId,
-        value: AnswerValue.na,
-        responsible: 'Alexander',
-        observedAt: observedAt,
-        observation: '',
-        changedBy: 'Alexander',
-      ),
-      throwsArgumentError,
+    final na = store.answers.saveAnswer(
+      evaluationId: evaluationId,
+      itemId: itemId,
+      value: AnswerValue.na,
+      responsible: 'Alexander',
+      observedAt: observedAt,
+      observation: '',
+      changedBy: 'Alexander',
     );
+    expect(na.naReason, isNull);
+    final withHttp = store.answers.saveAnswer(
+      evaluationId: evaluationId,
+      itemId: itemId,
+      value: AnswerValue.c,
+      responsible: 'Alexander',
+      observedAt: observedAt,
+      observation: '',
+      changedBy: 'Alexander',
+      evidenceUrl: 'http://example.org/evidencia',
+    );
+    expect(withHttp.evidenceUrl, 'http://example.org/evidencia');
     expect(
       () => store.answers.saveAnswer(
         evaluationId: evaluationId,
@@ -94,13 +103,15 @@ void main() {
         observedAt: observedAt,
         observation: '',
         changedBy: 'Alexander',
-        evidenceUrl: 'http://example.org/evidencia',
+        evidenceUrl: 'ftp://example.org/evidencia',
       ),
       throwsArgumentError,
     );
     expect(
-      store.answers.getAnswer(evaluationId: evaluationId, itemId: itemId),
-      isNull,
+      store.answers
+          .getAnswer(evaluationId: evaluationId, itemId: itemId)
+          ?.evidenceUrl,
+      'http://example.org/evidencia',
     );
   });
 
