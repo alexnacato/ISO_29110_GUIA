@@ -1,0 +1,12 @@
+name: iso_29110_server
+description: Servicio de datos para la aplicación ISO/IEC 29110.
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  sqlite3: ^3.9.2
+
+dev_dependencies:
+  test: ^1.33.0
