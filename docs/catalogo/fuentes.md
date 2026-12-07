@@ -10,7 +10,7 @@
 | Autor (LT/AN) | Ariel Llumiquinga |
 | Fecha de consulta | 2026-12-06 |
 | Fuente consultada | Catálogo oficial de ISO (`https://www.iso.org/standard/<id>.html`) |
-| Versión | 1.0 |
+| Versión | 1.1 (registra la decisión F-01) |
 | Revisión solicitada | Leidy Saraguro (GP) |
 
 ## 2. Criterios
@@ -34,8 +34,8 @@
 | 4 | 29110-3-1 | 2020 | ISO/IEC TR 29110-3-1:2020, ed. 2 (2020-04) | Publicada | CHF 227 | Verificar | **De pago** | https://www.iso.org/standard/71951.html |
 | 5 | 29110-3-2 | 2018 + Amd 1:2025 | ISO/IEC 29110-3-2:2018, ed. 1 (2018-04), y su Amd 1:2025 (2025-09) | Publicadas | CHF 135 (norma) y CHF 18 (enmienda) | Catálogo ISO | **De pago** | https://www.iso.org/standard/62732.html (enmienda: https://www.iso.org/standard/91116.html) |
 | 6 | 29110-4-1 | 2018 | ISO/IEC 29110-4-1:2018, ed. 2 (2018-04) | Publicada | CHF 100 | Catálogo ISO | **De pago** | https://www.iso.org/standard/67223.html |
-| 7 | 29110-5-1-1 | 2012 | ISO/IEC TR 29110-5-1-1:2012, ed. 1 (2012-09) | **Retirada**; reemplazada por ISO/IEC 29110-5-1-1:2025 | Sin venta (retirada); la edición 2025 es CHF 0 | Verificar | **Ver F-01** | https://www.iso.org/standard/60389.html (edición 2025: https://www.iso.org/standard/85420.html) |
-| 8 | 29110-5-1-2 | 2011 | ISO/IEC TR 29110-5-1-2:2011, ed. 1 (2011-05) | **Retirada**; reemplazada por ISO/IEC 29110-5-1-2:2025 | Sin venta (retirada); la edición 2025 es CHF 0 | Verificar | **Ver F-01** | https://www.iso.org/standard/51153.html (edición 2025: https://www.iso.org/standard/82669.html) |
+| 7 | 29110-5-1-1 | 2012 | ISO/IEC TR 29110-5-1-1:2012, ed. 1 (2012-09); vigente: ISO/IEC 29110-5-1-1:2025, ed. 1 (2025-02) | 2012 **retirada**; 2025 publicada | Sin venta (2012); CHF 0 (2025) | Verificar | **Gratuito (edición 2025, F-01)** | https://www.iso.org/standard/85420.html (edición 2012 retirada: https://www.iso.org/standard/60389.html) |
+| 8 | 29110-5-1-2 | 2011 | ISO/IEC TR 29110-5-1-2:2011, ed. 1 (2011-05); vigente: ISO/IEC 29110-5-1-2:2025, ed. 1 (2025-02) | 2011 **retirada**; 2025 publicada | Sin venta (2011); CHF 0 (2025) | Verificar | **Gratuito (edición 2025, F-01)** | https://www.iso.org/standard/82669.html (edición 2011 retirada: https://www.iso.org/standard/51153.html) |
 | 9 | 29110-5-1-3 | 2017 | ISO/IEC TR 29110-5-1-3:2017, ed. 1 (2017-02) | Publicada; reemplazo anunciado | CHF 204 | Verificar | **De pago** | https://www.iso.org/standard/69603.html |
 | 10 | 29110-5-1-4 | 2018 | ISO/IEC TR 29110-5-1-4:2018, ed. 1 (2018-04) | Publicada; reemplazo anunciado | CHF 227 | Verificar | **De pago** | https://www.iso.org/standard/72898.html |
 | 11 | 29110-5-3 | 2018 | ISO/IEC TR 29110-5-3:2018, ed. 1 (2018-01) | Publicada; reemplazo anunciado | CHF 159 | Verificar | **De pago** | https://www.iso.org/standard/69049.html |
@@ -43,7 +43,7 @@
 | 13 | 29110-5-6-1 | 2015 | ISO/IEC TR 29110-5-6-1:2015, ed. 1 (2015-12) | Publicada; reemplazo anunciado | CHF 0 | Verificar | **Gratuito** | https://www.iso.org/standard/66342.html |
 | 14 | 29110-5-6-2 | 2014 | ISO/IEC TR 29110-5-6-2:2014, ed. 1 (2014-08) | Publicada; reemplazo anunciado | CHF 0 | Verificar | **Gratuito** | https://www.iso.org/standard/63371.html |
 
-**Resumen del acceso verificado:** 5 gratuitas (1-1, 1-2, 5-4, 5-6-1, 5-6-2), 7 de pago (2-1, 3-1, 3-2, 4-1, 5-1-3, 5-1-4, 5-3) y 2 pendientes de decisión (5-1-1 y 5-1-2, ver F-01).
+**Resumen del acceso verificado:** 7 gratuitas (1-1, 1-2, 5-1-1 y 5-1-2 en su edición 2025, 5-4, 5-6-1, 5-6-2) y 7 de pago (2-1, 3-1, 3-2, 4-1, 5-1-3, 5-1-4, 5-3).
 
 ## 4. Estado de las fichas
 
@@ -52,7 +52,7 @@
 | 29110-1-1, 1-2, 2-1, 3-2 | Leidy Saraguro | — | Sin redactar |
 | 29110-3-1, 5-3 | Jerson Llumiquinga | `docs/catalogo/29110-3-1.md`, `29110-5-3.md` | Ficha y lista aprobadas en la revisión (PR #29) |
 | 29110-5-6-1, 5-6-2 | Jerson Llumiquinga | `docs/catalogo/29110-5-6-1.md`, `29110-5-6-2.md` | Ficha aprobada; lista con correcciones solicitadas (PR #29) |
-| 29110-4-1, 5-1-1, 5-1-2, 5-1-3, 5-1-4, 5-4 | Ariel Llumiquinga | — | Sin redactar |
+| 29110-4-1, 5-1-1, 5-1-2, 5-1-3, 5-1-4, 5-4 | Ariel Llumiquinga | `docs/catalogo/29110-4-1.md`, `29110-5-1-1.md`, `29110-5-1-2.md`, `29110-5-1-3.md`, `29110-5-1-4.md`, `29110-5-4.md` | Borradores en revisión (PR #33) |
 
 Las URL de las cuatro fichas de Jerson coinciden con las de este registro.
 
@@ -62,8 +62,8 @@ Las URL de las cuatro fichas de Jerson coinciden con las de este registro.
 |---|---|---|---|
 | 29110-1-2 | Acceso «Catálogo ISO» | Gratuita (CHF 0) | El botón indica «Gratuito» |
 | 29110-5-4 | Acceso «Catálogo ISO» | Gratuita (CHF 0) | El botón indica «Gratuito» |
-| 29110-5-1-1 | Edición 2012, «Verificar» | La edición 2012 está retirada; la 2025 es gratuita | Decisión F-01 |
-| 29110-5-1-2 | Edición 2011, «Verificar» | La edición 2011 está retirada; la 2025 es gratuita | Decisión F-01 |
+| 29110-5-1-1 | Edición 2012, «Verificar» | La edición 2012 está retirada; la 2025 es gratuita | Resuelto con F-01: la ficha sigue la edición 2025 |
+| 29110-5-1-2 | Edición 2011, «Verificar» | La edición 2011 está retirada; la 2025 es gratuita | Resuelto con F-01: la ficha sigue la edición 2025 |
 | 29110-4-1 | Edición 2018 | Edición 2 de 2018 | Ninguno: coincide |
 | 29110-5-1-3, 5-1-4, 5-3, 5-6-1, 5-6-2 | Ediciones 2017, 2018, 2018, 2015 y 2014 | Siguen publicadas, pero ISO anuncia su reemplazo próximo | Ninguno por ahora; se anota en la ficha y se vuelve a comprobar antes de la entrega |
 
@@ -71,7 +71,7 @@ Las URL de las cuatro fichas de Jerson coinciden con las de este registro.
 
 | ID | Pregunta | Propuesta | Decide |
 |---|---|---|---|
-| F-01 | Las ediciones de 5-1-1 (2012) y 5-1-2 (2011) que cita la guía están retiradas: ISO ya no las ofrece y no se pueden consultar legalmente. ¿Con qué edición se redactan esas dos fichas y a qué página lleva su botón? | Mantener en la ficha la edición de la guía (2012 y 2011) como referencia, indicar que está retirada, redactar el contenido con la edición vigente 2025 (gratuita, con texto completo legal) y llevar el botón a su página oficial, con acceso «Gratuito». Así el contenido es verificable y respeta la regla de no inventar cláusulas. La Tabla 7 de la guía sigue siendo el punto de partida de la lista de 5-1-2 | Equipo; consultar al docente |
+| F-01 | Las ediciones de 5-1-1 (2012) y 5-1-2 (2011) que cita la guía están retiradas: ISO ya no las ofrece y no se pueden consultar legalmente. ¿Con qué edición se redactan esas dos fichas y a qué página lleva su botón? | **Decidida el 2026-12-06 (Ariel, AN):** la ficha conserva como referencia la edición de la guía e indica que está retirada; el contenido sigue la edición vigente 2025 (gratuita) y el botón lleva a su página, con acceso «Gratuito». La lista de 5-1-2 parte de la Tabla 7 de la guía. Aplicada en la PR #33 | Equipo; se informa al docente |
 | F-02 | ¿La universidad tiene copias institucionales de alguna parte de pago? | Consultar a la biblioteca de ESPE. Mientras no haya respuesta, las 7 partes de pago se registran como «De pago» y sus fichas se basan en el resumen público y la vista previa de ISO | Leidy (GP) |
 | F-03 | ¿Cómo se presenta la enmienda de 29110-3-2? | El botón lleva a la norma base (2018) y la ficha menciona y enlaza la Amd 1:2025, que elimina la recertificación cada tres años | Autora de la ficha (Leidy) |
 
