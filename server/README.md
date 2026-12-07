@@ -18,6 +18,8 @@ El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el
 
 `ScoreCalculator` aplica la fórmula y los casos especiales aceptados por Jerson en la PR #19 (DP-02 a DP-06): pendientes cuentan en el total, todos NA no tienen porcentaje, cero evaluado es «No iniciado», cero con respuestas NC es «En inicio», y 100 % sin evidencia en cada C queda «Casi conforme». La clasificación usa el valor exacto; la interfaz podrá redondear solo para mostrarlo. La PR #19 y la actualización de la línea base de requisitos aún deben integrarse antes de cerrar M5.
 
+`ScoreService` obtiene resultados de las respuestas persistidas. La API ofrece `GET /api/evaluations/{id}/score` y `GET /api/organizations/{id}/score` para usuarios autenticados. El promedio de la organización toma la evaluación más reciente de cada parte y excluye las que no tienen ítems evaluados o aplicables. La respuesta incluye el aviso académico exigido por los requisitos. El porcentaje todavía se recalcula al consultar; falta registrar una instantánea final al cerrar la evaluación.
+
 Desde esta carpeta, con el SDK de Dart disponible:
 
 ```powershell
