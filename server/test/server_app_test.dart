@@ -59,6 +59,12 @@ void main() {
     try {
       File('${directory.path}${Platform.pathSeparator}index.html')
           .writeAsStringSync('<html>Aplicación de prueba</html>');
+      final assets = Directory(
+        '${directory.path}${Platform.pathSeparator}assets'
+        '${Platform.pathSeparator}assets',
+      )..createSync(recursive: true);
+      File('${assets.path}${Platform.pathSeparator}catalog.json')
+          .writeAsStringSync('[]');
       final app = createServerApp(store, webRoot: directory.path);
       final page = await app(Request('GET', Uri.parse('http://localhost/')));
       expect(page.statusCode, 200);
@@ -67,6 +73,31 @@ void main() {
         Request('GET', Uri.parse('http://localhost/api/session')),
       );
       expect(api.statusCode, 401);
+      final catalogWithoutSession = await app(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/assets/assets/catalog.json'),
+        ),
+      );
+      expect(catalogWithoutSession.statusCode, 401);
+      await store.auth.createInitialAdmin(
+        username: 'admin',
+        displayName: 'Alexander',
+        password: 'clave-de-prueba-segura',
+      );
+      final login = (await store.auth.login(
+        'admin',
+        'clave-de-prueba-segura',
+      ))!;
+      final catalogWithSession = await app(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/assets/assets/catalog.json'),
+          headers: {'cookie': 'iso29110_session=${login.token}'},
+        ),
+      );
+      expect(catalogWithSession.statusCode, 200);
+      expect(await catalogWithSession.readAsString(), '[]');
     } finally {
       store.close();
       directory.deleteSync(recursive: true);

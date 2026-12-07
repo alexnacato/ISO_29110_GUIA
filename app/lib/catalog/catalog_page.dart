@@ -5,9 +5,10 @@ import 'catalog_part_page.dart';
 import 'family_map_page.dart';
 
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({required this.catalog, super.key});
+  const CatalogPage({required this.catalog, this.onLogout, super.key});
 
   final Catalog catalog;
+  final VoidCallback? onLogout;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -27,6 +28,12 @@ class _CatalogPageState extends State<CatalogPage> {
       appBar: AppBar(
         title: const Text('Guía ISO/IEC 29110'),
         actions: [
+          if (widget.onLogout != null)
+            IconButton(
+              tooltip: 'Cerrar sesión',
+              icon: const Icon(Icons.logout),
+              onPressed: widget.onLogout,
+            ),
           IconButton(
             tooltip: 'Mapa de la familia',
             icon: const Icon(Icons.account_tree_outlined),

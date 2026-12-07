@@ -72,7 +72,7 @@ class SessionApi {
   }
 
   String _cookie(String value, {required int maxAge}) =>
-      'iso29110_session=$value; Path=/api; HttpOnly; SameSite=Strict; '
+      'iso29110_session=$value; Path=/; HttpOnly; SameSite=Strict; '
       'Max-Age=$maxAge${secureCookies ? '; Secure' : ''}';
 
   Map<String, Object> _userJson(UserAccount user) => {

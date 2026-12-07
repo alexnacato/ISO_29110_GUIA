@@ -29,6 +29,7 @@ void main() {
       expect(login.statusCode, 200);
       final cookie = login.headers['set-cookie']!;
       expect(cookie, contains('HttpOnly'));
+      expect(cookie, contains('Path=/;'));
       expect(cookie, contains('SameSite=Strict'));
       expect(cookie, contains('Secure'));
       final csrf =

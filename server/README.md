@@ -23,7 +23,9 @@ cd ..\server
 dart run bin/serve.dart .\datos.sqlite ..\app\build\web
 ```
 
-El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el puerto. Detrás de un proxy HTTPS, fija `ISO29110_SECURE_COOKIES=true` y conserva el servicio ligado a la interfaz local. El archivo `datos.sqlite` contiene cuentas y evaluaciones: no lo subas a Git. Haz una copia de seguridad mientras el servicio esté detenido. La interfaz Flutter todavía necesita conexión con estas rutas y el despliegue externo sigue pendiente.
+El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el puerto. Detrás de un proxy HTTPS, fija `ISO29110_SECURE_COOKIES=true` y conserva el servicio ligado a la interfaz local. El archivo `datos.sqlite` contiene cuentas y evaluaciones: no lo subas a Git. Haz una copia de seguridad mientras el servicio esté detenido. Las pantallas de evaluación, tablero, reportes y administración todavía deben conectarse a la API; el despliegue externo sigue pendiente.
+
+La aplicación Flutter solicita inicio de sesión antes de cargar la biblioteca. El servicio protege `assets/assets/catalog.json` y las fichas en `assets/assets/parts/` (rutas de la compilación web) y solo las entrega con una sesión activa. Para probar la app completa, ábrela desde la URL del servicio; `flutter run` por sí solo inicia un servidor de desarrollo sin esta API.
 
 `ScoreCalculator` aplica la fórmula y los casos especiales aceptados por Jerson en la PR #19 (DP-02 a DP-06): pendientes cuentan en el total, todos NA no tienen porcentaje, cero evaluado es «No iniciado», cero con respuestas NC es «En inicio», y 100 % sin evidencia en cada C queda «Casi conforme». La clasificación usa el valor exacto; la interfaz podrá redondear solo para mostrarlo. La PR #19 y la actualización de la línea base de requisitos aún deben integrarse antes de cerrar M5.
 
