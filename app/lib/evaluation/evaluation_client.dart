@@ -156,6 +156,63 @@ class EvaluationScoreRecord {
   }
 }
 
+class PartScoreRecord {
+  const PartScoreRecord({
+    required this.partCode,
+    required this.percent,
+    required this.state,
+    required this.pending,
+    required this.gaps,
+  });
+
+  final String partCode;
+  final double? percent;
+  final String state;
+  final int pending;
+  final int gaps;
+
+  factory PartScoreRecord.fromJson(Map<String, dynamic> json) {
+    final score = json['score'] as Map<String, dynamic>;
+    return PartScoreRecord(
+      partCode: json['partCode'] as String,
+      percent: (score['percent'] as num?)?.toDouble(),
+      state: score['state'] as String,
+      pending: score['pending'] as int,
+      gaps: score['gaps'] as int,
+    );
+  }
+}
+
+class OrganizationScoreRecord {
+  const OrganizationScoreRecord({
+    required this.averagePercent,
+    required this.includedParts,
+    required this.gaps,
+    required this.latest,
+    required this.notice,
+  });
+
+  final double? averagePercent;
+  final int includedParts;
+  final int gaps;
+  final List<PartScoreRecord> latest;
+  final String notice;
+
+  factory OrganizationScoreRecord.fromJson(Map<String, dynamic> json) =>
+      OrganizationScoreRecord(
+        averagePercent: (json['averagePercent'] as num?)?.toDouble(),
+        includedParts: json['includedNorms'] as int,
+        gaps: json['gaps'] as int,
+        latest: (json['latest'] as List<dynamic>)
+            .map(
+              (entry) =>
+                  PartScoreRecord.fromJson(entry as Map<String, dynamic>),
+            )
+            .toList(growable: false),
+        notice: json['notice'] as String,
+      );
+}
+
 class EvaluationClient {
   EvaluationClient({http.Client? client, Uri? baseUri})
     : _client = client ?? http.Client(),
@@ -249,6 +306,11 @@ class EvaluationClient {
   Future<EvaluationScoreRecord> score(int evaluationId) async =>
       EvaluationScoreRecord.fromJson(
         await _get('/api/evaluations/$evaluationId/score'),
+      );
+
+  Future<OrganizationScoreRecord> organizationScore(int organizationId) async =>
+      OrganizationScoreRecord.fromJson(
+        await _get('/api/organizations/$organizationId/score'),
       );
 
   Future<AnswerRecord> saveAnswer({

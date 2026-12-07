@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../dashboard/dashboard_page.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
@@ -147,6 +148,21 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
     }
   }
 
+  void _openDashboard() {
+    final id = selectedOrganization;
+    if (id == null) return;
+    final organization = organizations.firstWhere((entry) => entry.id == id);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DashboardPage(
+          organizationId: id,
+          organizationName: organization.name,
+          client: client,
+        ),
+      ),
+    );
+  }
+
   Future<void> _startEvaluation(ReviewedChecklistRecord checklist) async {
     final organizationId = selectedOrganization;
     if (organizationId == null) return;
@@ -217,6 +233,17 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                     }
                   },
                 ),
+              if (selectedOrganization != null) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _openDashboard,
+                    icon: const Icon(Icons.bar_chart),
+                    label: const Text('Ver tablero'),
+                  ),
+                ),
+              ],
               if (canWrite) ...[
                 const SizedBox(height: 8),
                 Align(

@@ -109,4 +109,58 @@ void main() {
     expect(find.text('Nueva organización'), findsNothing);
     client.close();
   });
+
+  testWidgets('abre el tablero de la organización seleccionada', (
+    tester,
+  ) async {
+    final paths = <String>[];
+    final httpClient = MockClient((request) async {
+      paths.add(request.url.path);
+      switch (request.url.path) {
+        case '/api/organizations':
+          return http.Response(
+            '{"organizations":[{"id":7,"name":"Equipo de prueba",'
+            '"peopleCount":4,"targetProfile":"Básico"}]}',
+            200,
+          );
+        case '/api/checklists/reviewed':
+          return http.Response('{"checklists":[]}', 200);
+        case '/api/organizations/7/evaluations':
+          return http.Response('{"evaluations":[]}', 200);
+        case '/api/organizations/7/score':
+          return http.Response(
+            '{"organizationId":7,"averagePercent":null,'
+            '"includedNorms":0,"gaps":0,"latest":[],"states":{},'
+            '"notice":"Rangos académicos de la actividad."}',
+            200,
+          );
+      }
+      return http.Response('No encontrado', 404);
+    });
+    final client = EvaluationClient(
+      client: httpClient,
+      baseUri: Uri.parse('http://localhost/'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EvaluationHomePage(
+          session: const SessionData(
+            displayName: 'Alexander',
+            role: 'evaluator',
+            csrfToken: 'csrf-de-prueba',
+          ),
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ver tablero'));
+    await tester.pumpAndSettle();
+
+    expect(paths, contains('/api/organizations/7/score'));
+    expect(find.text('Equipo de prueba'), findsWidgets);
+    expect(find.text('Sin resultados evaluados'), findsOneWidget);
+    client.close();
+  });
 }
