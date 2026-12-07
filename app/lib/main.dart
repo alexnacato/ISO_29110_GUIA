@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'catalog/catalog.dart';
 import 'catalog/catalog_page.dart';
+import 'evaluation/evaluation_home_page.dart';
 import 'session/login_page.dart';
 import 'session/session_client.dart';
 
@@ -125,6 +126,12 @@ class _SessionGateState extends State<_SessionGate> {
     }
   }
 
+  void _openEvaluations() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EvaluationHomePage(session: session!),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (loading) {
@@ -133,6 +140,10 @@ class _SessionGateState extends State<_SessionGate> {
     if (session == null || catalog == null) {
       return LoginPage(onLogin: _login, error: error);
     }
-    return CatalogPage(catalog: catalog!, onLogout: _logout);
+    return CatalogPage(
+      catalog: catalog!,
+      onLogout: _logout,
+      onEvaluations: _openEvaluations,
+    );
   }
 }
