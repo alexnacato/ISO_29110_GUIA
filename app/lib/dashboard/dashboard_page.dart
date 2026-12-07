@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../evaluation/evaluation_client.dart';
+import '../session/session_client.dart';
 import 'process_score_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
     required this.organizationId,
     required this.organizationName,
+    this.session,
     this.client,
     super.key,
   });
 
   final int organizationId;
   final String organizationName;
+  final SessionData? session;
   final EvaluationClient? client;
 
   @override
@@ -169,6 +172,7 @@ class _DashboardPageState extends State<DashboardPage> {
             builder: (_) => ProcessScorePage(
               evaluationId: part.evaluationId,
               partCode: part.partCode,
+              session: widget.session,
               client: client,
             ),
           ),

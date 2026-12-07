@@ -15,6 +15,9 @@ void main() {
     final client = EvaluationClient(
       client: MockClient((request) async {
         paths.add(request.url.path);
+        if (request.url.path.endsWith('/improvements')) {
+          return http.Response('{"gaps":[]}', 200);
+        }
         return http.Response(
           jsonEncode({
             'evaluationId': 11,
@@ -59,7 +62,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(paths, ['/api/evaluations/11/score']);
+    expect(paths, [
+      '/api/evaluations/11/score',
+      '/api/evaluations/11/improvements',
+    ]);
     expect(find.text('GP'), findsOneWidget);
     expect(find.text('IS'), findsOneWidget);
     expect(find.text('75,0 %'), findsOneWidget);
@@ -73,27 +79,29 @@ void main() {
     (tester) async {
       final client = EvaluationClient(
         client: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'evaluationId': 11,
-              'partCode': '29110-5-1-2',
-              'score': {
-                'percent': 0,
-                'state': 'notStarted',
-                'pending': 1,
-                'gaps': 0,
-                'missingEvidence': 0,
-              },
-              'processes': {
-                'GP': {
-                  'percent': 0,
-                  'state': 'notStarted',
-                  'pending': 1,
-                  'gaps': 0,
-                },
-              },
-              'notice': 'Rangos académicos de la actividad.',
-            }),
+          (request) async => http.Response(
+            request.url.path.endsWith('/improvements')
+                ? '{"gaps":[]}'
+                : jsonEncode({
+                    'evaluationId': 11,
+                    'partCode': '29110-5-1-2',
+                    'score': {
+                      'percent': 0,
+                      'state': 'notStarted',
+                      'pending': 1,
+                      'gaps': 0,
+                      'missingEvidence': 0,
+                    },
+                    'processes': {
+                      'GP': {
+                        'percent': 0,
+                        'state': 'notStarted',
+                        'pending': 1,
+                        'gaps': 0,
+                      },
+                    },
+                    'notice': 'Rangos académicos de la actividad.',
+                  }),
             200,
           ),
         ),
