@@ -1,6 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
+import 'auth_store.dart';
 
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
 class EvaluationStore {
@@ -37,10 +38,12 @@ class EvaluationStore {
       )
     ''');
     answers = ChecklistAnswerStore(_db);
+    auth = AuthStore(_db);
   }
 
   final Database _db;
   late final ChecklistAnswerStore answers;
+  late final AuthStore auth;
 
   factory EvaluationStore.open(String path) =>
       EvaluationStore._(sqlite3.open(path));
