@@ -9,12 +9,14 @@ class CatalogPage extends StatefulWidget {
     required this.catalog,
     this.onLogout,
     this.onEvaluations,
+    this.onEvaluatePart,
     super.key,
   });
 
   final Catalog catalog;
   final VoidCallback? onLogout;
   final VoidCallback? onEvaluations;
+  final ValueChanged<String>? onEvaluatePart;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -51,7 +53,10 @@ class _CatalogPageState extends State<CatalogPage> {
             icon: const Icon(Icons.account_tree_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => FamilyMapPage(catalog: widget.catalog),
+                builder: (_) => FamilyMapPage(
+                  catalog: widget.catalog,
+                  onEvaluatePart: widget.onEvaluatePart,
+                ),
               ),
             ),
           ),
@@ -91,7 +96,10 @@ class _CatalogPageState extends State<CatalogPage> {
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => CatalogPartPage(part: part),
+                                    builder: (_) => CatalogPartPage(
+                                      part: part,
+                                      onEvaluatePart: widget.onEvaluatePart,
+                                    ),
                                   ),
                                 ),
                               ),

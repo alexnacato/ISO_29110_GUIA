@@ -39,6 +39,7 @@ class _SessionGate extends StatefulWidget {
 class _SessionGateState extends State<_SessionGate> {
   late final SessionClient client = widget.sessionClient ?? SessionClient();
   SessionData? session;
+  int? selectedOrganizationId;
   Catalog? catalog;
   bool loading = true;
   String? error;
@@ -117,6 +118,7 @@ class _SessionGateState extends State<_SessionGate> {
       setState(() {
         session = null;
         catalog = null;
+        selectedOrganizationId = null;
       });
     } on SessionException catch (failure) {
       if (mounted) {
@@ -126,9 +128,14 @@ class _SessionGateState extends State<_SessionGate> {
     }
   }
 
-  void _openEvaluations() => Navigator.of(context).push(
+  void _openEvaluations([String? partCode]) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EvaluationHomePage(session: session!),
+      builder: (_) => EvaluationHomePage(
+        session: session!,
+        initialOrganizationId: selectedOrganizationId,
+        onOrganizationSelected: (id) => selectedOrganizationId = id,
+        partCodeToEvaluate: partCode,
+      ),
     ),
   );
 
@@ -143,7 +150,8 @@ class _SessionGateState extends State<_SessionGate> {
     return CatalogPage(
       catalog: catalog!,
       onLogout: _logout,
-      onEvaluations: _openEvaluations,
+      onEvaluations: () => _openEvaluations(),
+      onEvaluatePart: _openEvaluations,
     );
   }
 }
