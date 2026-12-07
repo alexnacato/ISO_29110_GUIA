@@ -2,7 +2,19 @@
 
 Este paquete implementa la persistencia de organizaciones, versiones de lista y evaluaciones en SQLite. Una evaluación solo se crea con una versión de lista marcada como revisada. Los datos sobreviven al cierre y reapertura de la base. Una respuesta puede ser C, P, NC o NA; cada cambio conserva una sola respuesta vigente y añade un evento de historial en la misma transacción. NA requiere motivo y un enlace de evidencia debe ser HTTPS.
 
-El almacén ya permite crear el primer administrador, usuarios con roles administrador/evaluador/consultor, hash Argon2id y sesiones revocables. `SessionApi` implementa las rutas de inicio, consulta y cierre de sesión, con cookie `HttpOnly`/`SameSite`, `Secure` en producción y token CSRF para cerrar la sesión. `EvaluationApi` permite crear y consultar organizaciones y evaluaciones. `AnswerApi` expone ítems, respuestas e historial. El servidor comprueba sesión, rol y CSRF antes de escribir; el consultor solo consulta. Todavía no hay servidor ejecutable ni carga de archivos de evidencia. Las listas de las 14 partes las aportan y revisan los integrantes asignados antes de importarlas. Las versiones ficticias usadas en pruebas no registran aprobaciones reales del equipo. Las contraseñas de prueba existen solo en los tests; no son cuentas reales.
+El almacén ya permite crear el primer administrador, usuarios con roles administrador/evaluador/consultor, hash Argon2id y sesiones revocables. `SessionApi` implementa las rutas de inicio, consulta y cierre de sesión, con cookie `HttpOnly`/`SameSite`, `Secure` en producción y token CSRF para cerrar la sesión. `EvaluationApi` permite crear y consultar organizaciones y evaluaciones. `AnswerApi` expone ítems, respuestas e historial. El servidor comprueba sesión, rol y CSRF antes de escribir; el consultor solo consulta. Todavía no hay carga de archivos de evidencia ni interfaz conectada a estas rutas. Las listas de las 14 partes las aportan y revisan los integrantes asignados antes de importarlas. Las versiones ficticias usadas en pruebas no registran aprobaciones reales del equipo. Las contraseñas de prueba existen solo en los tests; no son cuentas reales.
+
+## Arranque local
+
+Desde `server/`, crea el administrador inicial en una terminal. El programa solicita la contraseña sin mostrarla ni ponerla en el historial de comandos. Se permite una sola creación inicial por base de datos.
+
+```powershell
+dart pub get
+dart run bin/init_admin.dart .\datos.sqlite alexander "Alexander Ñacato"
+dart run bin/serve.dart .\datos.sqlite
+```
+
+El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el puerto. Detrás de un proxy HTTPS, fija `ISO29110_SECURE_COOKIES=true` y conserva el servicio ligado a la interfaz local. El archivo `datos.sqlite` contiene cuentas y evaluaciones: no lo subas a Git. Haz una copia de seguridad mientras el servicio esté detenido. La interfaz Flutter y el despliegue externo siguen pendientes.
 
 Desde esta carpeta, con el SDK de Dart disponible:
 

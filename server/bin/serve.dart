@@ -1,0 +1,34 @@
+import 'dart:io';
+
+import 'package:iso_29110_server/evaluation_store.dart';
+import 'package:iso_29110_server/server_app.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
+
+Future<void> main(List<String> args) async {
+  if (args.length != 1) {
+    stderr.writeln('Uso: dart run bin/serve.dart <ruta-a-datos.sqlite>');
+    exitCode = 64;
+    return;
+  }
+  final port = int.tryParse(Platform.environment['ISO29110_PORT'] ?? '8080');
+  if (port == null || port < 1 || port > 65535) {
+    stderr.writeln('ISO29110_PORT debe estar entre 1 y 65535.');
+    exitCode = 64;
+    return;
+  }
+  final secureCookies =
+      Platform.environment['ISO29110_SECURE_COOKIES'] == 'true';
+  final store = EvaluationStore.open(args.single);
+  try {
+    final server = await shelf_io.serve(
+      createServerApp(store, secureCookies: secureCookies),
+      InternetAddress.loopbackIPv4,
+      port,
+    );
+    stdout.writeln('Servicio ISO 29110: http://127.0.0.1:${server.port}');
+    stdout.writeln('Para cerrar, presiona Ctrl+C.');
+  } catch (_) {
+    store.close();
+    rethrow;
+  }
+}
