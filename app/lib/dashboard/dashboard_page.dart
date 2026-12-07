@@ -248,14 +248,14 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   for (final part in chartParts) ...[
                     Text(
-                      'ISO/IEC ${part.partCode}: ${_percent(part.percent!)} · '
+                      '${_displayCode(part.partCode)}: ${_percent(part.percent!)} · '
                       '${_stateLabel(part.state)}',
                     ),
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: (part.percent! / 100).clamp(0, 1),
                       semanticsLabel:
-                          'ISO/IEC ${part.partCode}: '
+                          '${_displayCode(part.partCode)}: '
                           '${_percent(part.percent!)}',
                     ),
                     const SizedBox(height: 12),
@@ -307,6 +307,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  String _displayCode(String code) =>
+      widget.catalogParts
+          .where((part) => part.code == code)
+          .firstOrNull
+          ?.displayCode ??
+      'ISO/IEC $code';
+
   Widget _partCard(
     BuildContext context,
     String code,
@@ -338,7 +345,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      'ISO/IEC $code${title == null ? '' : ' · $title'}',
+                      '${_displayCode(code)}${title == null ? '' : ' · $title'}',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),

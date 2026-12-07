@@ -8,12 +8,17 @@ class CatalogPart {
     required this.title,
     required this.group,
     this.details,
+    this.familyName = 'ISO/IEC 29110',
   });
 
   final String code;
   final String title;
   final String group;
   final CatalogPartDetails? details;
+  final String familyName;
+
+  String get displayCode =>
+      familyName == 'ISO/IEC 29110' ? 'ISO/IEC $code' : '$familyName · $code';
 
   factory CatalogPart.fromJson(
     Map<String, dynamic> json, {
@@ -98,6 +103,37 @@ class Catalog {
 
   final List<CatalogPart> parts;
 
+  Catalog withContent(
+    List<Map<String, dynamic>> families,
+    List<Map<String, dynamic>> changes,
+  ) {
+    final activeFamilies = {
+      for (final family in families)
+        if (family['active'] == true)
+          family['id'] as int: family['name'] as String,
+    };
+    final byCode = {
+      for (final part in parts)
+        if (activeFamilies.values.contains(part.familyName)) part.code: part,
+    };
+    for (final data in changes) {
+      final code = data['code'] as String;
+      final familyName = activeFamilies[data['familyId']];
+      if (data['active'] != true || familyName == null) {
+        byCode.remove(code);
+        continue;
+      }
+      byCode[code] = CatalogPart(
+        code: code,
+        title: data['title'] as String,
+        group: data['group'] as String,
+        familyName: familyName,
+        details: CatalogPartDetails.fromJson(data),
+      );
+    }
+    return Catalog._(List.unmodifiable(byCode.values));
+  }
+
   factory Catalog.fromJson(
     String source, {
     Map<String, CatalogPartDetails> detailsByCode = const {},
@@ -160,6 +196,7 @@ class Catalog {
           final details = part.details;
           final text = [
             part.code,
+            part.familyName,
             part.title,
             part.group,
             if (details != null) ...[

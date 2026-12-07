@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../session/session_client.dart';
+import '../catalog/catalog.dart';
+import 'content_admin_page.dart';
+import 'content_client.dart';
 import 'user_admin_client.dart';
 
 class UserAdminPage extends StatefulWidget {
-  const UserAdminPage({required this.session, this.client, super.key});
+  const UserAdminPage({
+    required this.session,
+    this.client,
+    this.catalog,
+    this.contentClient,
+    super.key,
+  });
 
   final SessionData session;
   final UserAdminClient? client;
+  final Catalog? catalog;
+  final ContentClient? contentClient;
 
   @override
   State<UserAdminPage> createState() => _UserAdminPageState();
@@ -132,7 +143,25 @@ class _UserAdminPageState extends State<UserAdminPage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Administración de usuarios')),
+      appBar: AppBar(
+        title: const Text('Administración de usuarios'),
+        actions: [
+          if (widget.catalog != null)
+            IconButton(
+              tooltip: 'Administrar contenido',
+              icon: const Icon(Icons.library_books_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ContentAdminPage(
+                    session: widget.session,
+                    catalog: widget.catalog!,
+                    client: widget.contentClient,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null

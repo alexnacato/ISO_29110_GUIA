@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'catalog/catalog.dart';
 import 'admin/user_admin_page.dart';
+import 'admin/content_client.dart';
 import 'catalog/catalog_page.dart';
 import 'evaluation/evaluation_home_page.dart';
 import 'session/login_page.dart';
@@ -11,10 +12,16 @@ import 'session/session_client.dart';
 void main() => runApp(const MainApp());
 
 class MainApp extends StatelessWidget {
-  const MainApp({this.sessionClient, this.catalogLoader, super.key});
+  const MainApp({
+    this.sessionClient,
+    this.catalogLoader,
+    this.contentClient,
+    super.key,
+  });
 
   final SessionClient? sessionClient;
   final Future<Catalog> Function()? catalogLoader;
+  final ContentClient? contentClient;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -23,15 +30,21 @@ class MainApp extends StatelessWidget {
     home: _SessionGate(
       sessionClient: sessionClient,
       catalogLoader: catalogLoader,
+      contentClient: contentClient,
     ),
   );
 }
 
 class _SessionGate extends StatefulWidget {
-  const _SessionGate({this.sessionClient, this.catalogLoader});
+  const _SessionGate({
+    this.sessionClient,
+    this.catalogLoader,
+    this.contentClient,
+  });
 
   final SessionClient? sessionClient;
   final Future<Catalog> Function()? catalogLoader;
+  final ContentClient? contentClient;
 
   @override
   State<_SessionGate> createState() => _SessionGateState();
@@ -101,8 +114,18 @@ class _SessionGateState extends State<_SessionGate> {
   }
 
   Future<void> _loadCatalog(SessionData authenticated) async {
-    final loaded =
+    var loaded =
         await (widget.catalogLoader ?? () => Catalog.load(rootBundle))();
+    if (widget.catalogLoader == null || widget.contentClient != null) {
+      final source = widget.contentClient ?? ContentClient();
+      try {
+        final families = await source.families();
+        final parts = await source.parts();
+        loaded = loaded.withContent(families, parts);
+      } finally {
+        if (widget.contentClient == null) source.close();
+      }
+    }
     if (!mounted) return;
     setState(() {
       session = authenticated;
@@ -141,9 +164,18 @@ class _SessionGateState extends State<_SessionGate> {
     ),
   );
 
-  void _openAdministration() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => UserAdminPage(session: session!)),
-  );
+  Future<void> _openAdministration() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UserAdminPage(
+          session: session!,
+          catalog: catalog,
+          contentClient: widget.contentClient,
+        ),
+      ),
+    );
+    if (mounted && session != null) await _loadCatalog(session!);
+  }
 
   @override
   Widget build(BuildContext context) {

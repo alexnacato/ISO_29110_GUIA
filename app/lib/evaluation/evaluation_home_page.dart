@@ -350,7 +350,13 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
               else
                 for (final evaluation in evaluations)
                   ListTile(
-                    title: Text('ISO/IEC ${evaluation.partCode}'),
+                    title: Text(
+                      widget.catalog?.parts
+                              .where((part) => part.code == evaluation.partCode)
+                              .firstOrNull
+                              ?.displayCode ??
+                          'ISO/IEC ${evaluation.partCode}',
+                    ),
                     subtitle: Text(
                       '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
                       '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
@@ -380,7 +386,13 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
               else
                 for (final checklist in checklists)
                   ListTile(
-                    title: Text('ISO/IEC ${checklist.partCode}'),
+                    title: Text(
+                      widget.catalog?.parts
+                              .where((part) => part.code == checklist.partCode)
+                              .firstOrNull
+                              ?.displayCode ??
+                          'ISO/IEC ${checklist.partCode}',
+                    ),
                     subtitle: Text(
                       'Versión ${checklist.version} · '
                       '${checklist.itemCount} ítems',
