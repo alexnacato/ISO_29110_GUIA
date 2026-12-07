@@ -2,6 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
 import 'auth_store.dart';
+import 'evidence_store.dart';
 import 'improvement_store.dart';
 import 'score_persistence.dart';
 
@@ -46,6 +47,7 @@ class EvaluationStore {
     _ensureEvaluationColumn('application_state', 'TEXT');
     _ensureEvaluationColumn('finalized_at', 'TEXT');
     answers = ChecklistAnswerStore(_db);
+    evidences = EvidenceStore(_db);
     improvements = ImprovementStore(_db);
     auth = AuthStore(_db);
     _backfillScores();
@@ -53,6 +55,7 @@ class EvaluationStore {
 
   final Database _db;
   late final ChecklistAnswerStore answers;
+  late final EvidenceStore evidences;
   late final ImprovementStore improvements;
   late final AuthStore auth;
 
