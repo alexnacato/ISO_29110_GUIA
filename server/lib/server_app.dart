@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:shelf/shelf.dart';
 import 'package:shelf_static/shelf_static.dart';
 
 import 'answer_api.dart';
 import 'evidence_api.dart';
+import 'file_evidence_api.dart';
 import 'evaluation_api.dart';
 import 'evaluation_store.dart';
 import 'improvement_api.dart';
@@ -22,10 +25,21 @@ Handler createServerApp(
       .add(EvaluationApi(store).handler)
       .add(AnswerApi(store).handler)
       .add(EvidenceApi(store).handler)
+      .add(FileEvidenceApi(store).handler)
       .add(ImprovementApi(store).handler)
       .add(UserApi(store.auth).handler)
       .add(ScoreApi(store).handler);
   if (webRoot == null) return cascade.handler;
+  final evidencePath = store.files.directoryPath;
+  if (evidencePath != null) {
+    final web = Directory(webRoot).absolute.path.toLowerCase();
+    final private = Directory(evidencePath).absolute.path.toLowerCase();
+    if (private == web || private.startsWith('$web${Platform.pathSeparator}')) {
+      throw ArgumentError(
+        'Los archivos de evidencia deben estar fuera de webRoot.',
+      );
+    }
+  }
   final files = createStaticHandler(webRoot, defaultDocument: 'index.html');
   final security = RequestSecurity(store.auth);
   return cascade.add((request) {

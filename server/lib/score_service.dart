@@ -97,6 +97,8 @@ class ScoreService {
     value: answer?.value,
     hasEvidence:
         (answer?.evidenceUrl?.isNotEmpty ?? false) ||
-        (answer != null && store.evidences.hasEvidence(answer.id)),
+        (answer != null &&
+            (store.evidences.hasEvidence(answer.id) ||
+                store.files.hasEvidence(answer.id))),
   );
 }
