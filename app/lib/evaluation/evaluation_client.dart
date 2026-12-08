@@ -194,6 +194,7 @@ class PartScoreRecord {
   const PartScoreRecord({
     required this.evaluationId,
     required this.partCode,
+    required this.createdAt,
     required this.percent,
     required this.state,
     required this.pending,
@@ -202,6 +203,7 @@ class PartScoreRecord {
 
   final int evaluationId;
   final String partCode;
+  final DateTime createdAt;
   final double? percent;
   final String state;
   final int pending;
@@ -212,6 +214,7 @@ class PartScoreRecord {
     return PartScoreRecord(
       evaluationId: json['evaluationId'] as int,
       partCode: json['partCode'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
       percent: (score['percent'] as num?)?.toDouble(),
       state: score['state'] as String,
       pending: score['pending'] as int,

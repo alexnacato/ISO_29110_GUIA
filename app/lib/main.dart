@@ -132,6 +132,7 @@ class _SessionGateState extends State<_SessionGate> {
     MaterialPageRoute<void>(
       builder: (_) => EvaluationHomePage(
         session: session!,
+        catalog: catalog,
         initialOrganizationId: selectedOrganizationId,
         onOrganizationSelected: (id) => selectedOrganizationId = id,
         partCodeToEvaluate: partCode,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../catalog/catalog.dart';
 import '../evaluation/evaluation_client.dart';
 import '../session/session_client.dart';
 import 'process_score_page.dart';
@@ -8,6 +9,7 @@ class DashboardPage extends StatefulWidget {
   const DashboardPage({
     required this.organizationId,
     required this.organizationName,
+    this.catalogParts = const [],
     this.session,
     this.client,
     super.key,
@@ -15,6 +17,7 @@ class DashboardPage extends StatefulWidget {
 
   final int organizationId;
   final String organizationName;
+  final List<CatalogPart> catalogParts;
   final SessionData? session;
   final EvaluationClient? client;
 
@@ -27,6 +30,7 @@ class _DashboardPageState extends State<DashboardPage> {
   OrganizationScoreRecord? result;
   bool loading = true;
   bool failed = false;
+  String selectedState = 'all';
 
   @override
   void initState() {
@@ -64,8 +68,14 @@ class _DashboardPageState extends State<DashboardPage> {
   String _percent(double value) =>
       '${value.toStringAsFixed(1).replaceAll('.', ',')} %';
 
+  String _date(DateTime value) {
+    final date = value.toLocal();
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
   String _stateLabel(String state) => switch (state) {
-    'notStarted' => 'Sin respuestas',
+    'notStarted' => 'No iniciado',
     'starting' => 'En inicio',
     'progressing' => 'En progreso',
     'nearlyCompliant' => 'Casi conforme',
@@ -103,9 +113,30 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _content(BuildContext context, OrganizationScoreRecord score) {
     final average = score.averagePercent;
-    final partLabel = score.includedParts == 1
-        ? 'parte evaluada'
-        : 'partes evaluadas';
+    final latestByCode = {for (final part in score.latest) part.partCode: part};
+    final titles = {
+      for (final part in widget.catalogParts) part.code: part.title,
+    };
+    final codes = [
+      ...titles.keys,
+      ...latestByCode.keys.where((code) => !titles.containsKey(code)),
+    ];
+    final counts = <String, int>{};
+    for (final code in codes) {
+      final state = latestByCode[code]?.state ?? 'notStarted';
+      counts[state] = (counts[state] ?? 0) + 1;
+    }
+    final visibleCodes = codes.where(
+      (code) =>
+          selectedState == 'all' ||
+          (latestByCode[code]?.state ?? 'notStarted') == selectedState,
+    );
+    final evaluatedCount = score.latest
+        .where((part) => part.state != 'notStarted')
+        .length;
+    final chartParts = score.latest.where(
+      (part) => part.state != 'notStarted' && part.percent != null,
+    );
     final gapLabel = score.gaps == 1 ? 'brecha' : 'brechas';
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -134,8 +165,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${score.includedParts} $partLabel · ${score.gaps} $gapLabel',
+                  '$evaluatedCount normas evaluadas · ${score.gaps} $gapLabel',
                 ),
+                Text('${score.includedParts} incluidas en el promedio'),
                 if (average != null) ...[
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
@@ -149,34 +181,123 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Última evaluación por parte',
+          'Normas por estado',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
-        if (score.latest.isEmpty)
-          const Text('Todavía no hay evaluaciones para esta organización.')
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final state in const [
+              'notStarted',
+              'starting',
+              'progressing',
+              'nearlyCompliant',
+              'compliant',
+              'notApplicable',
+            ])
+              Chip(label: Text('${_stateLabel(state)}: ${counts[state] ?? 0}')),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Cumplimiento por norma',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        if (chartParts.isEmpty)
+          const Text('Aún no hay resultados con porcentaje para graficar.')
         else
-          for (final part in score.latest) _partCard(context, part),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final part in chartParts) ...[
+                    Text(
+                      'ISO/IEC ${part.partCode}: ${_percent(part.percent!)} · '
+                      '${_stateLabel(part.state)}',
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: (part.percent! / 100).clamp(0, 1),
+                      semanticsLabel:
+                          'ISO/IEC ${part.partCode}: '
+                          '${_percent(part.percent!)}',
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        Text(
+          'Partes registradas',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          key: ValueKey(selectedState),
+          initialValue: selectedState,
+          decoration: const InputDecoration(labelText: 'Filtrar por estado'),
+          items: [
+            const DropdownMenuItem(
+              value: 'all',
+              child: Text('Todos los estados'),
+            ),
+            for (final state in const [
+              'notStarted',
+              'starting',
+              'progressing',
+              'nearlyCompliant',
+              'compliant',
+              'notApplicable',
+            ])
+              DropdownMenuItem(value: state, child: Text(_stateLabel(state))),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => selectedState = value);
+          },
+        ),
+        const SizedBox(height: 8),
+        if (score.latest.isEmpty)
+          const Text('Todavía no hay evaluaciones para esta organización.'),
+        if (visibleCodes.isEmpty)
+          const Text('No hay partes para este filtro.')
+        else
+          for (final code in visibleCodes)
+            _partCard(context, code, titles[code], latestByCode[code]),
         const SizedBox(height: 16),
         Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
 
-  Widget _partCard(BuildContext context, PartScoreRecord part) {
-    final hasResult = part.state != 'notStarted' && part.percent != null;
+  Widget _partCard(
+    BuildContext context,
+    String code,
+    String? title,
+    PartScoreRecord? part,
+  ) {
+    final hasResult =
+        part != null && part.state != 'notStarted' && part.percent != null;
     return Card(
       child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ProcessScorePage(
-              evaluationId: part.evaluationId,
-              partCode: part.partCode,
-              session: widget.session,
-              client: client,
-            ),
-          ),
-        ),
+        onTap: part == null
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProcessScorePage(
+                    evaluationId: part.evaluationId,
+                    partCode: code,
+                    session: widget.session,
+                    client: client,
+                  ),
+                ),
+              ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -186,22 +307,29 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      'ISO/IEC ${part.partCode}',
+                      'ISO/IEC $code${title == null ? '' : ' · $title'}',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  const Icon(Icons.chevron_right),
+                  if (part != null) const Icon(Icons.chevron_right),
                 ],
               ),
               Text(
-                '${hasResult ? _percent(part.percent!) : 'Sin porcentaje'} · ${_stateLabel(part.state)}',
+                '${hasResult ? _percent(part.percent!) : 'Sin porcentaje'} · '
+                '${_stateLabel(part?.state ?? 'notStarted')}',
               ),
-              Text('${part.pending} sin responder · ${part.gaps} brechas'),
+              Text(
+                part == null
+                    ? 'Sin evaluación'
+                    : 'Última evaluación: ${_date(part.createdAt)}',
+              ),
+              if (part != null)
+                Text('${part.pending} sin responder · ${part.gaps} brechas'),
               if (hasResult) ...[
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: (part.percent! / 100).clamp(0, 1),
-                  semanticsLabel: 'Cumplimiento de ${part.partCode}',
+                  semanticsLabel: 'Cumplimiento de $code',
                 ),
               ],
             ],

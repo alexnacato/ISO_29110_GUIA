@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../catalog/catalog.dart';
 import '../dashboard/dashboard_page.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
@@ -12,6 +13,7 @@ class EvaluationHomePage extends StatefulWidget {
     this.initialOrganizationId,
     this.onOrganizationSelected,
     this.partCodeToEvaluate,
+    this.catalog,
     super.key,
   });
 
@@ -20,6 +22,7 @@ class EvaluationHomePage extends StatefulWidget {
   final int? initialOrganizationId;
   final ValueChanged<int>? onOrganizationSelected;
   final String? partCodeToEvaluate;
+  final Catalog? catalog;
 
   @override
   State<EvaluationHomePage> createState() => _EvaluationHomePageState();
@@ -185,6 +188,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         builder: (_) => DashboardPage(
           organizationId: id,
           organizationName: organization.name,
+          catalogParts: widget.catalog?.parts ?? const [],
           session: widget.session,
           client: client,
         ),

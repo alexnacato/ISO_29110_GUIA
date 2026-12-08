@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:iso_29110_guia/catalog/catalog.dart';
 import 'package:iso_29110_guia/dashboard/dashboard_page.dart';
 import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
 
@@ -99,6 +101,13 @@ void main() {
         home: DashboardPage(
           organizationId: 7,
           organizationName: 'Equipo de prueba',
+          catalogParts: const [
+            CatalogPart(
+              code: '29110-4-1',
+              title: 'Perfil genérico',
+              group: 'Perfiles',
+            ),
+          ],
           client: client,
         ),
       ),
@@ -108,10 +117,18 @@ void main() {
     expect(paths, ['/api/organizations/7/score']);
     expect(find.text('Equipo de prueba'), findsOneWidget);
     expect(find.text('50,0 %'), findsOneWidget);
-    expect(find.text('2 partes evaluadas · 1 brecha'), findsOneWidget);
-    expect(find.textContaining('ISO/IEC 29110-3-1'), findsOneWidget);
-    expect(find.textContaining('ISO/IEC 29110-5-3'), findsOneWidget);
-    expect(find.text('Rangos académicos de la actividad.'), findsOneWidget);
+    expect(find.text('2 normas evaluadas · 1 brecha'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No iniciado: 1'), 250);
+    expect(find.text('No iniciado: 1'), findsOneWidget);
+    expect(find.text('En inicio: 1'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ISO/IEC 29110-3-1: 0,0 % · En inicio'),
+      250,
+    );
+    expect(find.text('ISO/IEC 29110-3-1: 0,0 % · En inicio'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('ISO/IEC 29110-3-1'), 250);
+    expect(find.text('ISO/IEC 29110-3-1'), findsOneWidget);
+    expect(find.text('Última evaluación: 06/12/2026'), findsWidgets);
 
     await tester.tap(find.text('ISO/IEC 29110-3-1'));
     await tester.pumpAndSettle();
@@ -124,6 +141,8 @@ void main() {
   testWidgets('no presenta cero por ciento cuando no hay evaluaciones', (
     tester,
   ) async {
+    final catalog = await Catalog.load(rootBundle);
+    expect(catalog.parts, hasLength(14));
     final client = EvaluationClient(
       client: MockClient(
         (_) async => http.Response(
@@ -147,6 +166,7 @@ void main() {
         home: DashboardPage(
           organizationId: 7,
           organizationName: 'Equipo vacío',
+          catalogParts: catalog.parts,
           client: client,
         ),
       ),
@@ -154,7 +174,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sin resultados evaluados'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No iniciado: 14'), 250);
+    expect(find.text('No iniciado: 14'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Todavía no hay evaluaciones'),
+      250,
+    );
     expect(find.textContaining('Todavía no hay evaluaciones'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('ISO/IEC 29110-4-1'),
+      250,
+    );
+    expect(find.textContaining('ISO/IEC 29110-4-1'), findsOneWidget);
+    expect(find.text('Sin evaluación'), findsWidgets);
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('En inicio').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No hay partes para este filtro.'), findsOneWidget);
     expect(find.text('0,0 %'), findsNothing);
     client.close();
   });

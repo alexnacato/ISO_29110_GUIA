@@ -119,7 +119,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sin respuestas'), findsWidgets);
+      expect(find.text('No iniciado'), findsWidgets);
       expect(find.text('0,0 %'), findsNothing);
       client.close();
     },
