@@ -60,10 +60,15 @@ class ReportService {
           _line('Generado por', generatedBy),
           pw.SizedBox(height: 16),
           _heading('Resultado'),
-          _line('Cumplimiento', _percent(score.percent)),
+          _line('Cumplimiento', _percent(score.percent, score.state)),
           _line('Estado de aplicación', _state(score.state)),
           _line('Brechas', '${score.gaps}'),
           _line('Sin responder', '${score.pending}'),
+          if (score.missingEvidence > 0)
+            _line(
+              'Evidencia pendiente',
+              'Faltan evidencias en ${score.missingEvidence} ítems',
+            ),
           pw.SizedBox(height: 12),
           _heading('Cumplimiento por proceso'),
           if (score.processes.isEmpty)
@@ -75,7 +80,7 @@ class ReportService {
                 for (final entry in score.processes.entries)
                   [
                     entry.key,
-                    _percent(entry.value.percent),
+                    _percent(entry.value.percent, entry.value.state),
                     _state(entry.value.state),
                     '${entry.value.gaps}',
                   ],
@@ -169,7 +174,7 @@ class ReportService {
                   [
                     'ISO/IEC ${part.partCode}\n${_part(catalogParts, part.partCode)?.title ?? 'Título no disponible'}',
                     _date(part.createdAt),
-                    _percent(part.percent),
+                    _percent(part.percent, part.state),
                     _state(part.state),
                     '${part.gaps}',
                   ],
@@ -244,9 +249,11 @@ class ReportService {
         cellPadding: const pw.EdgeInsets.all(5),
       );
 
-  String _percent(double? value) => value == null
-      ? 'Sin porcentaje'
-      : '${value.toStringAsFixed(1).replaceAll('.', ',')} %';
+  String _percent(double? value, [String? state]) {
+    if (state == 'notApplicable') return '—';
+    if (value == null) return state == 'notStarted' ? '0,0 %' : '—';
+    return '${value.toStringAsFixed(1).replaceAll('.', ',')} %';
+  }
 
   String _state(String code) => switch (code) {
     'notStarted' => 'No iniciado',
@@ -278,6 +285,12 @@ class ReportService {
 
   String _safe(String value) => value
       .toLowerCase()
+      .replaceAll(RegExp('[áàâäã]'), 'a')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[íìîï]'), 'i')
+      .replaceAll(RegExp('[óòôöõ]'), 'o')
+      .replaceAll(RegExp('[úùûü]'), 'u')
+      .replaceAll('ñ', 'n')
       .replaceAll(RegExp(r'[^a-z0-9-]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
 }
