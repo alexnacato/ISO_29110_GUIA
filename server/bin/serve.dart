@@ -28,7 +28,10 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  final store = EvaluationStore.open(args.first);
+  final store = EvaluationStore.open(
+    args.first,
+    evidenceDirectory: Platform.environment['ISO29110_EVIDENCE_DIR'],
+  );
   try {
     final server = await shelf_io.serve(
       createServerApp(store, secureCookies: secureCookies, webRoot: webRoot),

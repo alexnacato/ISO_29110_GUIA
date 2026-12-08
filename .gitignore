@@ -19,6 +19,7 @@ android/key.properties
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.sqlite.evidences/
 
 # Material de referencia conservado fuera del repositorio
 Guia_Actividad_ISO_29110_ESPE.pdf

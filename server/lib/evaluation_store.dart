@@ -3,12 +3,13 @@ import 'package:sqlite3/sqlite3.dart';
 import 'answer_store.dart';
 import 'auth_store.dart';
 import 'evidence_store.dart';
+import 'file_evidence_store.dart';
 import 'improvement_store.dart';
 import 'score_persistence.dart';
 
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
 class EvaluationStore {
-  EvaluationStore._(this._db) {
+  EvaluationStore._(this._db, String? evidenceDirectory) {
     _db.execute('PRAGMA foreign_keys = ON');
     _db.execute('''
       CREATE TABLE IF NOT EXISTS organizations (
@@ -48,6 +49,7 @@ class EvaluationStore {
     _ensureEvaluationColumn('finalized_at', 'TEXT');
     answers = ChecklistAnswerStore(_db);
     evidences = EvidenceStore(_db);
+    files = FileEvidenceStore(_db, evidenceDirectory);
     improvements = ImprovementStore(_db);
     auth = AuthStore(_db);
     _backfillScores();
@@ -56,6 +58,7 @@ class EvaluationStore {
   final Database _db;
   late final ChecklistAnswerStore answers;
   late final EvidenceStore evidences;
+  late final FileEvidenceStore files;
   late final ImprovementStore improvements;
   late final AuthStore auth;
 
@@ -92,11 +95,14 @@ class EvaluationStore {
     }
   }
 
-  factory EvaluationStore.open(String path) =>
-      EvaluationStore._(sqlite3.open(path));
+  factory EvaluationStore.open(String path, {String? evidenceDirectory}) =>
+      EvaluationStore._(
+        sqlite3.open(path),
+        evidenceDirectory ?? '$path.evidences',
+      );
 
-  factory EvaluationStore.inMemory() =>
-      EvaluationStore._(sqlite3.openInMemory());
+  factory EvaluationStore.inMemory({String? evidenceDirectory}) =>
+      EvaluationStore._(sqlite3.openInMemory(), evidenceDirectory);
 
   Organization createOrganization({
     required String name,
