@@ -15,13 +15,13 @@ void main() {
       catalog.parts.where(
         (part) => part.details?.reviewStatus == CatalogReviewStatus.approved,
       ),
-      hasLength(4),
+      hasLength(10),
     );
     expect(
       catalog.parts.where(
         (part) => part.details?.reviewStatus == CatalogReviewStatus.pending,
       ),
-      hasLength(10),
+      hasLength(4),
     );
     expect(
       catalog.parts.where((part) => part.code == '29110-5-6-1'),
