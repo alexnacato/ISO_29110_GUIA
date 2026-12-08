@@ -174,6 +174,10 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
           evaluation: evaluation,
           session: widget.session,
           client: client,
+          partLabel: widget.catalog?.parts
+              .where((part) => part.code == evaluation.partCode)
+              .firstOrNull
+              ?.displayCode,
         ),
       ),
     );

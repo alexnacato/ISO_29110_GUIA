@@ -9,6 +9,95 @@ import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
 import 'package:iso_29110_guia/session/session_client.dart';
 
 void main() {
+  testWidgets('finaliza con confirmación y deja la lista en solo lectura', (
+    tester,
+  ) async {
+    var finalizeCalls = 0;
+    final client = EvaluationClient(
+      client: MockClient((request) async {
+        if (request.url.path == '/api/evaluations/8/items') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'id': 10,
+                  'code': 'GP.1',
+                  'process': 'GP',
+                  'question': '¿Hay plan?',
+                  'expectedEvidence': 'Plan',
+                  'responsibleRole': 'Gestor',
+                  'source': 'Fuente de prueba',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/evaluations/8/answers') {
+          return http.Response('{"answers":[]}', 200);
+        }
+        if (request.url.path == '/api/evaluations/8/score') {
+          return http.Response(
+            jsonEncode({
+              'score': {
+                'percent': 0,
+                'state': 'notStarted',
+                'pending': 1,
+                'gaps': 0,
+                'missingEvidence': 0,
+              },
+              'notice': 'Aviso de prueba',
+            }),
+            200,
+          );
+        }
+        expect(request.url.path, '/api/evaluations/8/finalize');
+        expect(request.method, 'POST');
+        expect(request.headers['x-csrf-token'], 'csrf-prueba');
+        finalizeCalls++;
+        return http.Response(
+          jsonEncode({
+            'id': 8,
+            'partCode': '29110-5-1-2',
+            'status': 'finalized',
+            'createdAt': '2026-12-07T12:00:00Z',
+          }),
+          200,
+        );
+      }),
+      baseUri: Uri.parse('http://localhost/'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EvaluationChecklistPage(
+          evaluation: EvaluationRecord(
+            id: 8,
+            partCode: '29110-5-1-2',
+            status: 'in_progress',
+            createdAt: DateTime.utc(2026, 12, 7),
+          ),
+          session: const SessionData(
+            displayName: 'Alexander',
+            role: 'evaluator',
+            csrfToken: 'csrf-prueba',
+          ),
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar evaluación'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 ítem sin responder'), findsOneWidget);
+    expect(finalizeCalls, 0);
+    await tester.tap(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    expect(finalizeCalls, 1);
+    expect(find.textContaining('solo lectura'), findsOneWidget);
+    expect(find.text('Cumple'), findsNothing);
+    client.close();
+  });
+
   testWidgets('registra C con evidencia y actualiza el estado', (tester) async {
     var saved = false;
     String? savedEvidence;

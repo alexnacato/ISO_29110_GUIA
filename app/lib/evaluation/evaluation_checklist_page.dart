@@ -10,12 +10,14 @@ class EvaluationChecklistPage extends StatefulWidget {
     required this.evaluation,
     required this.session,
     this.client,
+    this.partLabel,
     super.key,
   });
 
   final EvaluationRecord evaluation;
   final SessionData session;
   final EvaluationClient? client;
+  final String? partLabel;
 
   @override
   State<EvaluationChecklistPage> createState() =>
@@ -24,14 +26,17 @@ class EvaluationChecklistPage extends StatefulWidget {
 
 class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   late final EvaluationClient client = widget.client ?? EvaluationClient();
+  late EvaluationRecord evaluation = widget.evaluation;
   List<ChecklistItemRecord> items = const [];
   Map<int, AnswerRecord> answers = const {};
   EvaluationScoreRecord? score;
   bool loading = true;
+  bool finalizing = false;
   String? error;
 
   bool get canEdit =>
-      widget.evaluation.status == 'in_progress' &&
+      !finalizing &&
+      evaluation.status == 'in_progress' &&
       (widget.session.role == 'administrator' ||
           widget.session.role == 'evaluator');
 
@@ -162,6 +167,53 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     }
   }
 
+  Future<void> _finalize() async {
+    if (!canEdit) return;
+    final pending = score?.pending ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Finalizar evaluación'),
+        content: Text(
+          'La evaluación quedará en solo lectura. Para registrar avances '
+          'posteriores deberás iniciar otra evaluación.'
+          '${pending == 0 ? '' : ' Hay $pending ${pending == 1 ? 'ítem sin responder' : 'ítems sin responder'}.'}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Finalizar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => finalizing = true);
+    try {
+      final finalized = await client.finalizeEvaluation(
+        evaluationId: evaluation.id,
+        csrfToken: widget.session.csrfToken,
+      );
+      if (!mounted) return;
+      setState(() => evaluation = finalized);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Evaluación finalizada.')));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo finalizar la evaluación.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => finalizing = false);
+    }
+  }
+
   String _stateLabel(String state) => switch (state) {
     'notStarted' => 'No iniciado',
     'starting' => 'En inicio',
@@ -174,7 +226,9 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ISO/IEC ${widget.evaluation.partCode}')),
+    appBar: AppBar(
+      title: Text(widget.partLabel ?? 'ISO/IEC ${evaluation.partCode}'),
+    ),
     body: loading
         ? const Center(child: CircularProgressIndicator())
         : error != null
@@ -191,6 +245,14 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
             padding: const EdgeInsets.all(16),
             children: [
               if (score != null) ...[
+                if (evaluation.status == 'finalized')
+                  const Text('Evaluación finalizada · solo lectura')
+                else if (canEdit || finalizing)
+                  FilledButton.icon(
+                    onPressed: finalizing ? null : _finalize,
+                    icon: const Icon(Icons.task_alt),
+                    label: const Text('Finalizar evaluación'),
+                  ),
                 Text(
                   '${score!.percent?.toStringAsFixed(1) ?? '—'} % · '
                   '${_stateLabel(score!.state)}',

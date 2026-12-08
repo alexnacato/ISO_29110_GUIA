@@ -464,6 +464,20 @@ class EvaluationClient {
     );
   }
 
+  Future<EvaluationRecord> finalizeEvaluation({
+    required int evaluationId,
+    required String csrfToken,
+  }) async {
+    final response = await _client.post(
+      _baseUri.resolve('/api/evaluations/$evaluationId/finalize'),
+      headers: {'x-csrf-token': csrfToken},
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
+    return EvaluationRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
   Future<List<ChecklistItemRecord>> items(int evaluationId) async {
     final body = await _get('/api/evaluations/$evaluationId/items');
     return (body['items'] as List<dynamic>)
