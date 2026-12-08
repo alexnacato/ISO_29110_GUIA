@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'catalog/catalog.dart';
 import 'catalog/catalog_page.dart';
+import 'design/app_theme.dart';
 import 'evaluation/evaluation_home_page.dart';
 import 'session/login_page.dart';
 import 'session/session_client.dart';
@@ -18,7 +19,7 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Guía ISO/IEC 29110',
-    theme: ThemeData(useMaterial3: true),
+    theme: AppTheme.light,
     home: _SessionGate(
       sessionClient: sessionClient,
       catalogLoader: catalogLoader,

@@ -1,0 +1,15 @@
+{
+    "code":  "29110-1-1",
+    "edition":  "2024",
+    "introduction":  "La parte presenta las ideas que permiten ubicarse en la serie. Explica las características de las entidades muy pequeñas y por qué existen perfiles y documentos adaptados a ellas. Fuente ISO",
+    "purpose":  "Orienta a quienes deciden cómo iniciar la adopción de la serie y a quienes necesitan ubicar sus documentos. El resumen también contempla su uso por entidades de mayor tamaño. Fuente ISO",
+    "audience":  "",
+    "profiles":  "Introduce el catálogo de perfiles. La Parte 1-2 aporta el vocabulario común y la Parte 2-1 desarrolla el marco de definición de perfiles. Fuentes: catálogo ISO y Tabla 6 de la guía ESPE.",
+    "content":  "Conceptos de la serie, características de una VSE, razón de ser de los perfiles, especificaciones y guías, e introducción a la taxonomía. Fuente ISO",
+    "relationships":  "",
+    "citation":  "ISO/IEC. (2024). Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 1-1: Overview (ISO/IEC 29110-1-1:2024). International Organization for Standardization. https://www.iso.org/standard/85337.html",
+    "sourceUrl":  "https://www.iso.org/standard/85337.html",
+    "consultedOn":  "2026-12-07",
+    "access":  "free",
+    "reviewStatus":  "pending"
+}

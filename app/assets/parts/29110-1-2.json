@@ -1,0 +1,15 @@
+{
+    "code":  "29110-1-2",
+    "edition":  "2024",
+    "introduction":  "Un vocabulario compartido permite que quienes usan la serie interpreten de forma consistente los términos de sus perfiles, guías y materiales de evaluación. Fuente ISO",
+    "purpose":  "Sirve a las VSE, clientes, evaluadores, autores de normas y proveedores de herramientas o metodologías. Fuente ISO",
+    "audience":  "",
+    "profiles":  "Complementa la Parte 1-1 y da una referencia terminológica para leer perfiles, guías y documentos de evaluación. Fuentes: catálogo ISO y Tabla 6 de la guía ESPE.",
+    "content":  "Definiciones de términos comunes a la familia. La ficha utiliza el resumen oficial como base y deja las definiciones específicas para consulta directa de la publicación. Fuente ISO",
+    "relationships":  "",
+    "citation":  "ISO/IEC. (2024). Systems and software engineering — Lifecycle profiles for very Small Entities (VSEs) — Part 1-2: Vocabulary (ISO/IEC 29110-1-2:2024). International Organization for Standardization. https://www.iso.org/standard/85338.html",
+    "sourceUrl":  "https://www.iso.org/standard/85338.html",
+    "consultedOn":  "2026-12-07",
+    "access":  "free",
+    "reviewStatus":  "pending"
+}

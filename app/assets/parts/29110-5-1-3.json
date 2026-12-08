@@ -1,0 +1,15 @@
+{
+    "code":  "29110-5-1-3",
+    "edition":  "2017",
+    "introduction":  "La Parte 5-1-3 es la guía de gestión e ingeniería del Perfil Intermedio. Está dirigida a entidades muy pequeñas que ya trabajan con el Perfil Básico y necesitan llevar varios proyectos a la vez con más de un equipo. Se construyó a partir de la guía del Perfil Básico, modificando y agregando procesos, tareas, productos de trabajo y roles (ISO/IEC, 2017).",
+    "purpose":  "Orientar a la VSE para gestionar y dar seguimiento a varios proyectos en paralelo, reutilizar componentes existentes (código y documentos) en proyectos nuevos, y medir los proyectos y mejorar sus procesos de forma continua. Lo hace mediante cuatro procesos: gestión del negocio, gestión de proyectos, implementación de software y adquisición (ISO/IEC, 2017).",
+    "audience":  "VSE de hasta 25 personas que desarrollan software no crítico, que ya conocen la guía del Perfil Básico (29110-5-1-2) y que llevan más de un proyecto en paralelo con más de un equipo (ISO/IEC, 2017).",
+    "profiles":  "Perfil Intermedio, tercero de la hoja de ruta Entrada, Básico, Intermedio y Avanzado (ISO/IEC, 2018).",
+    "content":  "Según el resumen público:\n1. Cuatro procesos: gestión del negocio, gestión de proyectos, implementación de software y adquisición.\n2. Elementos modificados o agregados respecto del Perfil Básico: procesos, tareas, productos de trabajo y roles.\n3. Beneficios esperados: varios proyectos en paralelo, reutilización de componentes y medición y mejora continuas.\n4. Uso con cualquier ciclo de vida, técnica o método que aumente la satisfacción del cliente y la productividad.\n\nNo se consultó el índice ni el texto de las actividades y tareas.",
+    "relationships":  "- ISO/IEC 29110-4-1: identifica los requisitos aplicables a las tareas y productos de trabajo de esta guía (ISO/IEC, 2017).\n- ISO/IEC 29110-5-1-2: guía del Perfil Básico, de la que parte este perfil (ISO/IEC, 2017).\n- ISO/IEC 29110-5-3: guía de prestación de servicios, a la que remite para los servicios posteriores a la entrega del software (ISO/IEC, 2017).",
+    "citation":  "ISO/IEC. (2017). Systems and software engineering — Lifecycle profiles for Very Small Entities (VSEs) — Part 5-1-3: Software engineering — Management and engineering guide: Generic profile group — Intermediate profile (ISO/IEC TR 29110-5-1-3:2017). International Organization for Standardization. https://www.iso.org/standard/69603.html\n\nISO/IEC. (2018). Systems and software engineering — Lifecycle profiles for Very Small Entities (VSEs) — Part 5-1-4: Software engineering: Management and engineering guidelines: Generic profile group: Advanced profile (ISO/IEC TR 29110-5-1-4:2018). International Organization for Standardization. https://www.iso.org/standard/72898.html",
+    "sourceUrl":  "https://www.iso.org/standard/69603.html",
+    "consultedOn":  "2026-12-06",
+    "access":  "paid",
+    "reviewStatus":  "pending"
+}
