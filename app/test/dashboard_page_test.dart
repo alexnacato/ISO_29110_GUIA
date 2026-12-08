@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:iso_29110_guia/dashboard/dashboard_page.dart';
+import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
+
+void main() {
+  testWidgets('muestra el promedio y las brechas de datos guardados', (
+    tester,
+  ) async {
+    final paths = <String>[];
+    final client = EvaluationClient(
+      client: MockClient((request) async {
+        paths.add(request.url.path);
+        return http.Response(
+          jsonEncode({
+            'organizationId': 7,
+            'averagePercent': 50,
+            'includedNorms': 2,
+            'gaps': 1,
+            'states': {'starting': 1, 'compliant': 1},
+            'latest': [
+              {
+                'evaluationId': 11,
+                'partCode': '29110-3-1',
+                'createdAt': '2026-12-06T12:00:00.000Z',
+                'score': {
+                  'total': 1,
+                  'C': 0,
+                  'P': 0,
+                  'NC': 1,
+                  'NA': 0,
+                  'pending': 0,
+                  'missingEvidence': 0,
+                  'gaps': 1,
+                  'percent': 0,
+                  'state': 'starting',
+                },
+              },
+              {
+                'evaluationId': 12,
+                'partCode': '29110-5-3',
+                'createdAt': '2026-12-06T12:00:00.000Z',
+                'score': {
+                  'total': 1,
+                  'C': 1,
+                  'P': 0,
+                  'NC': 0,
+                  'NA': 0,
+                  'pending': 0,
+                  'missingEvidence': 0,
+                  'gaps': 0,
+                  'percent': 100,
+                  'state': 'compliant',
+                },
+              },
+            ],
+            'notice': 'Rangos académicos de la actividad.',
+          }),
+          200,
+        );
+      }),
+      baseUri: Uri.parse('http://localhost/'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardPage(
+          organizationId: 7,
+          organizationName: 'Equipo de prueba',
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(paths, ['/api/organizations/7/score']);
+    expect(find.text('Equipo de prueba'), findsOneWidget);
+    expect(find.text('50,0 %'), findsOneWidget);
+    expect(find.text('2 partes evaluadas · 1 brecha'), findsOneWidget);
+    expect(find.textContaining('ISO/IEC 29110-3-1'), findsOneWidget);
+    expect(find.textContaining('ISO/IEC 29110-5-3'), findsOneWidget);
+    expect(find.text('Rangos académicos de la actividad.'), findsOneWidget);
+    client.close();
+  });
+
+  testWidgets('no presenta cero por ciento cuando no hay evaluaciones', (
+    tester,
+  ) async {
+    final client = EvaluationClient(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'organizationId': 7,
+            'averagePercent': null,
+            'includedNorms': 0,
+            'gaps': 0,
+            'states': <String, int>{},
+            'latest': [],
+            'notice': 'Rangos académicos de la actividad.',
+          }),
+          200,
+        ),
+      ),
+      baseUri: Uri.parse('http://localhost/'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardPage(
+          organizationId: 7,
+          organizationName: 'Equipo vacío',
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sin resultados evaluados'), findsOneWidget);
+    expect(find.textContaining('Todavía no hay evaluaciones'), findsOneWidget);
+    expect(find.text('0,0 %'), findsNothing);
+    client.close();
+  });
+}
