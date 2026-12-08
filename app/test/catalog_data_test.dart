@@ -20,6 +20,58 @@ void main() {
     );
   });
 
+  test(
+    'carga las dos fichas de sistemas aprobadas desde los archivos reales',
+    () async {
+      final catalog = await Catalog.load(rootBundle);
+      final entry = catalog.parts.singleWhere(
+        (part) => part.code == '29110-5-6-1',
+      );
+      final basic = catalog.parts.singleWhere(
+        (part) => part.code == '29110-5-6-2',
+      );
+
+      expect(entry.details?.edition, '2015');
+      expect(
+        entry.details?.sourceUrl.toString(),
+        'https://www.iso.org/standard/66342.html',
+      );
+      expect(entry.details?.consultedOn, '2026-12-05');
+      expect(entry.details?.access, CatalogAccess.free);
+      expect(basic.details?.edition, '2014');
+      expect(
+        basic.details?.sourceUrl.toString(),
+        'https://www.iso.org/standard/63371.html',
+      );
+      expect(basic.details?.consultedOn, '2026-12-05');
+      expect(basic.details?.access, CatalogAccess.free);
+      expect(catalog.parts.where((part) => part.details != null), hasLength(4));
+      expect(catalog.search('Pensamiento Sistémico'), contains(basic));
+    },
+  );
+
+  test('carga las fichas aprobadas de evaluación y servicios', () async {
+    final catalog = await Catalog.load(rootBundle);
+    final assessment = catalog.parts.singleWhere(
+      (part) => part.code == '29110-3-1',
+    );
+    final services = catalog.parts.singleWhere(
+      (part) => part.code == '29110-5-3',
+    );
+
+    expect(
+      assessment.details?.sourceUrl.toString(),
+      'https://www.iso.org/standard/71951.html',
+    );
+    expect(assessment.details?.access, CatalogAccess.paid);
+    expect(
+      services.details?.sourceUrl.toString(),
+      'https://www.iso.org/standard/69049.html',
+    );
+    expect(services.details?.access, CatalogAccess.paid);
+    expect(catalog.search('Gobernanza'), contains(services));
+  });
+
   test('la búsqueda encuentra código y título sin distinguir mayúsculas', () {
     final catalog = Catalog.fromJson('''[
       {"code":"29110-5-1-2","title":"Perfil Básico","group":"Guías"},
