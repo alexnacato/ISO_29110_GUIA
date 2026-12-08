@@ -12,3 +12,9 @@ flutter analyze
 flutter test
 flutter run -d chrome
 ```
+
+## Reportes M6
+
+En **Evaluaciones guardadas**, el botón PDF de cada evaluación descarga un reporte con organización, norma, fecha, evaluador, cumplimiento por proceso, brechas y acciones. En el **Tablero**, el botón PDF de la barra superior genera el consolidado de la organización con la evaluación más reciente de cada norma. Los porcentajes y estados proceden de los mismos endpoints que usa el tablero. La generación incluye fecha y usuario de exportación, aviso académico y nombre de archivo con organización, norma y fecha. Cualquier rol con sesión activa, incluido consultor, puede exportar sin cambiar datos.
+
+Los PDF incorporan [Noto Sans](https://github.com/notofonts/noto-fonts) desde `assets/fonts/` para mostrar tildes y ñ sin descargar fuentes durante el uso; su licencia SIL OFL 1.1 está en `assets/fonts/OFL.txt`. Los reportes de muestra de las pruebas usan datos ficticios; el reporte final de entrega debe generarse desde una evaluación real guardada en el sistema.

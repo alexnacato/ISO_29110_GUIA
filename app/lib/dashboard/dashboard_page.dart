@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../catalog/catalog.dart';
 import '../evaluation/evaluation_client.dart';
+import '../reports/report_service.dart';
 import '../session/session_client.dart';
 import 'process_score_page.dart';
 
@@ -30,6 +32,7 @@ class _DashboardPageState extends State<DashboardPage> {
   OrganizationScoreRecord? result;
   bool loading = true;
   bool failed = false;
+  bool exporting = false;
   String selectedState = 'all';
 
   @override
@@ -65,6 +68,28 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  Future<void> _exportOrganization() async {
+    final actor = widget.session;
+    if (actor == null || exporting) return;
+    setState(() => exporting = true);
+    try {
+      final report = await ReportService(client).organizationPdf(
+        organizationId: widget.organizationId,
+        generatedBy: actor.displayName,
+        catalogParts: widget.catalogParts,
+      );
+      await Printing.sharePdf(bytes: report.bytes, filename: report.fileName);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo generar el reporte PDF.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
   String _percent(double value) =>
       '${value.toStringAsFixed(1).replaceAll('.', ',')} %';
 
@@ -89,6 +114,12 @@ class _DashboardPageState extends State<DashboardPage> {
     appBar: AppBar(
       title: const Text('Tablero'),
       actions: [
+        if (widget.session != null)
+          IconButton(
+            onPressed: loading || exporting ? null : _exportOrganization,
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            tooltip: 'Exportar reporte consolidado PDF',
+          ),
         IconButton(
           onPressed: loading ? null : _load,
           icon: const Icon(Icons.refresh),
