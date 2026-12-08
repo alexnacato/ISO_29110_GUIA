@@ -148,6 +148,31 @@ class EvidenceLinkRecord {
       );
 }
 
+class EvidenceFileRecord {
+  const EvidenceFileRecord({
+    required this.id,
+    required this.fileName,
+    required this.description,
+    required this.sizeBytes,
+    required this.downloadUrl,
+  });
+
+  final int id;
+  final String fileName;
+  final String description;
+  final int sizeBytes;
+  final String downloadUrl;
+
+  factory EvidenceFileRecord.fromJson(Map<String, dynamic> json) =>
+      EvidenceFileRecord(
+        id: json['id'] as int,
+        fileName: json['fileName'] as String,
+        description: json['description'] as String,
+        sizeBytes: json['sizeBytes'] as int,
+        downloadUrl: json['downloadUrl'] as String,
+      );
+}
+
 class EvaluationScoreRecord {
   const EvaluationScoreRecord({
     required this.percent,
@@ -542,6 +567,61 @@ class EvaluationClient {
     );
     if (response.statusCode != 204) throw _error(response.statusCode);
   }
+
+  Future<List<EvidenceFileRecord>> evidenceFiles({
+    required int evaluationId,
+    required int itemId,
+  }) async {
+    final body = await _get(
+      '/api/evaluations/$evaluationId/answers/$itemId/files',
+    );
+    return (body['files'] as List<dynamic>)
+        .map((row) => EvidenceFileRecord.fromJson(row as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<EvidenceFileRecord> addEvidenceFile({
+    required int evaluationId,
+    required int itemId,
+    required String fileName,
+    required String mediaType,
+    required List<int> bytes,
+    required String description,
+    required String csrfToken,
+  }) async {
+    final response = await _client.post(
+      _baseUri.resolve('/api/evaluations/$evaluationId/answers/$itemId/files'),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({
+        'fileName': fileName,
+        'mediaType': mediaType,
+        'description': description.trim(),
+        'contentBase64': base64Encode(bytes),
+      }),
+    );
+    if (response.statusCode != 201) throw _error(response.statusCode);
+    return EvidenceFileRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> deleteEvidenceFile({
+    required int evaluationId,
+    required int itemId,
+    required int fileId,
+    required String csrfToken,
+  }) async {
+    final response = await _client.delete(
+      _baseUri.resolve(
+        '/api/evaluations/$evaluationId/answers/$itemId/files/$fileId',
+      ),
+      headers: {'x-csrf-token': csrfToken},
+    );
+    if (response.statusCode != 204) throw _error(response.statusCode);
+  }
+
+  Uri evidenceFileDownloadUri(EvidenceFileRecord file) =>
+      _baseUri.resolve(file.downloadUrl);
 
   Future<Map<String, dynamic>> _get(String path) async {
     final response = await _client.get(_baseUri.resolve(path));

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../session/session_client.dart';
 import 'evaluation_client.dart';
 import 'evidence_links_dialog.dart';
+import 'evidence_files_dialog.dart';
 
 class EvaluationChecklistPage extends StatefulWidget {
   const EvaluationChecklistPage({
@@ -92,6 +93,20 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     final changed = await showDialog<bool>(
       context: context,
       builder: (_) => EvidenceLinksDialog(
+        evaluationId: widget.evaluation.id,
+        itemId: item.id,
+        client: client,
+        canEdit: canEdit,
+        csrfToken: widget.session.csrfToken,
+      ),
+    );
+    if (changed == true && mounted) await _load();
+  }
+
+  Future<void> _manageFiles(ChecklistItemRecord item) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => EvidenceFilesDialog(
         evaluationId: widget.evaluation.id,
         itemId: item.id,
         client: client,
@@ -229,6 +244,11 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                               onPressed: () => _manageEvidence(item),
                               icon: const Icon(Icons.link),
                               label: const Text('Enlaces de evidencia'),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => _manageFiles(item),
+                              icon: const Icon(Icons.attach_file),
+                              label: const Text('Archivos de evidencia'),
                             ),
                           ],
                           if (canEdit) ...[
