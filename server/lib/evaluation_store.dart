@@ -2,6 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
 import 'auth_store.dart';
+import 'improvement_store.dart';
 import 'score_persistence.dart';
 
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
@@ -45,12 +46,14 @@ class EvaluationStore {
     _ensureEvaluationColumn('application_state', 'TEXT');
     _ensureEvaluationColumn('finalized_at', 'TEXT');
     answers = ChecklistAnswerStore(_db);
+    improvements = ImprovementStore(_db);
     auth = AuthStore(_db);
     _backfillScores();
   }
 
   final Database _db;
   late final ChecklistAnswerStore answers;
+  late final ImprovementStore improvements;
   late final AuthStore auth;
 
   void _ensureEvaluationColumn(String name, String type) {

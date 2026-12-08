@@ -40,6 +40,9 @@ void main() {
             200,
           );
         }
+        if (request.url.path == '/api/evaluations/11/improvements') {
+          return http.Response('{"gaps":[]}', 200);
+        }
         return http.Response(
           jsonEncode({
             'organizationId': 7,
@@ -112,7 +115,8 @@ void main() {
 
     await tester.tap(find.text('ISO/IEC 29110-3-1'));
     await tester.pumpAndSettle();
-    expect(paths.last, '/api/evaluations/11/score');
+    expect(paths, contains('/api/evaluations/11/score'));
+    expect(paths, contains('/api/evaluations/11/improvements'));
     expect(find.text('GP'), findsOneWidget);
     client.close();
   });

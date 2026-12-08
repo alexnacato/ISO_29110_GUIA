@@ -185,6 +185,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         builder: (_) => DashboardPage(
           organizationId: id,
           organizationName: organization.name,
+          session: widget.session,
           client: client,
         ),
       ),

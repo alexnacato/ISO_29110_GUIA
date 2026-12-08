@@ -250,6 +250,66 @@ class OrganizationScoreRecord {
       );
 }
 
+class ImprovementActionRecord {
+  const ImprovementActionRecord({
+    required this.description,
+    required this.owner,
+    required this.dueAt,
+  });
+
+  final String description;
+  final String owner;
+  final String dueAt;
+
+  factory ImprovementActionRecord.fromJson(Map<String, dynamic> json) =>
+      ImprovementActionRecord(
+        description: json['description'] as String,
+        owner: json['owner'] as String,
+        dueAt: json['dueAt'] as String,
+      );
+}
+
+class ImprovementGapRecord {
+  const ImprovementGapRecord({
+    required this.itemId,
+    required this.code,
+    required this.process,
+    required this.question,
+    required this.expectedEvidence,
+    required this.value,
+    required this.observation,
+    required this.responsible,
+    this.action,
+  });
+
+  final int itemId;
+  final String code;
+  final String process;
+  final String question;
+  final String expectedEvidence;
+  final String value;
+  final String observation;
+  final String responsible;
+  final ImprovementActionRecord? action;
+
+  factory ImprovementGapRecord.fromJson(Map<String, dynamic> json) =>
+      ImprovementGapRecord(
+        itemId: json['itemId'] as int,
+        code: json['code'] as String,
+        process: json['process'] as String,
+        question: json['question'] as String,
+        expectedEvidence: json['expectedEvidence'] as String,
+        value: json['value'] as String,
+        observation: json['observation'] as String,
+        responsible: json['responsible'] as String,
+        action: json['action'] == null
+            ? null
+            : ImprovementActionRecord.fromJson(
+                json['action'] as Map<String, dynamic>,
+              ),
+      );
+}
+
 class EvaluationClient {
   EvaluationClient({http.Client? client, Uri? baseUri})
     : _client = client ?? http.Client(),
@@ -349,6 +409,39 @@ class EvaluationClient {
       OrganizationScoreRecord.fromJson(
         await _get('/api/organizations/$organizationId/score'),
       );
+
+  Future<List<ImprovementGapRecord>> gaps(int evaluationId) async {
+    final body = await _get('/api/evaluations/$evaluationId/improvements');
+    return (body['gaps'] as List<dynamic>)
+        .map(
+          (entry) =>
+              ImprovementGapRecord.fromJson(entry as Map<String, dynamic>),
+        )
+        .toList(growable: false);
+  }
+
+  Future<ImprovementGapRecord> saveImprovement({
+    required int evaluationId,
+    required int itemId,
+    required String description,
+    required String owner,
+    required String dueAt,
+    required String csrfToken,
+  }) async {
+    final response = await _client.put(
+      _baseUri.resolve('/api/evaluations/$evaluationId/improvements/$itemId'),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({
+        'description': description,
+        'owner': owner,
+        'dueAt': dueAt,
+      }),
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
+    return ImprovementGapRecord.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
 
   Future<AnswerRecord> saveAnswer({
     required int evaluationId,
