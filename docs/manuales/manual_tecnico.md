@@ -61,6 +61,7 @@ Quita `-SkipBuild` cuando cambie el código de Flutter. Si la primera creación 
 4. Vuelve al catálogo: la norma debe aparecer sin volver a compilar Flutter.
 5. Crea una organización y una evaluación para esa norma; responde un ítem, cierra sesión y vuelve a entrar. Comprueba que la respuesta se conserva.
    Cuando termines, pulsa **Finalizar evaluación**, confirma el cierre y comprueba que la lista queda en solo lectura. El avance posterior se registra en una evaluación nueva.
+   Desde **Evaluaciones guardadas → Historial y comparación**, abre dos evaluaciones de la misma norma y comprueba sus fechas, evaluadores, porcentajes, estados y cantidades de C/P/NC/NA. La comparación debe coincidir con los datos guardados.
 6. Crea cuentas separadas de evaluador y consultor desde la administración. El evaluador puede escribir en su evaluación; el consultor solo puede consultar. Jerson registra los resultados reales y cualquier defecto.
 
 **Prueba en otro equipo:** Ariel o Jerson debe repetir los pasos de instalación en otro Windows con la misma revisión de Git y anotar fecha, duración, comandos, resultado y correcciones al manual. La dirección `127.0.0.1` solo funciona en el equipo que ejecuta el servicio. Ver el mismo dato desde otro equipo requiere una instancia compartida detrás de HTTPS; registrar su URL y prueba cuando exista. No se considera comprobado por instalar dos bases locales independientes.

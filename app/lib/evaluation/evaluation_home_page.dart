@@ -6,6 +6,7 @@ import '../dashboard/dashboard_page.dart';
 import '../reports/report_service.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
+import 'evaluation_history_page.dart';
 import 'evaluation_client.dart';
 
 class EvaluationHomePage extends StatefulWidget {
@@ -184,6 +185,26 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
     if (mounted && selectedOrganization != null) {
       await _selectOrganization(selectedOrganization!);
     }
+  }
+
+  void _openHistory(EvaluationRecord evaluation) {
+    final label =
+        widget.catalog?.parts
+            .where((part) => part.code == evaluation.partCode)
+            .firstOrNull
+            ?.displayCode ??
+        'ISO/IEC ${evaluation.partCode}';
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EvaluationHistoryPage(
+          partCode: evaluation.partCode,
+          partLabel: label,
+          evaluations: evaluations,
+          session: widget.session,
+          client: client,
+        ),
+      ),
+    );
   }
 
   Future<void> _exportEvaluation(EvaluationRecord evaluation) async {
@@ -365,12 +386,22 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
                       '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
                     ),
-                    trailing: IconButton(
-                      tooltip: 'Exportar reporte PDF',
-                      onPressed: exporting
-                          ? null
-                          : () => _exportEvaluation(evaluation),
-                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Historial y comparación',
+                          onPressed: () => _openHistory(evaluation),
+                          icon: const Icon(Icons.history),
+                        ),
+                        IconButton(
+                          tooltip: 'Exportar reporte PDF',
+                          onPressed: exporting
+                              ? null
+                              : () => _exportEvaluation(evaluation),
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                        ),
+                      ],
                     ),
                     onTap: () => _openEvaluation(evaluation),
                   ),
