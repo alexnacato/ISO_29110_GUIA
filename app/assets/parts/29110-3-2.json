@@ -1,0 +1,15 @@
+{
+    "code":  "29110-3-2",
+    "edition":  "2018 (enmienda 2025)",
+    "introduction":  "La parte describe un esquema para que un tercero certifique la conformidad de los procesos implementados por una VSE con los requisitos aplicables de un perfil. Fuente ISO",
+    "purpose":  "Orienta a las entidades interesadas en certificarse, a los organismos certificadores y a los clientes que necesitan saber qué respalda la certificación del proveedor. Fuente ISO",
+    "audience":  "",
+    "profiles":  "Las especificaciones de perfiles de la serie 4 aportan los requisitos aplicables. La Parte 3-1 orienta la evaluación de procesos y la Parte 3-2 sitúa la certificación en un esquema de tercera parte. Fuentes: catálogo ISO y Tabla 6 de la guía ESPE.",
+    "content":  "El resumen delimita el objeto de certificación y su relación con las especificaciones de perfiles. La enmienda de 2025 elimina el requisito de recertificación cada tres años. El plazo aplicable a un caso debe verificarse con el esquema y el organismo correspondiente. Fuente ISO",
+    "relationships":  "",
+    "citation":  "ISO/IEC. (2018). Systems and software engineering — Lifecycle profiles for very Small Entities (VSEs) — Part 3-2: Conformity certification scheme (ISO/IEC 29110-3-2:2018). International Organization for Standardization. https://www.iso.org/standard/62732.html\n\nISO/IEC. (2025). Conformity certification scheme — Amendment 1: Removal of requirement for 3-year recertification (ISO/IEC 29110-3-2:2018/Amd 1:2025). International Organization for Standardization. https://www.iso.org/standard/91116.html",
+    "sourceUrl":  "https://www.iso.org/standard/62732.html",
+    "consultedOn":  "2026-12-07",
+    "access":  "paid",
+    "reviewStatus":  "pending"
+}

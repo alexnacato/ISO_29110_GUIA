@@ -64,13 +64,30 @@ class CatalogPartPage extends StatelessWidget {
           ),
         ],
         if (part.details case final details?) ...[
+          if (details.reviewStatus == CatalogReviewStatus.pending)
+            Card(
+              color: const Color(0xFFFFF4DD),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  'Ficha en revisión. Contenido preparado a partir de las fuentes indicadas; falta la aprobación final del equipo.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ),
           _section(context, 'Edición', details.edition),
           _section(context, 'Introducción', details.introduction),
           _section(context, 'Propósito', details.purpose),
-          _section(context, 'Audiencia', details.audience),
+          if (details.audience.isNotEmpty)
+            _section(context, 'Audiencia', details.audience),
           _section(context, 'Perfiles', details.profiles),
           _section(context, 'Contenido', details.content),
-          _section(context, 'Relación con otras partes', details.relationships),
+          if (details.relationships.isNotEmpty)
+            _section(
+              context,
+              'Relación con otras partes',
+              details.relationships,
+            ),
           _section(context, 'Referencia', details.citation),
           _section(context, 'Fecha de consulta', details.consultedOn),
           const SizedBox(height: 20),

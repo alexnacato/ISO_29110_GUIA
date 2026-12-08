@@ -10,6 +10,19 @@ void main() {
 
     expect(catalog.parts, hasLength(14));
     expect(catalog.parts.map((part) => part.code).toSet(), hasLength(14));
+    expect(catalog.parts.every((part) => part.details != null), isTrue);
+    expect(
+      catalog.parts.where(
+        (part) => part.details?.reviewStatus == CatalogReviewStatus.approved,
+      ),
+      hasLength(4),
+    );
+    expect(
+      catalog.parts.where(
+        (part) => part.details?.reviewStatus == CatalogReviewStatus.pending,
+      ),
+      hasLength(10),
+    );
     expect(
       catalog.parts.where((part) => part.code == '29110-5-6-1'),
       hasLength(1),
@@ -45,7 +58,10 @@ void main() {
       );
       expect(basic.details?.consultedOn, '2026-12-05');
       expect(basic.details?.access, CatalogAccess.free);
-      expect(catalog.parts.where((part) => part.details != null), hasLength(4));
+      expect(
+        catalog.parts.where((part) => part.details != null),
+        hasLength(14),
+      );
       expect(catalog.search('Pensamiento Sistémico'), contains(basic));
     },
   );
@@ -71,6 +87,28 @@ void main() {
     expect(services.details?.access, CatalogAccess.paid);
     expect(catalog.search('Gobernanza'), contains(services));
   });
+
+  test(
+    'las nuevas fichas conservan edición, acceso y estado de revisión',
+    () async {
+      final catalog = await Catalog.load(rootBundle);
+      final basic = catalog.parts.singleWhere(
+        (part) => part.code == '29110-5-1-2',
+      );
+      final vocabulary = catalog.parts.singleWhere(
+        (part) => part.code == '29110-1-2',
+      );
+
+      expect(basic.details?.edition, '2025');
+      expect(basic.details?.access, CatalogAccess.free);
+      expect(basic.details?.reviewStatus, CatalogReviewStatus.pending);
+      expect(
+        vocabulary.details?.sourceUrl.toString(),
+        'https://www.iso.org/standard/85338.html',
+      );
+      expect(vocabulary.details?.reviewStatus, CatalogReviewStatus.pending);
+    },
+  );
 
   test('la búsqueda encuentra código y título sin distinguir mayúsculas', () {
     final catalog = Catalog.fromJson('''[

@@ -1,0 +1,15 @@
+{
+    "code":  "29110-2-1",
+    "edition":  "2015",
+    "introduction":  "Esta parte explica el fundamento para definir y aplicar perfiles destinados a entidades muy pequeñas. Ofrece un marco para que perfiles distintos compartan elementos de estructura, conformidad y evaluación. Fuente ISO",
+    "purpose":  "Sus destinatarios principales son autores y revisores de perfiles, así como los responsables de redactar otras partes o perfiles de la familia. Fuente ISO",
+    "audience":  "",
+    "profiles":  "La Parte 1-1 introduce la taxonomía. La Parte 2-1 desarrolla su lógica y la Parte 4-1 ejemplifica el nivel de especificación de perfiles de software. Fuentes: catálogo ISO y Tabla 6 de la guía ESPE.",
+    "content":  "Aplicabilidad de los perfiles en ingeniería de sistemas y software, elementos comunes y lógica de definición y aplicación. El catálogo confirma la edición en 2026 y registra la enmienda de 2022 sobre referencias y mejoras editoriales. Fuente ISO",
+    "relationships":  "",
+    "citation":  "ISO/IEC. (2015). Software engineering — Lifecycle profiles for very Small Entities (VSEs) — Part 2-1: Framework and taxonomy (ISO/IEC 29110-2-1:2015). International Organization for Standardization. https://www.iso.org/standard/62712.html",
+    "sourceUrl":  "https://www.iso.org/standard/62712.html",
+    "consultedOn":  "2026-12-07",
+    "access":  "paid",
+    "reviewStatus":  "pending"
+}

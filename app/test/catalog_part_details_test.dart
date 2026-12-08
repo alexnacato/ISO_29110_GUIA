@@ -81,6 +81,28 @@ void main() {
     expect(find.text('Descargar o consultar norma'), findsNothing);
   });
 
+  testWidgets('una ficha cargada pendiente muestra su aviso de revisión', (
+    tester,
+  ) async {
+    final details = CatalogPartDetails.fromJson({
+      ...detailsJson,
+      'reviewStatus': 'pending',
+      'audience': '',
+      'relationships': '',
+    });
+    final catalog = Catalog.fromJson(
+      '[{"code":"29110-1-1","title":"Visión general","group":"Visión general"}]',
+      detailsByCode: {'29110-1-1': details},
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: CatalogPartPage(part: catalog.parts.single)),
+    );
+
+    expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
+    expect(find.text('Introducción sustentada en la fuente.'), findsOneWidget);
+    expect(find.text('Audiencia'), findsNothing);
+  });
+
   test('rechaza fichas sin fuente HTTPS o tipo de acceso válido', () {
     expect(
       () => CatalogPartDetails.fromJson({

@@ -1,69 +1,95 @@
-﻿# Export approved information cards from the team catalog documents.
-# Run from anywhere: powershell -File app/tool/build_catalog_parts.ps1
-# Checklist approval is separate; these JSON files contain informational cards.
+﻿# Export the fourteen catalog cards from the team documents.
+# Run from repository root: powershell -NoProfile -ExecutionPolicy Bypass -File app/tool/build_catalog_parts.ps1
+# Checklist approval is separate from information-card review.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $docs = Join-Path $root 'docs\catalogo'
 $assets = Join-Path $root 'app\assets\parts'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$codes = @('29110-3-1', '29110-5-3', '29110-5-6-1', '29110-5-6-2')
-$accessByCode = @{
-    '29110-3-1' = 'paid'
-    '29110-5-3' = 'paid'
-    '29110-5-6-1' = 'free'
-    '29110-5-6-2' = 'free'
+$parts = [ordered]@{
+    '29110-1-1' = @{ edition = '2024'; access = 'free' }
+    '29110-1-2' = @{ edition = '2024'; access = 'free' }
+    '29110-2-1' = @{ edition = '2015'; access = 'paid' }
+    '29110-4-1' = @{ edition = '2018'; access = 'paid' }
+    '29110-3-1' = @{ edition = '2020'; access = 'paid' }
+    '29110-3-2' = @{ edition = '2018 (enmienda 2025)'; access = 'paid' }
+    '29110-5-1-1' = @{ edition = '2025'; access = 'free' }
+    '29110-5-1-2' = @{ edition = '2025'; access = 'free' }
+    '29110-5-1-3' = @{ edition = '2017'; access = 'paid' }
+    '29110-5-1-4' = @{ edition = '2018'; access = 'paid' }
+    '29110-5-3' = @{ edition = '2018'; access = 'paid' }
+    '29110-5-4' = @{ edition = '2025'; access = 'free' }
+    '29110-5-6-1' = @{ edition = '2015'; access = 'free' }
+    '29110-5-6-2' = @{ edition = '2014'; access = 'free' }
 }
 
-function Section([string]$document, [string]$heading) {
-    $pattern = '(?ms)^### ' + [regex]::Escape($heading) + '\r?\n\r?\n(.*?)(?=^### |^## |\z)'
-    $match = [regex]::Match($document, $pattern)
-    if (-not $match.Success) { throw "Falta la sección $heading" }
-    return $match.Groups[1].Value.Trim()
+function Section([string]$document, [string[]]$headings) {
+    foreach ($heading in $headings) {
+        $pattern = '(?ms)^### ' + [regex]::Escape($heading) + '\s*\n\s*\n(.*?)(?=^### |^## |\z)'
+        $match = [regex]::Match($document, $pattern)
+        if ($match.Success) { return $match.Groups[1].Value.Trim() }
+    }
+    throw "Falta sección: $($headings -join ' / ')"
 }
 
 function Plain([string]$markdown) {
-    $value = [regex]::Replace($markdown, '\*\*(.*?)\*\*', '$1')
+    $value = [regex]::Replace($markdown, '\[(.*?)\]\(https?://[^)]+\)', '$1')
+    $value = [regex]::Replace($value, '\*\*(.*?)\*\*', '$1')
     $value = [regex]::Replace($value, '(?<!\*)\*([^*]+)\*', '$1')
     $value = [regex]::Replace($value, '_([^_]+)_', '$1')
     return $value.Replace('`', '').Trim()
 }
 
-foreach ($code in $codes) {
+foreach ($code in $parts.Keys) {
     $document = [IO.File]::ReadAllText((Join-Path $docs "$code.md"), [Text.Encoding]::UTF8)
+    $document = [regex]::Replace($document, '\r+\n?', "`n")
     if ($document -match '(?m)^(<<<<<<<|=======|>>>>>>>)') { throw "Conflicto sin resolver: $code" }
 
     $status = [regex]::Match($document, '(?m)^\|\s*Estado de ficha\s*\|\s*([^|]+)')
-    if (-not $status.Success -or -not $status.Groups[1].Value.Trim().StartsWith('Aprobada')) {
-        throw "La ficha $code aún no está aprobada"
-    }
-    $edition = [regex]::Match($document, [regex]::Escape($code) + ':(\d{4})')
     $consulted = [regex]::Match($document, '(?m)^\|\s*Fecha de consulta\s*\|\s*(\d{4}-\d{2}-\d{2})')
-    $source = [regex]::Match($document, '\*\*URL que abrirá el botón de la aplicación:\*\* (https://[^\s)]+)')
-    if (-not $edition.Success -or -not $consulted.Success -or -not $source.Success) {
-        throw "Faltan edición, fecha o fuente oficial en $code"
+    $source = [regex]::Match($document, '\*\*URL que abrirá el botón de la aplicación:\*\*\s*(https://[^\s)]+)')
+    if (-not $source.Success) {
+        $source = [regex]::Match($document, '\*\*Botón M3:\*\*[^\n]*\((https://[^)]+)\)')
     }
-    $purposeAndAudience = (Section $document 'Propósito y audiencia') -split '\r?\n\r?\n', 2
-    $profileAndRelations = (Section $document 'Perfil y relación con otras partes') -split '\r?\n\r?\n', 2
-    if ($purposeAndAudience.Count -ne 2 -or $profileAndRelations.Count -ne 2) {
-        throw "Faltan audiencia o relaciones en $code"
+    if (-not $status.Success -or -not $consulted.Success -or -not $source.Success) {
+        throw "Faltan estado, fecha o fuente oficial en $code"
+    }
+    $reviewStatus = if ($status.Groups[1].Value.Trim().StartsWith('Aprobada')) { 'approved' } else { 'pending' }
+
+    if ($document -match '(?m)^### Propósito\s*$') {
+        $purpose = Section $document @('Propósito')
+        $audience = Section $document @('Audiencia')
+    } else {
+        $blocks = (Section $document @('Propósito y audiencia')) -split '\n\s*\n', 2
+        $purpose = $blocks[0]
+        $audience = if ($blocks.Count -eq 2) { $blocks[1] } else { '' }
+    }
+    if ($document -match '(?m)^### Perfiles relacionados\s*$') {
+        $profiles = Section $document @('Perfiles relacionados')
+        $relationships = Section $document @('Normas vinculadas')
+    } else {
+        $blocks = (Section $document @('Perfil y relación con otras partes')) -split '\n\s*\n', 2
+        $profiles = $blocks[0]
+        $relationships = if ($blocks.Count -eq 2) { $blocks[1] } else { '' }
     }
 
     $card = [ordered]@{
         code = $code
-        edition = $edition.Groups[1].Value
-        introduction = Plain (Section $document 'Introducción propia')
-        purpose = Plain $purposeAndAudience[0]
-        audience = Plain $purposeAndAudience[1]
-        profiles = Plain $profileAndRelations[0]
-        content = Plain (Section $document 'Contenido principal que se pudo verificar')
-        relationships = Plain $profileAndRelations[1]
-        citation = Plain (Section $document 'Referencia bibliográfica')
+        edition = $parts[$code].edition
+        introduction = Plain (Section $document @('Introducción propia'))
+        purpose = Plain $purpose
+        audience = Plain $audience
+        profiles = Plain $profiles
+        content = Plain (Section $document @('Contenido principal que se pudo verificar', 'Contenido principal verificado'))
+        relationships = Plain $relationships
+        citation = Plain (Section $document @('Referencia bibliográfica', 'Referencias bibliográficas'))
         sourceUrl = $source.Groups[1].Value
         consultedOn = $consulted.Groups[1].Value
-        access = $accessByCode[$code]
+        access = $parts[$code].access
+        reviewStatus = $reviewStatus
     }
     [IO.File]::WriteAllText((Join-Path $assets "$code.json"),
         (($card | ConvertTo-Json -Depth 3) + "`n"), $utf8)
 }
 [IO.File]::WriteAllText((Join-Path $assets 'index.json'),
-    ((@($codes | ForEach-Object { "$_.json" }) | ConvertTo-Json) + "`n"), $utf8)
+    ((@($parts.Keys | ForEach-Object { "$_.json" }) | ConvertTo-Json) + "`n"), $utf8)

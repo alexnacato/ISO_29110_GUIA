@@ -28,6 +28,8 @@ class CatalogPart {
 
 enum CatalogAccess { free, paid, institutional }
 
+enum CatalogReviewStatus { approved, pending }
+
 class CatalogPartDetails {
   const CatalogPartDetails({
     required this.edition,
@@ -41,6 +43,7 @@ class CatalogPartDetails {
     required this.sourceUrl,
     required this.consultedOn,
     required this.access,
+    this.reviewStatus = CatalogReviewStatus.approved,
   });
 
   final String edition;
@@ -54,10 +57,22 @@ class CatalogPartDetails {
   final Uri sourceUrl;
   final String consultedOn;
   final CatalogAccess access;
+  final CatalogReviewStatus reviewStatus;
 
   factory CatalogPartDetails.fromJson(Map<String, dynamic> json) {
-    String requiredText(String key) {
+    final reviewStatus = switch (json['reviewStatus']) {
+      null || 'approved' => CatalogReviewStatus.approved,
+      'pending' => CatalogReviewStatus.pending,
+      _ => throw const FormatException('Estado de revisión no válido.'),
+    };
+
+    String requiredText(String key, {bool optionalWhilePending = false}) {
       final value = json[key];
+      if (optionalWhilePending &&
+          reviewStatus == CatalogReviewStatus.pending &&
+          (value == null || value == '')) {
+        return '';
+      }
       if (value is! String || value.trim().isEmpty) {
         throw FormatException('Falta el campo $key en la ficha.');
       }
@@ -81,14 +96,15 @@ class CatalogPartDetails {
       edition: requiredText('edition'),
       introduction: requiredText('introduction'),
       purpose: requiredText('purpose'),
-      audience: requiredText('audience'),
+      audience: requiredText('audience', optionalWhilePending: true),
       profiles: requiredText('profiles'),
       content: requiredText('content'),
-      relationships: requiredText('relationships'),
+      relationships: requiredText('relationships', optionalWhilePending: true),
       citation: requiredText('citation'),
       sourceUrl: sourceUrl,
       consultedOn: requiredText('consultedOn'),
       access: access,
+      reviewStatus: reviewStatus,
     );
   }
 }

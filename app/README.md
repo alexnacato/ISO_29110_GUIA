@@ -1,10 +1,10 @@
 # Aplicación Flutter Web
 
-La pantalla inicial muestra las 14 partes individuales de la Tabla 6 de la guía ESPE, agrupadas y con búsqueda por código o título. El mapa presenta los grupos de la familia y permite abrir cada parte. El índice se carga desde `assets/catalog.json`. Las fichas revisadas se añaden como archivos `assets/parts/29110-<código>.json` y se registran en `assets/parts/index.json`; solo entonces la app muestra sus campos, fuente oficial y tipo de acceso. Las partes sin ficha aprobada muestran su estado pendiente. Ya están cargadas las cuatro fichas informativas aprobadas: 3-1, 5-3, 5-6-1 y 5-6-2. Las listas de verificación de 5-6-1 y 5-6-2 siguen pendientes de la comprobación final de Ariel y se incorporarán al servicio cuando se aprueben.
+La pantalla inicial muestra las 14 partes individuales de la Tabla 6 de la guía ESPE, agrupadas y con búsqueda por código o título. El mapa presenta los grupos de la familia y permite abrir cada parte. El índice se carga desde `assets/catalog.json`; las 14 fichas informativas se cargan desde `assets/parts/` y muestran su contenido, fuente oficial y tipo de acceso. Cuatro fichas están aprobadas (3-1, 5-3, 5-6-1 y 5-6-2) y diez muestran un aviso de revisión pendiente. Las listas de verificación se habilitan por separado cuando el equipo aprueba su versión; las listas 5-6-1 y 5-6-2 aún esperan la comprobación final de Ariel.
 
-Cada ficha JSON contiene `code`, `edition`, `introduction`, `purpose`, `audience`, `profiles`, `content`, `relationships`, `citation`, `sourceUrl` (HTTPS), `consultedOn` y `access` (`free`, `paid` o `institutional`). Alexander integra las fichas después de la revisión del autor y de Ariel. Jerson comprueba en la app los enlaces y la navegación.
+Cada ficha JSON contiene `code`, `edition`, `introduction`, `purpose`, `audience`, `profiles`, `content`, `relationships`, `citation`, `sourceUrl` (HTTPS), `consultedOn`, `access` (`free`, `paid` o `institutional`) y `reviewStatus` (`approved` o `pending`). Alexander integra las fichas; Ariel verifica las pendientes y Jerson comprueba en la app los enlaces y la navegación.
 
-Para regenerar las cuatro fichas desde los documentos del equipo, ejecute `powershell -NoProfile -ExecutionPolicy Bypass -File app/tool/build_catalog_parts.ps1` desde la raíz del repositorio.
+Para regenerar las 14 fichas desde los documentos del equipo, ejecute `powershell -NoProfile -ExecutionPolicy Bypass -File app/tool/build_catalog_parts.ps1` desde la raíz del repositorio.
 
 Desde esta carpeta:
 

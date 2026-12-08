@@ -92,7 +92,9 @@ class _CatalogPageState extends State<CatalogPage> {
                             Card(
                               child: ListTile(
                                 title: Text(part.title),
-                                subtitle: Text('ISO/IEC ${part.code}'),
+                                subtitle: Text(
+                                  'ISO/IEC ${part.code} · ${part.details?.reviewStatus == CatalogReviewStatus.approved ? 'Ficha aprobada' : 'En revisión'}',
+                                ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
