@@ -13,7 +13,10 @@ class FamilyMapPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final groups = <String, List<CatalogPart>>{};
     for (final part in catalog.parts) {
-      groups.putIfAbsent(part.group, () => []).add(part);
+      final heading = part.familyName == 'ISO/IEC 29110'
+          ? part.group
+          : '${part.familyName} · ${part.group}';
+      groups.putIfAbsent(heading, () => []).add(part);
     }
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final cardWidth = viewportWidth < 380 ? viewportWidth - 32 : 340.0;
@@ -28,7 +31,10 @@ class FamilyMapPage extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'ISO/IEC 29110',
+                  catalog.parts
+                      .map((part) => part.familyName)
+                      .toSet()
+                      .join(' / '),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -67,7 +73,9 @@ class FamilyMapPage extends StatelessWidget {
                                   ),
                                 ),
                                 icon: const Icon(Icons.arrow_forward),
-                                label: Text('${part.code} · ${part.title}'),
+                                label: Text(
+                                  '${part.familyName == 'ISO/IEC 29110' ? part.code : part.displayCode} · ${part.title}',
+                                ),
                               ),
                           ],
                         ),

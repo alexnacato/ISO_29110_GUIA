@@ -31,7 +31,10 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget build(BuildContext context) {
     final groups = <String, List<CatalogPart>>{};
     for (final part in widget.catalog.search(query)) {
-      groups.putIfAbsent(part.group, () => []).add(part);
+      final heading = part.familyName == 'ISO/IEC 29110'
+          ? part.group
+          : '${part.familyName} · ${part.group}';
+      groups.putIfAbsent(heading, () => []).add(part);
     }
 
     return Scaffold(
@@ -100,7 +103,7 @@ class _CatalogPageState extends State<CatalogPage> {
                             Card(
                               child: ListTile(
                                 title: Text(part.title),
-                                subtitle: Text('ISO/IEC ${part.code}'),
+                                subtitle: Text(part.displayCode),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(

@@ -48,7 +48,7 @@ class ReportService {
           _line('Perfil objetivo', organization.targetProfile),
           _line(
             'Norma',
-            'ISO/IEC ${evaluation.partCode} - ${part?.title ?? 'Título no disponible'}',
+            '${part?.displayCode ?? 'ISO/IEC ${evaluation.partCode}'} - ${part?.title ?? 'Título no disponible'}',
           ),
           _line('Fecha de evaluación', _date(evaluation.createdAt)),
           _line('Evaluador', evaluation.evaluator),
@@ -167,7 +167,7 @@ class ReportService {
               [
                 for (final part in score.latest)
                   [
-                    'ISO/IEC ${part.partCode}\n${_part(catalogParts, part.partCode)?.title ?? 'Título no disponible'}',
+                    '${_part(catalogParts, part.partCode)?.displayCode ?? 'ISO/IEC ${part.partCode}'}\n${_part(catalogParts, part.partCode)?.title ?? 'Título no disponible'}',
                     _date(part.createdAt),
                     _percent(part.percent),
                     _state(part.state),

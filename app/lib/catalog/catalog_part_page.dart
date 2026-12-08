@@ -45,7 +45,7 @@ class CatalogPartPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ISO/IEC ${part.code}')),
+    appBar: AppBar(title: Text(part.displayCode)),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
