@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_static/shelf_static.dart';
 
 import 'answer_api.dart';
+import 'content_api.dart';
 import 'evidence_api.dart';
 import 'file_evidence_api.dart';
 import 'evaluation_api.dart';
@@ -25,6 +26,7 @@ Handler createServerApp(
       .add(EvaluationApi(store).handler)
       .add(AnswerApi(store).handler)
       .add(EvidenceApi(store).handler)
+      .add(ContentApi(store).handler)
       .add(FileEvidenceApi(store).handler)
       .add(ImprovementApi(store).handler)
       .add(UserApi(store.auth).handler)

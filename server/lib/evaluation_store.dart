@@ -2,6 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
 import 'auth_store.dart';
+import 'content_store.dart';
 import 'evidence_store.dart';
 import 'file_evidence_store.dart';
 import 'improvement_store.dart';
@@ -52,6 +53,7 @@ class EvaluationStore {
     files = FileEvidenceStore(_db, evidenceDirectory);
     improvements = ImprovementStore(_db);
     auth = AuthStore(_db);
+    content = ContentStore(_db);
     _backfillScores();
   }
 
@@ -61,6 +63,7 @@ class EvaluationStore {
   late final FileEvidenceStore files;
   late final ImprovementStore improvements;
   late final AuthStore auth;
+  late final ContentStore content;
 
   void _ensureEvaluationColumn(String name, String type) {
     final existing = _db
@@ -150,6 +153,9 @@ class EvaluationStore {
         FROM checklist_versions c
         LEFT JOIN checklist_items i ON i.checklist_version_id = c.id
         WHERE c.reviewed_at IS NOT NULL
+          AND c.id = (SELECT MAX(c2.id) FROM checklist_versions c2
+                      WHERE c2.part_code = c.part_code
+                        AND c2.reviewed_at IS NOT NULL)
         GROUP BY c.id
         ORDER BY c.part_code, c.id DESC
       ''')

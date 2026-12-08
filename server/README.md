@@ -39,6 +39,12 @@ La aplicación Flutter solicita inicio de sesión antes de cargar la biblioteca.
 
 `GET /api/evaluations/{id}/answers/{itemId}/files` enumera los adjuntos de la respuesta. `POST` en la misma ruta recibe JSON con `fileName`, `mediaType`, `description` y `contentBase64`; acepta PDF, PNG, JPG/JPEG, DOCX y XLSX hasta 10 MiB. `DELETE /api/evaluations/{id}/answers/{itemId}/files/{fileId}` quita un adjunto mientras la evaluación está en curso. Ambas escrituras requieren administrador/evaluador y CSRF. `GET /api/evidence-files/{fileId}/download` entrega el archivo solo con sesión autenticada, como descarga y sin caché. El contenido queda fuera del sitio web; el servidor comprueba extensión y tipo declarado, pero no inspecciona la firma interna del archivo.
 
+## Contenido editable M7
+
+`ContentApi` guarda familias, normas, apartados e ítems en SQLite y registra cada cambio con autor y fecha. Las rutas bajo `/api/content/families`, `/api/content/parts`, `/api/content/parts/{id}/sections` y `/api/content/sections/{id}/items` permiten listar y crear; `PUT` y `DELETE` sobre `{id}` actualizan o eliminan cada entidad. Las lecturas requieren sesión; las escrituras requieren administrador y CSRF. Códigos repetidos, campos vacíos, fuentes que no sean HTTPS y fechas inválidas se rechazan. Si una norma o un ítem tiene respuestas, `DELETE` devuelve 409; el administrador puede actualizar `active=false` para ocultarlo sin perder historial.
+
+`POST /api/content/parts/{id}/publish` crea una versión revisada de la lista con los apartados e ítems activos. La versión y su evento de auditoría se guardan juntos en una transacción. Las evaluaciones anteriores siguen apuntando a su versión fija; la pantalla de nuevas evaluaciones recibe la última versión publicada por norma. El contenido inicial de las 14 partes permanece en los activos Flutter hasta que el equipo revise sus fichas; las nuevas normas y las correcciones se leen desde SQLite al abrir la biblioteca.
+
 Cada respuesta guarda también el porcentaje exacto y el estado de la evaluación en la misma transacción. `POST /api/evaluations/{id}/finalize` exige sesión de administrador/evaluador y CSRF; fija fecha y resultado final, y las respuestas posteriores quedan bloqueadas. Al abrir una base SQLite de la versión anterior se añaden las columnas y se calculan los resultados existentes. El botón de finalización en Flutter todavía debe conectarse.
 
 Desde esta carpeta, con el SDK de Dart disponible:
