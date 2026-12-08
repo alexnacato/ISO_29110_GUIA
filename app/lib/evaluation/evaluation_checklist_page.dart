@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../session/session_client.dart';
 import 'evaluation_client.dart';
+import 'evidence_links_dialog.dart';
 
 class EvaluationChecklistPage extends StatefulWidget {
   const EvaluationChecklistPage({
@@ -85,6 +86,20 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     );
     if (draft == null || !mounted) return;
     await _saveAnswer(item, draft);
+  }
+
+  Future<void> _manageEvidence(ChecklistItemRecord item) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => EvidenceLinksDialog(
+        evaluationId: widget.evaluation.id,
+        itemId: item.id,
+        client: client,
+        canEdit: canEdit,
+        csrfToken: widget.session.csrfToken,
+      ),
+    );
+    if (changed == true && mounted) await _load();
   }
 
   Future<void> _quickAnswer(ChecklistItemRecord item, String value) =>
@@ -210,6 +225,11 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                               Text('Evidencia: ${answer.evidenceUrl}'),
                             if (answer.naReason != null)
                               Text('Motivo NA: ${answer.naReason}'),
+                            TextButton.icon(
+                              onPressed: () => _manageEvidence(item),
+                              icon: const Icon(Icons.link),
+                              label: const Text('Enlaces de evidencia'),
+                            ),
                           ],
                           if (canEdit) ...[
                             Wrap(
