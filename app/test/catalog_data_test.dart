@@ -45,10 +45,32 @@ void main() {
       );
       expect(basic.details?.consultedOn, '2026-12-05');
       expect(basic.details?.access, CatalogAccess.free);
-      expect(catalog.parts.where((part) => part.details != null), hasLength(2));
+      expect(catalog.parts.where((part) => part.details != null), hasLength(4));
       expect(catalog.search('Pensamiento Sistémico'), contains(basic));
     },
   );
+
+  test('carga las fichas aprobadas de evaluación y servicios', () async {
+    final catalog = await Catalog.load(rootBundle);
+    final assessment = catalog.parts.singleWhere(
+      (part) => part.code == '29110-3-1',
+    );
+    final services = catalog.parts.singleWhere(
+      (part) => part.code == '29110-5-3',
+    );
+
+    expect(
+      assessment.details?.sourceUrl.toString(),
+      'https://www.iso.org/standard/71951.html',
+    );
+    expect(assessment.details?.access, CatalogAccess.paid);
+    expect(
+      services.details?.sourceUrl.toString(),
+      'https://www.iso.org/standard/69049.html',
+    );
+    expect(services.details?.access, CatalogAccess.paid);
+    expect(catalog.search('Gobernanza'), contains(services));
+  });
 
   test('la búsqueda encuentra código y título sin distinguir mayúsculas', () {
     final catalog = Catalog.fromJson('''[

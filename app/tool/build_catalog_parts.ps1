@@ -1,12 +1,18 @@
-﻿# Export the approved information cards for the two systems engineering guides.
+﻿# Export approved information cards from the team catalog documents.
 # Run from anywhere: powershell -File app/tool/build_catalog_parts.ps1
-# Checklist approval is separate; these JSON files contain the informational cards.
+# Checklist approval is separate; these JSON files contain informational cards.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $docs = Join-Path $root 'docs\catalogo'
 $assets = Join-Path $root 'app\assets\parts'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$codes = @('29110-5-6-1', '29110-5-6-2')
+$codes = @('29110-3-1', '29110-5-3', '29110-5-6-1', '29110-5-6-2')
+$accessByCode = @{
+    '29110-3-1' = 'paid'
+    '29110-5-3' = 'paid'
+    '29110-5-6-1' = 'free'
+    '29110-5-6-2' = 'free'
+}
 
 function Section([string]$document, [string]$heading) {
     $pattern = '(?ms)^### ' + [regex]::Escape($heading) + '\r?\n\r?\n(.*?)(?=^### |^## |\z)'
@@ -54,7 +60,7 @@ foreach ($code in $codes) {
         citation = Plain (Section $document 'Referencia bibliográfica')
         sourceUrl = $source.Groups[1].Value
         consultedOn = $consulted.Groups[1].Value
-        access = 'free'
+        access = $accessByCode[$code]
     }
     [IO.File]::WriteAllText((Join-Path $assets "$code.json"),
         (($card | ConvertTo-Json -Depth 3) + "`n"), $utf8)
