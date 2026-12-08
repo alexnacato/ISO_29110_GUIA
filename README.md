@@ -20,7 +20,7 @@ La base y los adjuntos quedan en `data/`, fuera de la compilación web e ignorad
 
 ## Uso básico
 
-El administrador puede crear usuarios y administrar familias, fichas, apartados e ítems desde **Administración → Administrar contenido**. Para que una lista pueda evaluarse, debe tener ítems activos y publicarse como una versión de checklist. El evaluador registra respuestas C, P, NC o NA y sus evidencias. El consultor accede en modo de lectura. Los reportes se generan desde las evaluaciones y resultados guardados.
+El administrador puede crear usuarios y administrar familias, fichas, apartados e ítems desde **Administración → Administrar contenido**. Para que una lista pueda evaluarse, debe tener ítems activos y publicarse como una versión de checklist. El evaluador registra respuestas C, P, NC o NA y sus evidencias. El consultor accede en modo de lectura. **Historial y comparación** muestra el cambio de cumplimiento, estado y respuestas entre dos evaluaciones de la misma norma. Los reportes se generan desde las evaluaciones y resultados guardados.
 
 ## Comprobaciones de código
 
