@@ -18,10 +18,10 @@ La [fuente editable del informe](informe_tecnico.md) incluye introducción y alc
 
 | Actividad | Evidencia localizada o prevista |
 |---|---|
-| GP.1 | [PR #36, enunciado y plan](https://github.com/alexnacato/ISO_29110_GUIA/pull/36). Incorporar revisión del PR cuando ocurra. |
+| GP.1 | [PR #36, enunciado y plan](https://github.com/alexnacato/ISO_29110_GUIA/pull/36). Integrado con revisión técnica de Ariel y aceptación del alcance por Jerson. |
 | GP.2 y GP.3 | [Registro de seguimiento integrado](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/evidencias/GP/seguimiento.md) (PR #38). Agregar respaldos, resultados y decisiones verificadas. |
 | GP.4 | Identificación de la configuración entregada y decisión del cliente tras la demostración. |
-| IS.1 | Registro de la revisión efectiva del plan, con fecha y participantes. |
+| IS.1 | [Revisión técnica del plan por Ariel, 7 de diciembre](https://github.com/alexnacato/ISO_29110_GUIA/pull/36#pullrequestreview-6222382528). |
 | IS.2 | [Especificación integrada](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/requisitos.md) y [validación integrada](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/evidencias/IS/validacion_requisitos.md). |
 | IS.3 | [Diseño integrado](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/diseno_software.md) y matriz de trazabilidad revisada sobre la candidata. |
 | IS.4 | Commits de implementación y resultados de pruebas unitarias ejecutadas. |
