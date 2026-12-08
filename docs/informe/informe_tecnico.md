@@ -10,13 +10,13 @@ ISO-Guía 29110 reúne una biblioteca digital de la familia ISO/IEC 29110 y un f
 
 ## Requisitos
 
-La [especificación v1.0](https://github.com/alexnacato/ISO_29110_GUIA/blob/bbaf5cc/docs/requisitos.md) describe catálogo, consulta de fuentes, evaluación con evidencias, tablero, exportación y administración por roles. La [validación del cliente interno](https://github.com/alexnacato/ISO_29110_GUIA/blob/bbaf5cc/docs/evidencias/IS/validacion_requisitos.md) registra la aceptación de las decisiones DP-01 a DP-09. El cumplimiento se calcula como `(C + 0,5 × P) / (T − NA) × 100`. Los ítems sin responder cuentan en el total y los NA se excluyen. Los estados académicos se aplican según el resultado exacto y la evidencia, siguiendo la especificación.
+La [especificación v1.0](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/requisitos.md) describe catálogo, consulta de fuentes, evaluación con evidencias, tablero, exportación y administración por roles. La [validación del cliente interno](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/evidencias/IS/validacion_requisitos.md) registra la aceptación de las decisiones DP-01 a DP-09. El cumplimiento se calcula como `(C + 0,5 × P) / (T − NA) × 100`. Los ítems sin responder cuentan en el total y los NA se excluyen. Los estados académicos se aplican según el resultado exacto y la evidencia, siguiendo la especificación.
 
 ## Arquitectura y modelo de datos
 
-La [propuesta de diseño](https://github.com/alexnacato/ISO_29110_GUIA/blob/bbaf5cc/docs/diseno_software.md) separa la interfaz Flutter Web, el servicio HTTP Dart y la persistencia SQLite. Flutter ofrece una interfaz web y el servicio concentra permisos y reglas de cálculo. SQLite conserva la información en una base local al servidor, con transacciones para operaciones relacionadas. Esta descripción debe cotejarse con el despliegue utilizado en la entrega.
+La [propuesta de diseño integrada](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/diseno_software.md) separa la interfaz Flutter Web, el servicio HTTP Dart y la persistencia SQLite. Flutter ofrece una interfaz web y el servicio concentra permisos y reglas de cálculo. SQLite conserva la información en una base local al servidor, con transacciones para operaciones relacionadas. Esta descripción debe cotejarse con el despliegue utilizado en la entrega.
 
-Una organización tiene evaluaciones, y cada evaluación utiliza una versión de lista. La evaluación vincula la organización, la lista y los usuarios responsables. Las respuestas corresponden a ítems y admiten una referencia de evidencia. El historial permite rastrear cambios. El catálogo identifica las partes y sus fuentes, y las listas agrupan los ítems por apartado. La visualización del modelo y la trazabilidad final deben corresponder al esquema de la candidata.
+Una organización tiene evaluaciones, y cada evaluación utiliza una versión de lista. La evaluación vincula la organización, la lista y los usuarios responsables. Las respuestas corresponden a ítems y pueden asociarse con evidencias descritas. La candidata contempla enlaces y archivos adjuntos por respuesta en los incrementos M4 de las PR #40–#43, aún en revisión e integración. El historial permite rastrear cambios. El catálogo identifica las 14 partes y sus fuentes; la PR #55 ya integró sus fichas en `main`. Las listas agrupan los ítems por apartado. La visualización del modelo y la trazabilidad final deben corresponder al esquema de la candidata.
 
 ## Verificación y resultados
 
@@ -38,5 +38,5 @@ Leidy Saraguro aportó los datos académicos y las condiciones de planificación
 ## Referencias
 
 - Guía de actividad del proyecto final, parcial 2. (2026). *Desarrollo del sistema ISO-Guía 29110*. Universidad de las Fuerzas Armadas ESPE.
-- ISO/IEC. (2024). *Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 1-1: Overview* (ISO/IEC 29110-1-1:2024). International Organization for Standardization. https://www.iso.org/standard/85337.html
-- ISO/IEC. (2025). *Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 5-1-2: Software engineering guidelines for the generic Basic profile* (ISO/IEC 29110-5-1-2:2025). International Organization for Standardization. https://www.iso.org/standard/82669.html
+- ISO/IEC. (2024a). *Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 1-1: Overview* (ISO/IEC 29110-1-1:2024). International Organization for Standardization. https://www.iso.org/standard/85337.html
+- ISO/IEC. (2025c). *Systems and software engineering — Life cycle profiles for very small entities (VSEs) — Part 5-1-2: Software engineering guidelines for the generic Basic profile* (ISO/IEC 29110-5-1-2:2025). International Organization for Standardization. https://www.iso.org/standard/82669.html

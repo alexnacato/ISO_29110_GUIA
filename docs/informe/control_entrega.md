@@ -19,11 +19,11 @@ La [fuente editable del informe](informe_tecnico.md) incluye introducción y alc
 | Actividad | Evidencia localizada o prevista |
 |---|---|
 | GP.1 | [PR #36, enunciado y plan](https://github.com/alexnacato/ISO_29110_GUIA/pull/36). Incorporar revisión del PR cuando ocurra. |
-| GP.2 y GP.3 | Registro en `docs/evidencias/GP/seguimiento.md`, rama `docs/progress-control`.. Agregar respaldos, resultados y decisiones verificadas. |
+| GP.2 y GP.3 | [Registro de seguimiento integrado](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/evidencias/GP/seguimiento.md) (PR #38). Agregar respaldos, resultados y decisiones verificadas. |
 | GP.4 | Identificación de la configuración entregada y decisión del cliente tras la demostración. |
 | IS.1 | Registro de la revisión efectiva del plan, con fecha y participantes. |
-| IS.2 | [Especificación](https://github.com/alexnacato/ISO_29110_GUIA/blob/8843728/docs/requisitos.md) y [validación](https://github.com/alexnacato/ISO_29110_GUIA/blob/c64e803/docs/evidencias/IS/validacion_requisitos.md). |
-| IS.3 | [Diseño](https://github.com/alexnacato/ISO_29110_GUIA/blob/6a1d921/docs/diseno_software.md) y matriz de trazabilidad revisada sobre la candidata. |
+| IS.2 | [Especificación integrada](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/requisitos.md) y [validación integrada](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/evidencias/IS/validacion_requisitos.md). |
+| IS.3 | [Diseño integrado](https://github.com/alexnacato/ISO_29110_GUIA/blob/main/docs/diseno_software.md) y matriz de trazabilidad revisada sobre la candidata. |
 | IS.4 | Commits de implementación y resultados de pruebas unitarias ejecutadas. |
 | IS.5 | Casos de integración, defectos y resultados de las repeticiones. |
 | IS.6 | Versión entregada y manuales de usuario y mantenimiento. |
