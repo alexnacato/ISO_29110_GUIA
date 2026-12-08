@@ -21,6 +21,14 @@ Future<void> main(List<String> args) async {
   }
   final secureCookies =
       Platform.environment['ISO29110_SECURE_COOKIES'] == 'true';
+  final bindAddressText =
+      Platform.environment['ISO29110_BIND_ADDRESS'] ?? '127.0.0.1';
+  final bindAddress = InternetAddress.tryParse(bindAddressText);
+  if (bindAddress == null) {
+    stderr.writeln('ISO29110_BIND_ADDRESS debe ser una dirección IP válida.');
+    exitCode = 64;
+    return;
+  }
   final webRoot = args.length == 2 ? args[1] : null;
   if (webRoot != null &&
       !File('$webRoot${Platform.pathSeparator}index.html').existsSync()) {
@@ -28,11 +36,14 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  final store = EvaluationStore.open(args.first);
+  final store = EvaluationStore.open(
+    args.first,
+    evidenceDirectory: Platform.environment['ISO29110_EVIDENCE_DIR'],
+  );
   try {
     final server = await shelf_io.serve(
       createServerApp(store, secureCookies: secureCookies, webRoot: webRoot),
-      InternetAddress.loopbackIPv4,
+      bindAddress,
       port,
     );
     stdout.writeln('Servicio ISO 29110: http://127.0.0.1:${server.port}');

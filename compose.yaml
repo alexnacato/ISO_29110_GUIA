@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    environment:
+      ISO29110_BIND_ADDRESS: "0.0.0.0"
+      ISO29110_PORT: "8080"
+      ISO29110_EVIDENCE_DIR: "/data/datos.sqlite.evidences"
+    volumes:
+      - iso29110_data:/data
+    restart: unless-stopped
+
+volumes:
+  iso29110_data:
