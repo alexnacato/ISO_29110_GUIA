@@ -15,6 +15,31 @@ void main() {
     final client = EvaluationClient(
       client: MockClient((request) async {
         paths.add(request.url.path);
+        if (request.url.path == '/api/evaluations/11/score') {
+          return http.Response(
+            jsonEncode({
+              'evaluationId': 11,
+              'partCode': '29110-3-1',
+              'score': {
+                'percent': 0,
+                'state': 'starting',
+                'pending': 0,
+                'gaps': 1,
+                'missingEvidence': 0,
+              },
+              'processes': {
+                'GP': {
+                  'percent': 0,
+                  'state': 'starting',
+                  'pending': 0,
+                  'gaps': 1,
+                },
+              },
+              'notice': 'Rangos académicos de la actividad.',
+            }),
+            200,
+          );
+        }
         return http.Response(
           jsonEncode({
             'organizationId': 7,
@@ -84,6 +109,11 @@ void main() {
     expect(find.textContaining('ISO/IEC 29110-3-1'), findsOneWidget);
     expect(find.textContaining('ISO/IEC 29110-5-3'), findsOneWidget);
     expect(find.text('Rangos académicos de la actividad.'), findsOneWidget);
+
+    await tester.tap(find.text('ISO/IEC 29110-3-1'));
+    await tester.pumpAndSettle();
+    expect(paths.last, '/api/evaluations/11/score');
+    expect(find.text('GP'), findsOneWidget);
     client.close();
   });
 

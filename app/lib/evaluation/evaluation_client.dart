@@ -137,6 +137,7 @@ class EvaluationScoreRecord {
     required this.gaps,
     required this.missingEvidence,
     required this.notice,
+    required this.processes,
   });
 
   final double? percent;
@@ -145,9 +146,11 @@ class EvaluationScoreRecord {
   final int gaps;
   final int missingEvidence;
   final String notice;
+  final Map<String, ProcessScoreRecord> processes;
 
   factory EvaluationScoreRecord.fromJson(Map<String, dynamic> json) {
     final score = json['score'] as Map<String, dynamic>;
+    final rawProcesses = json['processes'] as Map<String, dynamic>? ?? const {};
     return EvaluationScoreRecord(
       percent: (score['percent'] as num?)?.toDouble(),
       state: score['state'] as String,
@@ -155,12 +158,41 @@ class EvaluationScoreRecord {
       gaps: score['gaps'] as int,
       missingEvidence: score['missingEvidence'] as int,
       notice: json['notice'] as String,
+      processes: rawProcesses.map(
+        (name, value) => MapEntry(
+          name,
+          ProcessScoreRecord.fromJson(value as Map<String, dynamic>),
+        ),
+      ),
     );
   }
 }
 
+class ProcessScoreRecord {
+  const ProcessScoreRecord({
+    required this.percent,
+    required this.state,
+    required this.pending,
+    required this.gaps,
+  });
+
+  final double? percent;
+  final String state;
+  final int pending;
+  final int gaps;
+
+  factory ProcessScoreRecord.fromJson(Map<String, dynamic> json) =>
+      ProcessScoreRecord(
+        percent: (json['percent'] as num?)?.toDouble(),
+        state: json['state'] as String,
+        pending: json['pending'] as int,
+        gaps: json['gaps'] as int,
+      );
+}
+
 class PartScoreRecord {
   const PartScoreRecord({
+    required this.evaluationId,
     required this.partCode,
     required this.percent,
     required this.state,
@@ -168,6 +200,7 @@ class PartScoreRecord {
     required this.gaps,
   });
 
+  final int evaluationId;
   final String partCode;
   final double? percent;
   final String state;
@@ -177,6 +210,7 @@ class PartScoreRecord {
   factory PartScoreRecord.fromJson(Map<String, dynamic> json) {
     final score = json['score'] as Map<String, dynamic>;
     return PartScoreRecord(
+      evaluationId: json['evaluationId'] as int,
       partCode: json['partCode'] as String,
       percent: (score['percent'] as num?)?.toDouble(),
       state: score['state'] as String,
