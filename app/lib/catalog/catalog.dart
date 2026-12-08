@@ -15,6 +15,9 @@ class CatalogPart {
   final String group;
   final CatalogPartDetails? details;
 
+  String get familyName => 'ISO/IEC 29110';
+  String get displayCode => 'ISO/IEC $code';
+
   factory CatalogPart.fromJson(
     Map<String, dynamic> json, {
     CatalogPartDetails? details,
