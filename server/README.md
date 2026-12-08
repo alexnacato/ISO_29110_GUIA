@@ -6,6 +6,8 @@ El almacén ya permite crear el primer administrador, usuarios con roles adminis
 
 ## Arranque local
 
+La forma más rápida en Windows es ejecutar `powershell -ExecutionPolicy Bypass -File .\scripts\run-local.ps1` desde la raíz del repositorio. Compila Flutter, crea el primer administrador de forma interactiva y sirve la aplicación y la API desde el mismo origen. Los pasos completos, respaldo y prueba en otro equipo están en [`docs/manuales/manual_tecnico.md`](../docs/manuales/manual_tecnico.md).
+
 Desde `server/`, crea el administrador inicial en una terminal. El programa solicita la contraseña sin mostrarla ni ponerla en el historial de comandos. Se permite una sola creación inicial por base de datos.
 
 ```powershell
