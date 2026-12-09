@@ -33,6 +33,11 @@ void main() {
     await tester.pump();
 
     expect(find.text('No se encontraron partes.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mostrar todas las partes'));
+    await tester.tap(find.text('Mostrar todas las partes'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 de 2 partes'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
   });
 
   test('busca sin tildes en título y en los datos de una ficha', () {

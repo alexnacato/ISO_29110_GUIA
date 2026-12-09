@@ -29,6 +29,11 @@ class _CatalogPageState extends State<CatalogPage> {
   String query = '';
   final searchController = TextEditingController();
 
+  void _clearSearch() {
+    searchController.clear();
+    setState(() => query = '');
+  }
+
   @override
   void dispose() {
     searchController.dispose();
@@ -333,10 +338,7 @@ class _CatalogPageState extends State<CatalogPage> {
                             ? null
                             : IconButton(
                                 tooltip: 'Limpiar búsqueda',
-                                onPressed: () {
-                                  searchController.clear();
-                                  setState(() => query = '');
-                                },
+                                onPressed: _clearSearch,
                                 icon: const Icon(Icons.close),
                               ),
                       ),
@@ -365,6 +367,12 @@ class _CatalogPageState extends State<CatalogPage> {
                                 'Prueba con otro código o término.',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                              if (query.isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.library_books_outlined),
+                                  label: const Text('Mostrar todas las partes'),
+                                ),
                             ],
                           ),
                         ),
