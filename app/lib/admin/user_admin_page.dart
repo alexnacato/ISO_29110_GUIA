@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../design/app_theme.dart';
+import '../design/ui.dart';
 import '../session/session_client.dart';
 
 class UserAdminPage extends StatefulWidget {
@@ -132,51 +134,162 @@ class _UserAdminPageState extends State<UserAdminPage> {
     _ => value,
   };
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Administración de usuarios')),
-    body: loading
-        ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            padding: const EdgeInsets.all(20),
+  Widget _usersTable() => TechTable(
+    head: const [
+      Expanded(flex: 30, child: ColumnLabel('Nombre')),
+      Expanded(flex: 24, child: ColumnLabel('Usuario')),
+      SizedBox(width: 120, child: ColumnLabel('Rol')),
+      SizedBox(width: 100, child: ColumnLabel('Estado')),
+      SizedBox(width: 52, child: ColumnLabel('')),
+    ],
+    rows: [
+      for (final user in users)
+        TableRowShell(
+          child: Row(
             children: [
-              Text(
-                'Usuarios y acceso',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              const Text('Gestiona las cuentas que acceden a la aplicación.'),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: _create,
-                  icon: const Icon(Icons.person_add_outlined),
-                  label: const Text('Nuevo usuario'),
-                ),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 16),
-                Text(error!),
-                TextButton(onPressed: _load, child: const Text('Reintentar')),
-              ],
-              const SizedBox(height: 16),
-              for (final user in users)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(user['displayName'] as String),
-                    subtitle: Text(
-                      '${user['username']} · ${_role(user['role'] as String)} · ${user['active'] == true ? 'Activo' : 'Inactivo'}',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Editar usuario',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _edit(user),
-                    ),
+              Expanded(
+                flex: 30,
+                child: Text(
+                  user['displayName'] as String,
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+              ),
+              Expanded(
+                flex: 24,
+                child: Text(
+                  user['username'] as String,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              SizedBox(
+                width: 120,
+                child: Text(
+                  _role(user['role'] as String),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              SizedBox(
+                width: 100,
+                child: user['active'] == true
+                    ? const StatusTag(
+                        'Activo',
+                        tone: TagTone.ok,
+                        uppercase: false,
+                      )
+                    : const StatusTag(
+                        'Inactivo',
+                        tone: TagTone.neutral,
+                        uppercase: false,
+                      ),
+              ),
+              SizedBox(
+                width: 52,
+                child: IconButton(
+                  tooltip: 'Editar usuario',
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () => _edit(user),
+                ),
+              ),
             ],
+          ),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: techAppBar(
+      context,
+      title: 'Acceso y cuentas',
+      kicker: 'Usuarios del sistema',
+    ),
+    body: loading
+        ? const LoadingView(message: 'Cargando usuarios')
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const MonoLabel(
+                              'Consola administrativa',
+                              color: AppTheme.green,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Usuarios y acceso',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Gestiona las cuentas que acceden a la aplicación.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: _create,
+                        icon: const Icon(Icons.person_add_outlined, size: 18),
+                        label: const Text('Nuevo usuario'),
+                      ),
+                    ],
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.danger.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: .4),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              error!,
+                              style: const TextStyle(
+                                color: AppTheme.danger,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (users.isEmpty)
+                    const SurfacePanel(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 20,
+                      ),
+                      child: Text('Todavía no hay usuarios registrados.'),
+                    )
+                  else
+                    _usersTable(),
+                ],
+              ),
+            ),
           ),
   );
 }

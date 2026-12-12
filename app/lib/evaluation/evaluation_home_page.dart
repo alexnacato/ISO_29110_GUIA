@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../dashboard/dashboard_page.dart';
+import '../design/app_theme.dart';
+import '../design/ui.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
@@ -278,189 +280,6 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Evaluaciones')),
-    body: loading
-        ? const Center(child: CircularProgressIndicator())
-        : error != null
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(error!),
-                TextButton(onPressed: _load, child: const Text('Reintentar')),
-              ],
-            ),
-          )
-        : Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1050),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Tu espacio de evaluación',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(color: Colors.white),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '1. Elige una organización  ·  2. Inicia una lista  ·  3. Revisa tus resultados',
-                          style: TextStyle(color: Colors.white, height: 1.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Organización',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  if (organizations.isEmpty)
-                    const Text('Todavía no hay organizaciones registradas.')
-                  else
-                    DropdownButtonFormField<int>(
-                      key: ValueKey(selectedOrganization),
-                      initialValue: selectedOrganization,
-                      decoration: const InputDecoration(
-                        labelText: 'Organización activa',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final org in organizations)
-                          DropdownMenuItem(
-                            value: org.id,
-                            child: Text(org.name),
-                          ),
-                      ],
-                      onChanged: (id) {
-                        if (id != null) {
-                          _selectOrganization(id);
-                        }
-                      },
-                    ),
-                  if (selectedOrganization != null) ...[
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _openDashboard,
-                        icon: const Icon(Icons.bar_chart),
-                        label: const Text('Ver tablero'),
-                      ),
-                    ),
-                  ],
-                  if (canWrite) ...[
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _createOrganization,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Nueva organización'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Text(
-                    'Evaluaciones guardadas',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (evaluations.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Esta organización aún no tiene evaluaciones.',
-                      ),
-                    )
-                  else
-                    for (final evaluation in evaluations)
-                      Card(
-                        margin: const EdgeInsets.only(top: 8),
-                        child: ListTile(
-                          leading: Icon(
-                            evaluation.status == 'finalized'
-                                ? Icons.task_alt
-                                : Icons.pending_actions_outlined,
-                          ),
-                          title: Text('ISO/IEC ${evaluation.partCode}'),
-                          subtitle: Text(
-                            '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
-                            '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _openEvaluation(evaluation),
-                        ),
-                      ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Listas disponibles',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Busca una parte y selecciona Iniciar para comenzar.',
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Buscar una norma',
-                      hintText: 'Por ejemplo, 5-1-2',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                    onChanged: (value) =>
-                        setState(() => checklistQuery = value),
-                  ),
-                  if (checklists.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Aún no hay listas disponibles. Solicita al administrador '
-                        'que cargue o prepare una versión preliminar.',
-                      ),
-                    )
-                  else if (matchingChecklists.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Text('No encontramos una lista con ese código.'),
-                    )
-                  else
-                    for (final checklist in matchingChecklists)
-                      Card(
-                        margin: const EdgeInsets.only(top: 8),
-                        child: ListTile(
-                          leading: const Icon(Icons.fact_check_outlined),
-                          title: Text('ISO/IEC ${checklist.partCode}'),
-                          subtitle: Text(_checklistDescription(checklist)),
-                          trailing: canWrite && selectedOrganization != null
-                              ? TextButton(
-                                  onPressed: () => _startEvaluation(checklist),
-                                  child: Text(
-                                    _inProgressFor(checklist) == null
-                                        ? 'Iniciar'
-                                        : 'Continuar',
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ),
-  );
-
   String _checklistDescription(ReviewedChecklistRecord checklist) {
     final version = checklist.version;
     final review = version.contains('parcial')
@@ -469,6 +288,431 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         ? 'preliminar; cobertura pendiente'
         : 'revisión interna; no confirma exhaustividad';
     return '${checklist.itemCount} preguntas · $review';
+  }
+
+  String _dateLabel(DateTime value) {
+    final local = value.toLocal();
+    final iso = local.toIso8601String();
+    return iso.length >= 16
+        ? iso.substring(0, 16).replaceFirst('T', ' · ')
+        : iso;
+  }
+
+  Widget _hero() => Container(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFEAF5EE), Color(0xFFFDFBF4)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppTheme.hairline),
+      boxShadow: AppTheme.softShadow,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Stack(
+      children: [
+        Positioned(
+          right: -50,
+          top: -70,
+          child: Container(
+            width: 180,
+            height: 180,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.gold.withValues(alpha: .16),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MonoLabel('Espacio de evaluación', color: AppTheme.green),
+              const SizedBox(height: 6),
+              const Text(
+                'Tu espacio de evaluación',
+                style: TextStyle(
+                  color: AppTheme.ink,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  height: 1.08,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final step in const [
+                    '01 · Elige una organización',
+                    '02 · Inicia una lista',
+                    '03 · Revisa tus resultados',
+                  ])
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface.withValues(alpha: .85),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppTheme.hairline),
+                      ),
+                      child: MonoLabel(step, color: AppTheme.body),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _kpiStrip() => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+      Expanded(
+        child: KpiTile(
+          label: 'Organizaciones',
+          value: '${organizations.length}',
+          caption: organizations.isEmpty ? 'Sin registrar' : 'Disponibles',
+          icon: Icons.apartment_rounded,
+          accent: organizations.isNotEmpty,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: KpiTile(
+          label: 'Listas revisadas',
+          value: '${checklists.length}',
+          caption: 'Catálogo evaluable',
+          icon: Icons.checklist_rounded,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: KpiTile(
+          label: 'Evaluaciones',
+          value: '${evaluations.length}',
+          caption: 'Organización activa',
+          icon: Icons.insights_rounded,
+          accent: evaluations.isNotEmpty,
+        ),
+      ),
+    ],
+    ),
+  );
+
+  Widget _workspaceBar() {
+    final dropdown = organizations.isEmpty
+        ? const Text('Todavía no hay organizaciones registradas.')
+        : DropdownButtonFormField<int>(
+            key: ValueKey(selectedOrganization),
+            initialValue: selectedOrganization,
+            decoration: const InputDecoration(labelText: 'Organización activa'),
+            items: [
+              for (final org in organizations)
+                DropdownMenuItem(value: org.id, child: Text(org.name)),
+            ],
+            onChanged: (id) {
+              if (id != null) {
+                _selectOrganization(id);
+              }
+            },
+          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final selector = SurfacePanel(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MonoLabel('Organización', color: AppTheme.green),
+              const SizedBox(height: 7),
+              dropdown,
+            ],
+          ),
+        );
+        final actions = SurfacePanel(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MonoLabel('Acciones', color: AppTheme.green),
+              const SizedBox(height: 7),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (selectedOrganization != null)
+                    OutlinedButton.icon(
+                      onPressed: _openDashboard,
+                      icon: const Icon(Icons.bar_chart, size: 18),
+                      label: const Text('Ver tablero'),
+                    ),
+                  if (canWrite)
+                    OutlinedButton.icon(
+                      onPressed: _createOrganization,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Nueva organización'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+        if (constraints.maxWidth < 700) {
+          return Column(
+            children: [selector, const SizedBox(height: 12), actions],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: selector),
+              const SizedBox(width: 12),
+              Expanded(flex: 2, child: actions),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _evaluationsSection() {
+    final Widget body;
+    if (evaluations.isEmpty) {
+      body = SurfacePanel(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        child: Text(
+          'Esta organización aún no tiene evaluaciones.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      );
+    } else {
+      body = TechTable(
+        head: [
+          const Expanded(flex: 40, child: ColumnLabel('Parte')),
+          const SizedBox(width: 92, child: ColumnLabel('Estado')),
+          const Expanded(flex: 34, child: ColumnLabel('Creada')),
+          const SizedBox(width: 20, child: ColumnLabel('')),
+        ],
+        rows: [
+          for (final evaluation in evaluations)
+            TableRowShell(
+              onTap: () => _openEvaluation(evaluation),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 40,
+                    child: Text(
+                      'ISO/IEC ${evaluation.partCode}',
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 92,
+                    child: StatusTag(
+                      evaluation.status == 'finalized'
+                          ? 'Finalizada'
+                          : 'En curso',
+                      tone: evaluation.status == 'finalized'
+                          ? TagTone.ok
+                          : TagTone.warn,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 34,
+                    child: Text(
+                      _dateLabel(evaluation.createdAt),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(
+                    width: 20,
+                    child: Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppTheme.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Evaluaciones guardadas',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            StatusTag('${evaluations.length}'),
+          ],
+        ),
+        const SizedBox(height: 10),
+        body,
+      ],
+    );
+  }
+
+  Widget _listsSection() {
+    final Widget body;
+    if (checklists.isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          'Aún no hay listas disponibles. Solicita al administrador que cargue '
+          'o prepare una versión preliminar.',
+        ),
+      );
+    } else if (matchingChecklists.isEmpty) {
+      body = const EmptyState(
+        icon: Icons.search_off,
+        title: 'No encontramos una lista con ese código.',
+        message: 'Prueba con otro código de parte normativa.',
+      );
+    } else {
+      body = TechTable(
+        head: [
+          const Expanded(flex: 30, child: ColumnLabel('Parte')),
+          const Expanded(flex: 52, child: ColumnLabel('Contenido')),
+          const SizedBox(width: 90, child: ColumnLabel('')),
+        ],
+        rows: [
+          for (final checklist in matchingChecklists)
+            TableRowShell(
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 30,
+                    child: Text(
+                      'ISO/IEC ${checklist.partCode}',
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 52,
+                    child: Text(
+                      _checklistDescription(checklist),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 90,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: canWrite && selectedOrganization != null
+                          ? TextButton(
+                              onPressed: () => _startEvaluation(checklist),
+                              child: Text(
+                                _inProgressFor(checklist) == null
+                                    ? 'Iniciar'
+                                    : 'Continuar',
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Listas disponibles',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            StatusTag('${matchingChecklists.length}'),
+          ],
+        ),
+        const SizedBox(height: 2),
+        const Text('Busca una parte y selecciona Iniciar para comenzar.'),
+        const SizedBox(height: 8),
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Buscar una norma',
+            hintText: 'Por ejemplo, 5-1-2',
+            prefixIcon: Icon(Icons.search, size: 20),
+            isDense: true,
+          ),
+          onChanged: (value) => setState(() => checklistQuery = value),
+        ),
+        const SizedBox(height: 8),
+        body,
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget child;
+    if (loading) {
+      child = const LoadingView(message: 'Cargando evaluaciones');
+    } else if (error != null) {
+      child = ErrorView(message: error!, onRetry: _load);
+    } else {
+      child = Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 40),
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _hero(),
+                  const SizedBox(height: 8),
+                  _workspaceBar(),
+                  const SizedBox(height: 10),
+                  _listsSection(),
+                  const SizedBox(height: 20),
+                  _kpiStrip(),
+                  const SizedBox(height: 16),
+                  _evaluationsSection(),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: techAppBar(
+        context,
+        title: 'Evaluaciones',
+        kicker: 'Autoevaluación ISO/IEC 29110',
+      ),
+      body: child,
+    );
   }
 }
 
@@ -503,48 +747,73 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nueva organización'),
-    content: Form(
-      key: key,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextFormField(
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Nombre'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Escribe un nombre.'
-                : null,
-          ),
-          TextFormField(
-            controller: people,
-            decoration: const InputDecoration(labelText: 'Número de personas'),
-            keyboardType: TextInputType.number,
-            onChanged: (_) => setState(() {}),
-            validator: (value) {
-              final count = int.tryParse(value ?? '');
-              return count == null || count < 1
-                  ? 'Escribe un número mayor que cero.'
-                  : null;
-            },
-          ),
-          if ((int.tryParse(people.text) ?? 0) > 25)
-            const Text(
-              'Esta organización supera el tamaño de una VSE (25 personas).',
-            ),
-          DropdownButtonFormField<String>(
-            initialValue: profile,
-            decoration: const InputDecoration(labelText: 'Perfil objetivo'),
-            items: const [
-              DropdownMenuItem(value: 'Entrada', child: Text('Entrada')),
-              DropdownMenuItem(value: 'Básico', child: Text('Básico')),
-              DropdownMenuItem(value: 'Intermedio', child: Text('Intermedio')),
-              DropdownMenuItem(value: 'Avanzado', child: Text('Avanzado')),
+    title: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MonoLabel('Entidad muy pequeña · VSE', color: AppTheme.green),
+        SizedBox(height: 6),
+        Text('Nueva organización'),
+      ],
+    ),
+    content: SizedBox(
+      width: 440,
+      child: SingleChildScrollView(
+        child: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre de la organización',
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Escribe un nombre.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: people,
+                decoration: const InputDecoration(
+                  labelText: 'Número de personas',
+                ),
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                validator: (value) {
+                  final count = int.tryParse(value ?? '');
+                  return count == null || count < 1
+                      ? 'Escribe un número mayor que cero.'
+                      : null;
+                },
+              ),
+              if ((int.tryParse(people.text) ?? 0) > 25)
+                const Padding(
+                  padding: EdgeInsets.only(top: 10),
+                  child: Text(
+                    'Esta organización supera el tamaño de una VSE (25 personas).',
+                    style: TextStyle(color: AppTheme.warn, fontSize: 12),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: profile,
+                decoration: const InputDecoration(labelText: 'Perfil objetivo'),
+                items: const [
+                  DropdownMenuItem(value: 'Entrada', child: Text('Entrada')),
+                  DropdownMenuItem(value: 'Básico', child: Text('Básico')),
+                  DropdownMenuItem(
+                    value: 'Intermedio',
+                    child: Text('Intermedio'),
+                  ),
+                  DropdownMenuItem(value: 'Avanzado', child: Text('Avanzado')),
+                ],
+                onChanged: (value) => setState(() => profile = value),
+                validator: (value) => value == null ? 'Elige un perfil.' : null,
+              ),
             ],
-            onChanged: (value) => setState(() => profile = value),
-            validator: (value) => value == null ? 'Elige un perfil.' : null,
           ),
-        ],
+        ),
       ),
     ),
     actions: [

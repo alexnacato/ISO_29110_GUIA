@@ -104,7 +104,23 @@ class _SessionGateState extends State<_SessionGate> {
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, update) => AlertDialog(
-          title: const Text('Iniciar sesión'),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'ACCESO',
+                style: TextStyle(
+                  color: AppTheme.green,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text('Iniciar sesión'),
+            ],
+          ),
           content: SizedBox(
             width: 380,
             child: SingleChildScrollView(
@@ -136,10 +152,21 @@ class _SessionGateState extends State<_SessionGate> {
                   ),
                   if (message != null) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      message!,
-                      style: TextStyle(
-                        color: Theme.of(dialogContext).colorScheme.error,
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.danger.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: .35),
+                        ),
+                      ),
+                      child: Text(
+                        message!,
+                        style: const TextStyle(
+                          color: AppTheme.danger,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ],

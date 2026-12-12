@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../design/app_theme.dart';
+import '../design/ui.dart';
 import '../session/session_client.dart';
 import 'evaluation_client.dart';
 
@@ -28,6 +30,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   Map<int, AnswerRecord> answers = const {};
   EvaluationScoreRecord? score;
   bool loading = true;
+  bool saving = false;
   String? error;
   bool finalizedHere = false;
   String itemFilter = 'all';
@@ -174,7 +177,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       );
 
   Future<void> _saveAnswer(ChecklistItemRecord item, _AnswerDraft draft) async {
-    setState(() => loading = true);
+    setState(() => saving = true);
     try {
       final saved = await client.saveAnswer(
         evaluationId: widget.evaluation.id,
@@ -193,13 +196,13 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       setState(() {
         answers = {...answers, item.id: saved};
         score = updatedScore;
-        loading = false;
+        saving = false;
         error = null;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
-          loading = false;
+          saving = false;
           error = 'No se pudo guardar la respuesta. Revisa sus datos.';
         });
       }
@@ -216,10 +219,393 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     _ => state,
   };
 
+  TagTone _stateTone(String state) => switch (state) {
+    'compliant' => TagTone.ok,
+    'nearlyCompliant' => TagTone.ok,
+    'progressing' => TagTone.warn,
+    'starting' => TagTone.danger,
+    _ => TagTone.neutral,
+  };
+
+  Widget _notice(String text, {Color? color, Color? border, IconData? icon}) =>
+      SurfacePanel(
+        color: color ?? AppTheme.surface,
+        borderColor: border ?? AppTheme.hairline,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 18, color: AppTheme.warn),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+            ),
+          ],
+        ),
+      );
+
+  Widget _scoreBand() {
+    final current = score;
+    if (current == null) return const SizedBox.shrink();
+    final percentText = current.percent?.toStringAsFixed(1) ?? '—';
+    final total = items.length;
+    final answered = total - current.pending;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEAF5EE), Color(0xFFFDFBF4)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppTheme.hairline),
+        boxShadow: AppTheme.softShadow,
+      ),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MonoLabel(
+                      'Cumplimiento actual',
+                      color: AppTheme.green,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$percentText % · ${_stateLabel(current.state)}',
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        height: 1.06,
+                        letterSpacing: -0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              StatusTag(
+                _stateLabel(current.state),
+                tone: _stateTone(current.state),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TechProgress(value: total == 0 ? 0 : answered / total),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _MetricChip('Avance: $answered de $total'),
+              _MetricChip('${current.pending} sin responder'),
+              _MetricChip('${current.gaps} brechas'),
+              _MetricChip('${current.missingEvidence} C sin evidencia'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickButton(ChecklistItemRecord item, String value, String label) {
+    final active = answers[item.id]?.value == value;
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: active ? AppTheme.greenSoft : AppTheme.surface,
+        foregroundColor: active ? AppTheme.greenDark : AppTheme.body,
+        side: BorderSide(
+          color: active ? AppTheme.green : AppTheme.hairline,
+          width: active ? 1.4 : 1,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+      onPressed: saving ? null : () => _quickAnswer(item, value),
+      child: Text(label),
+    );
+  }
+
+  Widget _itemCard(ChecklistItemRecord item) {
+    final answer = answers[item.id];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SurfacePanel(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              color: AppTheme.raised,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: MonoLabel(
+                      '${item.code} · ${item.process}',
+                      color: AppTheme.body,
+                    ),
+                  ),
+                  if (answer != null)
+                    StatusTag(answer.value)
+                  else
+                    const StatusTag('Sin responder', tone: TagTone.warn),
+                ],
+              ),
+            ),
+            const TechRule(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.question,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: 14.5, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        'Evidencia esperada: ${item.expectedEvidence}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        'Rol responsable: ${item.responsibleRole}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        'Fuente: ${item.source}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  if (item.sourceUrl != null)
+                    TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(item.sourceUrl!)),
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: const Text('Consultar catálogo oficial'),
+                    ),
+                  const SizedBox(height: 8),
+                  const TechRule(),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Respuesta: ${answer?.value ?? 'Sin responder'}',
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (answer != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Responsable: ${answer.responsible}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    Text(
+                      'Fecha: ${answer.observedAt.toLocal().toString().substring(0, 16)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (answer.observation.isNotEmpty)
+                      Text(
+                        'Observación: ${answer.observation}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (answer.improvementAction.isNotEmpty)
+                      Text(
+                        'Acción de mejora: ${answer.improvementAction}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (answer.evidenceUrl != null)
+                      Text(
+                        'Evidencia: ${answer.evidenceUrl}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (answer.naReason != null)
+                      Text(
+                        'Motivo NA: ${answer.naReason}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    TextButton.icon(
+                      onPressed: () => _attachments(item),
+                      icon: const Icon(Icons.attach_file, size: 16),
+                      label: const Text('Archivos de evidencia'),
+                    ),
+                  ],
+                  if (canEdit) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _quickButton(item, 'C', 'Cumple'),
+                        _quickButton(item, 'P', 'Parcial'),
+                        _quickButton(item, 'NC', 'No cumple'),
+                        _quickButton(item, 'NA', 'No aplica'),
+                      ],
+                    ),
+                    TextButton(
+                      onPressed: () => _edit(item),
+                      child: Text(
+                        answers.containsKey(item.id)
+                            ? 'Editar detalles y evidencia'
+                            : 'Añadir detalles y evidencia',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content() {
+    final current = score;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 44),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+            _notice(
+              'Autoevaluación académica: una revisión interna de la lista no '
+              'confirma que cubra todas las tareas normativas ni constituye '
+              'una certificación.',
+              icon: Icons.verified_user_outlined,
+            ),
+            if (widget.evaluation.listVersion.contains('parcial') ||
+                widget.evaluation.listVersion.contains('preliminar')) ...[
+              const SizedBox(height: 10),
+              _notice(
+                'Lista parcial o preliminar: el resultado solo cubre los ítems '
+                'disponibles; faltan tareas por verificar.',
+                color: const Color(0xFFFBF3DE),
+                border: const Color(0xFFE0C98A),
+                icon: Icons.science_outlined,
+              ),
+            ],
+            if (canEdit) ...[
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _finalize,
+                  icon: const Icon(Icons.task_alt, size: 18),
+                  label: const Text('Finalizar evaluación'),
+                ),
+              ),
+            ] else if (finalizedHere ||
+                widget.evaluation.status == 'finalized') ...[
+              const SizedBox(height: 14),
+              const SurfacePanel(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                color: AppTheme.greenSoft,
+                borderColor: AppTheme.green,
+                child: Row(
+                  children: [
+                    Icon(Icons.task_alt, size: 18, color: AppTheme.greenDark),
+                    SizedBox(width: 8),
+                    Text(
+                      'Evaluación finalizada',
+                      style: TextStyle(
+                        color: AppTheme.greenDark,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (current != null) ...[
+              _scoreBand(),
+              const SizedBox(height: 8),
+              Text(
+                current.notice,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 20),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Preguntas',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (items.isNotEmpty) StatusTag('${visibleItems.length}'),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Selecciona una respuesta. Después puedes añadir evidencia y detalles.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final filter in const [
+                  ('all', 'Todas'),
+                  ('pending', 'Sin responder'),
+                  ('gaps', 'Por mejorar'),
+                ])
+                  ChoiceChip(
+                    label: Text(filter.$2),
+                    selected: itemFilter == filter.$1,
+                    onSelected: (_) => setState(() => itemFilter = filter.$1),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '${visibleItems.length} de ${items.length} preguntas',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              const SurfacePanel(
+                padding: EdgeInsets.all(18),
+                child: Text('Esta lista no tiene ítems revisados.'),
+              )
+            else if (visibleItems.isEmpty)
+              const EmptyState(
+                icon: Icons.filter_alt_off_outlined,
+                title: 'No hay preguntas en este filtro. Elige “Todas” para ver la lista completa.',
+              )
+            else
+              for (final item in visibleItems) _itemCard(item),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text('ISO/IEC ${widget.evaluation.partCode}'),
+    appBar: techAppBar(
+      context,
+      title: 'ISO/IEC ${widget.evaluation.partCode}',
+      kicker: 'Protocolo de evaluación',
       actions: [
         IconButton(
           tooltip: 'Descargar reporte CSV',
@@ -240,237 +626,20 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       ],
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingView(message: 'Abriendo evaluación')
         : error != null
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(error!),
-                TextButton(onPressed: _load, child: const Text('Reintentar')),
-              ],
-            ),
-          )
-        : Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-                children: [
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'Autoevaluación académica: una revisión interna de la lista no confirma que cubra todas las tareas normativas ni constituye una certificación.',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (widget.evaluation.listVersion.contains('parcial') ||
-                      widget.evaluation.listVersion.contains('preliminar')) ...[
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(
-                          'Lista parcial o preliminar: el resultado solo cubre los ítems disponibles; faltan tareas por verificar.',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (canEdit)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _finalize,
-                        icon: const Icon(Icons.task_alt),
-                        label: const Text('Finalizar evaluación'),
-                      ),
-                    )
-                  else if (finalizedHere ||
-                      widget.evaluation.status == 'finalized')
-                    const Text('Evaluación finalizada'),
-                  const SizedBox(height: 16),
-                  if (score != null) ...[
-                    Text(
-                      'Avance de respuestas: ${items.length - score!.pending} de ${items.length}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        minHeight: 9,
-                        semanticsLabel: 'Progreso de respuestas',
-                        value: items.isEmpty
-                            ? 0
-                            : ((items.length - score!.pending) / items.length)
-                                  .clamp(0.0, 1.0),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${score!.percent?.toStringAsFixed(1) ?? '—'} % · '
-                      '${_stateLabel(score!.state)}',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    Text(
-                      '${score!.pending} sin responder · '
-                      '${score!.gaps} brechas · '
-                      '${score!.missingEvidence} C sin evidencia',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(score!.notice),
-                    const SizedBox(height: 24),
-                  ],
-                  if (items.isNotEmpty) ...[
-                    Text(
-                      'Preguntas',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Selecciona una respuesta. Después puedes añadir evidencia y detalles.',
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final filter in const [
-                          ('all', 'Todas'),
-                          ('pending', 'Sin responder'),
-                          ('gaps', 'Por mejorar'),
-                        ])
-                          ChoiceChip(
-                            label: Text(filter.$2),
-                            selected: itemFilter == filter.$1,
-                            onSelected: (_) =>
-                                setState(() => itemFilter = filter.$1),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${visibleItems.length} de ${items.length} preguntas',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (items.isEmpty)
-                    const Text('Esta lista no tiene ítems revisados.')
-                  else if (visibleItems.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'No hay preguntas en este filtro. Elige “Todas” para ver la lista completa.',
-                      ),
-                    )
-                  else
-                    for (final item in visibleItems)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${item.code} · ${item.process}',
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(item.question),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Evidencia esperada: ${item.expectedEvidence}',
-                              ),
-                              Text('Rol responsable: ${item.responsibleRole}'),
-                              Text('Fuente: ${item.source}'),
-                              if (item.sourceUrl != null)
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      launchUrl(Uri.parse(item.sourceUrl!)),
-                                  icon: const Icon(Icons.open_in_new, size: 18),
-                                  label: const Text(
-                                    'Consultar catálogo oficial',
-                                  ),
-                                ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Respuesta: ${answers[item.id]?.value ?? 'Sin responder'}',
-                              ),
-                              if (answers[item.id] case final answer?) ...[
-                                Text('Responsable: ${answer.responsible}'),
-                                Text(
-                                  'Fecha: ${answer.observedAt.toLocal().toString().substring(0, 16)}',
-                                ),
-                                if (answer.observation.isNotEmpty)
-                                  Text('Observación: ${answer.observation}'),
-                                if (answer.improvementAction.isNotEmpty)
-                                  Text(
-                                    'Acción de mejora: ${answer.improvementAction}',
-                                  ),
-                                if (answer.evidenceUrl != null)
-                                  Text('Evidencia: ${answer.evidenceUrl}'),
-                                if (answer.naReason != null)
-                                  Text('Motivo NA: ${answer.naReason}'),
-                                TextButton.icon(
-                                  onPressed: () => _attachments(item),
-                                  icon: const Icon(Icons.attach_file),
-                                  label: const Text('Archivos de evidencia'),
-                                ),
-                              ],
-                              if (canEdit) ...[
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    for (final option in const [
-                                      ('C', 'Cumple'),
-                                      ('P', 'Parcial'),
-                                      ('NC', 'No cumple'),
-                                      ('NA', 'No aplica'),
-                                    ])
-                                      OutlinedButton(
-                                        style:
-                                            answers[item.id]?.value == option.$1
-                                            ? OutlinedButton.styleFrom(
-                                                backgroundColor: Theme.of(
-                                                  context,
-                                                ).colorScheme.primaryContainer,
-                                                foregroundColor:
-                                                    Theme.of(context)
-                                                        .colorScheme
-                                                        .onPrimaryContainer,
-                                                side: BorderSide(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .primary,
-                                                ),
-                                              )
-                                            : null,
-                                        onPressed: () =>
-                                            _quickAnswer(item, option.$1),
-                                        child: Text(option.$2),
-                                      ),
-                                  ],
-                                ),
-                                TextButton(
-                                  onPressed: () => _edit(item),
-                                  child: Text(
-                                    answers.containsKey(item.id)
-                                        ? 'Editar detalles y evidencia'
-                                        : 'Añadir detalles y evidencia',
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                ],
-              ),
-            ),
+        ? ErrorView(message: error!, onRetry: _load)
+        : Stack(
+            children: [
+              Positioned.fill(child: _content()),
+              if (saving)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+            ],
           ),
   );
 }
@@ -576,38 +745,59 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Evidencias · ${widget.item.code}'),
+    title: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const MonoLabel('Evidencias', color: AppTheme.green),
+        const SizedBox(height: 6),
+        Text('Archivos · ${widget.item.code}'),
+      ],
+    ),
     content: SizedBox(
       width: 480,
       child: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingView(message: 'Cargando archivos')
           : SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (error != null) Text(error!),
-                  if (files.isEmpty) const Text('No hay archivos adjuntos.'),
-                  for (final file in files)
-                    ListTile(
-                      title: Text(file.filename),
-                      subtitle: Text('${file.size} bytes'),
-                      trailing: IconButton(
-                        tooltip: 'Descargar evidencia',
-                        icon: const Icon(Icons.download_outlined),
-                        onPressed: () => launchUrl(
-                          widget.client.attachmentUrl(
-                            widget.evaluationId,
-                            widget.item.id,
-                            file.id,
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(color: AppTheme.danger),
+                      ),
+                    ),
+                  if (files.isEmpty)
+                    const Text('No hay archivos adjuntos.')
+                  else
+                    for (final file in files)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.description_outlined,
+                          size: 20,
+                        ),
+                        title: Text(file.filename),
+                        subtitle: Text('${file.size} bytes'),
+                        trailing: IconButton(
+                          tooltip: 'Descargar evidencia',
+                          icon: const Icon(Icons.download_outlined, size: 20),
+                          onPressed: () => launchUrl(
+                            widget.client.attachmentUrl(
+                              widget.evaluationId,
+                              widget.item.id,
+                              file.id,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   if (widget.canEdit)
                     TextButton.icon(
                       onPressed: _upload,
-                      icon: const Icon(Icons.upload_file),
+                      icon: const Icon(Icons.upload_file, size: 18),
                       label: const Text('Adjuntar archivo'),
                     ),
                 ],
@@ -687,7 +877,14 @@ class _AnswerDialogState extends State<_AnswerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Responder ${widget.item.code}'),
+    title: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const MonoLabel('Detalle de respuesta', color: AppTheme.green),
+        const SizedBox(height: 6),
+        Text('Responder ${widget.item.code}'),
+      ],
+    ),
     content: SizedBox(
       width: 480,
       child: SingleChildScrollView(
@@ -709,6 +906,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                   if (selected != null) setState(() => value = selected);
                 },
               ),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: responsible,
                 decoration: const InputDecoration(labelText: 'Responsable'),
@@ -716,11 +914,13 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                     ? 'Escribe el responsable.'
                     : null,
               ),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: observation,
                 decoration: const InputDecoration(labelText: 'Observación'),
                 maxLines: 2,
               ),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: improvementAction,
                 decoration: const InputDecoration(
@@ -728,6 +928,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                 ),
                 maxLines: 2,
               ),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: evidence,
                 decoration: const InputDecoration(
@@ -743,11 +944,13 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                       : null;
                 },
               ),
-              if (value == 'NA')
+              if (value == 'NA') ...[
+                const SizedBox(height: 10),
                 TextFormField(
                   controller: naReason,
                   decoration: const InputDecoration(labelText: 'Motivo de NA'),
                 ),
+              ],
             ],
           ),
         ),
@@ -776,5 +979,22 @@ class _AnswerDialogState extends State<_AnswerDialog> {
         child: const Text('Guardar respuesta'),
       ),
     ],
+  );
+}
+
+class _MetricChip extends StatelessWidget {
+  const _MetricChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: AppTheme.surface.withValues(alpha: .85),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: AppTheme.hairline),
+    ),
+    child: MonoLabel(label, color: AppTheme.body),
   );
 }

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../design/app_theme.dart';
+import '../design/ui.dart';
 import '../session/session_client.dart';
 
 class CatalogAdminPage extends StatefulWidget {
@@ -106,87 +108,163 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Normas, apartados e ítems')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: loading ? null : () => _edit(),
-      icon: const Icon(Icons.add),
-      label: const Text('Añadir norma'),
-    ),
-    body: loading
-        ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 92),
+  Widget _versionCard(Map<String, dynamic> value) {
+    final isReviewed = value['reviewedAt'] != null;
+    final sections = (value['sections'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    final groups = sections.map((item) => item['section']).toSet().length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SurfacePanel(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            iconColor: AppTheme.greenDark,
+            collapsedIconColor: AppTheme.muted,
+            leading: Icon(
+              isReviewed ? Icons.verified_outlined : Icons.pending_outlined,
+              color: isReviewed ? AppTheme.ok : AppTheme.warn,
+            ),
+            title: Text(
+              '${value['partCode']} · ${value['version']}',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            subtitle: Text(
+              '${value['itemCount']} ítems · $groups apartados · ${isReviewed ? 'revisión registrada' : 'preliminar'}',
+            ),
             children: [
-              Text(
-                'Catálogo versionado',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'Usa el código de la parte normativa como norma, “apartado” como proceso o sección, y cada pregunta como ítem evaluable. Los cambios crean una versión nueva y no alteran evaluaciones existentes. Las versiones creadas aquí quedan marcadas como preliminares hasta que una revisión documental registre su aprobación.',
+              const TechRule(),
+              for (final item in sections)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.hairline),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      MonoLabel(
+                        '${item['code']} · ${item['section']}',
+                        color: AppTheme.greenDark,
+                        size: 10,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${item['question']}',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Fuente declarada: ${item['source']}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => _edit(value),
+                  icon: const Icon(Icons.content_copy_outlined, size: 18),
+                  label: const Text('Clonar y editar en nueva versión'),
                 ),
-              ],
-              const SizedBox(height: 12),
-              if (versions.isEmpty)
-                const Text('No hay versiones cargadas.')
-              else
-                ...versions.map((value) {
-                  final isReviewed = value['reviewedAt'] != null;
-                  final sections = (value['sections'] as List? ?? const [])
-                      .cast<Map<String, dynamic>>();
-                  final groups = sections
-                      .map((item) => item['section'])
-                      .toSet()
-                      .length;
-                  return Card(
-                    child: ExpansionTile(
-                      leading: Icon(
-                        isReviewed
-                            ? Icons.verified_outlined
-                            : Icons.pending_outlined,
-                      ),
-                      title: Text('${value['partCode']} · ${value['version']}'),
-                      subtitle: Text(
-                        '${value['itemCount']} ítems · $groups apartados · ${isReviewed ? 'revisión registrada' : 'preliminar'}',
-                      ),
-                      children: [
-                        for (final item in sections)
-                          ListTile(
-                            dense: true,
-                            title: Text('${item['code']} · ${item['section']}'),
-                            subtitle: Text(
-                              '${item['question']}\nFuente declarada: ${item['source']}',
-                            ),
-                            isThreeLine: true,
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: OutlinedButton.icon(
-                            onPressed: () => _edit(value),
-                            icon: const Icon(Icons.content_copy_outlined),
-                            label: const Text(
-                              'Clonar y editar en nueva versión',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: techAppBar(
+      context,
+      title: 'Normas, apartados e ítems',
+      kicker: 'Catálogo versionado',
+    ),
+    body: loading
+        ? const LoadingView(message: 'Cargando catálogo')
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const MonoLabel(
+                              'Administración',
+                              color: AppTheme.green,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Catálogo versionado',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () => _edit(),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Añadir norma'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const SurfacePanel(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Usa el código de la parte normativa como norma, “apartado” como proceso o sección, y cada pregunta como ítem evaluable. Los cambios crean una versión nueva y no alteran evaluaciones existentes. Las versiones creadas aquí quedan marcadas como preliminares hasta que una revisión documental registre su aprobación.',
+                    ),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.danger.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: .4),
+                        ),
+                      ),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(
+                          color: AppTheme.danger,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (versions.isEmpty)
+                    const SurfacePanel(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 20,
+                      ),
+                      child: Text('No hay versiones cargadas.'),
+                    )
+                  else
+                    for (final value in versions) _versionCard(value),
+                ],
+              ),
+            ),
           ),
   );
 }
@@ -283,11 +361,7 @@ class _VersionEditorState extends State<_VersionEditor> {
     child: TextField(
       controller: controller,
       maxLines: lines,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: label, hintText: hint),
     ),
   );
 
@@ -326,6 +400,7 @@ class _VersionEditorState extends State<_VersionEditor> {
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
               'Esta versión quedará preliminar. Añade solo contenido propio o con fuente legítima disponible.',
@@ -337,65 +412,69 @@ class _VersionEditorState extends State<_VersionEditor> {
               hint: 'ISO/IEC 29110-5-1-2',
             ),
             for (var index = 0; index < items.length; index++)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Ítem ${index + 1}',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.raised,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: AppTheme.hairline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: MonoLabel(
+                            'Ítem ${index + 1}',
+                            color: AppTheme.greenDark,
                           ),
-                          IconButton(
-                            tooltip: 'Eliminar ítem',
-                            onPressed: items.length == 1
-                                ? null
-                                : () {
-                                    setState(() {
-                                      items.removeAt(index).dispose();
-                                    });
-                                  },
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
-                      ),
-                      _input('Código del ítem', items[index].code),
-                      _input('Apartado / proceso', items[index].section),
-                      _input(
-                        'Pregunta de evaluación',
-                        items[index].question,
-                        lines: 3,
-                      ),
-                      _input(
-                        'Evidencia esperada',
-                        items[index].evidence,
-                        lines: 2,
-                      ),
-                      _input('Rol responsable', items[index].role),
-                      _input(
-                        'Referencia de fuente y cláusula',
-                        items[index].source,
-                        lines: 2,
-                      ),
-                      _input(
-                        'URL oficial de la fuente (HTTPS, opcional)',
-                        items[index].sourceUrl,
-                        hint: 'https://www.iso.org/standard/...',
-                      ),
-                    ],
-                  ),
+                        ),
+                        IconButton(
+                          tooltip: 'Eliminar ítem',
+                          onPressed: items.length == 1
+                              ? null
+                              : () {
+                                  setState(() {
+                                    items.removeAt(index).dispose();
+                                  });
+                                },
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
+                    _input('Código del ítem', items[index].code),
+                    _input('Apartado / proceso', items[index].section),
+                    _input(
+                      'Pregunta de evaluación',
+                      items[index].question,
+                      lines: 3,
+                    ),
+                    _input(
+                      'Evidencia esperada',
+                      items[index].evidence,
+                      lines: 2,
+                    ),
+                    _input('Rol responsable', items[index].role),
+                    _input(
+                      'Referencia de fuente y cláusula',
+                      items[index].source,
+                      lines: 2,
+                    ),
+                    _input(
+                      'URL oficial de la fuente (HTTPS, opcional)',
+                      items[index].sourceUrl,
+                      hint: 'https://www.iso.org/standard/...',
+                    ),
+                  ],
                 ),
               ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => items.add(_FieldSet())),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add, size: 18),
                 label: const Text('Añadir ítem'),
               ),
             ),

@@ -59,6 +59,25 @@ void main() {
     expect(find.text('2 de 2 partes'), findsOneWidget);
   });
 
+  testWidgets(
+    'la vista de escritorio permite previsualizar y abrir una parte',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(home: CatalogPage(catalog: catalog)));
+      await tester.ensureVisible(find.text('Perfil Básico'));
+      await tester.tap(find.text('Perfil Básico'));
+      await tester.pumpAndSettle();
+      expect(find.text('Categoría: Guías'), findsOneWidget);
+      await tester.ensureVisible(find.text('Abrir ficha'));
+      await tester.tap(find.text('Abrir ficha'));
+      await tester.pumpAndSettle();
+      expect(find.text('ISO/IEC 29110-5-1-2'), findsOneWidget);
+    },
+  );
+
   test('busca sin tildes en título y en los datos de una ficha', () {
     final details = CatalogPartDetails.fromJson({
       'edition': '2020',

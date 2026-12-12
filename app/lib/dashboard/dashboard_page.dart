@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../design/app_theme.dart';
+import '../design/ui.dart';
 import '../evaluation/evaluation_client.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -70,10 +72,343 @@ class _DashboardPageState extends State<DashboardPage> {
     _ => state,
   };
 
+  TagTone _stateTone(String state) => switch (state) {
+    'compliant' || 'nearlyCompliant' => TagTone.ok,
+    'progressing' => TagTone.warn,
+    'starting' => TagTone.danger,
+    _ => TagTone.neutral,
+  };
+
+  Widget _hero(OrganizationScoreRecord score) {
+    final average = score.averagePercent;
+    final partLabel = score.includedParts == 1
+        ? 'parte evaluada'
+        : 'partes evaluadas';
+    final gapLabel = score.gaps == 1 ? 'brecha' : 'brechas';
+    final state = average == null
+        ? 'notStarted'
+        : average >= 85
+        ? 'compliant'
+        : average >= 50
+        ? 'progressing'
+        : 'starting';
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEAF5EE), Color(0xFFFDFBF4)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppTheme.hairline),
+        boxShadow: AppTheme.softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -60,
+            top: -80,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.gold.withValues(alpha: .14),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -70,
+            bottom: -110,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.green.withValues(alpha: .10),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 24, 26, 24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const MonoLabel(
+                        'Tablero de organización',
+                        color: AppTheme.green,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        widget.organizationName,
+                        style: const TextStyle(
+                          color: AppTheme.ink,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          letterSpacing: -0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${score.includedParts} $partLabel · ${score.gaps} $gapLabel',
+                        style: const TextStyle(
+                          color: AppTheme.body,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      if (average == null) ...[
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Sin resultados evaluados',
+                          style: TextStyle(
+                            color: AppTheme.ink,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 16),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: StatusTag(
+                            _stateLabel(state),
+                            tone: _stateTone(state),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 18),
+                if (average != null)
+                  _ScoreRing(value: average / 100, label: _percent(average))
+                else
+                  Container(
+                    width: 108,
+                    height: 108,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.surface.withValues(alpha: .7),
+                      border: Border.all(color: AppTheme.hairline),
+                    ),
+                    child: const Icon(
+                      Icons.donut_large,
+                      size: 34,
+                      color: AppTheme.muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _partsTable(OrganizationScoreRecord score) {
+    if (score.latest.isEmpty) {
+      return SurfacePanel(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        child: const Text(
+          'Todavía no hay evaluaciones para esta organización.',
+        ),
+      );
+    }
+    return TechTable(
+      head: [
+        const Expanded(flex: 30, child: ColumnLabel('Parte')),
+        const SizedBox(width: 110, child: ColumnLabel('Estado')),
+        const Expanded(flex: 26, child: ColumnLabel('Cumplimiento')),
+        const SizedBox(width: 78, child: ColumnLabel('Pend.')),
+        const SizedBox(width: 66, child: ColumnLabel('Brechas')),
+      ],
+      rows: [
+        for (final part in score.latest)
+          TableRowShell(
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 30,
+                  child: Text(
+                    'ISO/IEC ${part.partCode}',
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 110,
+                  child: StatusTag(
+                    _stateLabel(part.state),
+                    tone: _stateTone(part.state),
+                  ),
+                ),
+                Expanded(
+                  flex: 26,
+                  child: Text(
+                    part.state != 'notStarted' && part.percent != null
+                        ? _percent(part.percent!)
+                        : 'Sin porcentaje',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+                SizedBox(
+                  width: 78,
+                  child: Text(
+                    '${part.pending}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                SizedBox(
+                  width: 66,
+                  child: Text(
+                    '${part.gaps}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _gapCard(GapRecord gap) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: SurfacePanel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            color: AppTheme.raised,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: MonoLabel(
+                    '${gap.partCode} · ${gap.code} · ${gap.value}',
+                    color: AppTheme.body,
+                  ),
+                ),
+                StatusTag(
+                  gap.value,
+                  tone: gap.value == 'NC'
+                      ? TagTone.danger
+                      : gap.value == 'P'
+                      ? TagTone.warn
+                      : TagTone.neutral,
+                ),
+              ],
+            ),
+          ),
+          const TechRule(),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  gap.question,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Responsable: ${gap.responsible}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _content(OrganizationScoreRecord score) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1080),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 44),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _hero(score),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Última evaluación por parte',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                StatusTag('${score.latest.length}'),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _partsTable(score),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Brechas y acciones',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                StatusTag(
+                  '${score.gapDetails.length}',
+                  tone: score.gapDetails.isEmpty ? TagTone.ok : TagTone.warn,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (score.gapDetails.isEmpty)
+              const SurfacePanel(
+                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                child: Text(
+                  'No hay brechas registradas en las últimas evaluaciones.',
+                ),
+              )
+            else
+              for (final gap in score.gapDetails) _gapCard(gap),
+            const SizedBox(height: 18),
+            const TechRule(),
+            const SizedBox(height: 10),
+            Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Tablero'),
+    appBar: techAppBar(
+      context,
+      title: 'Tablero',
+      kicker: 'Resultados de la organización',
       actions: [
         IconButton(
           onPressed: loading ? null : _load,
@@ -83,146 +418,56 @@ class _DashboardPageState extends State<DashboardPage> {
       ],
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingView(message: 'Cargando tablero')
         : failed
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('No se pudo cargar el tablero.'),
-                TextButton(onPressed: _load, child: const Text('Reintentar')),
-              ],
-            ),
-          )
-        : _content(context, result!),
+        ? ErrorView(message: 'No se pudo cargar el tablero.', onRetry: _load)
+        : _content(result!),
   );
+}
 
-  Widget _content(BuildContext context, OrganizationScoreRecord score) {
-    final average = score.averagePercent;
-    final partLabel = score.includedParts == 1
-        ? 'parte evaluada'
-        : 'partes evaluadas';
-    final gapLabel = score.gaps == 1 ? 'brecha' : 'brechas';
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1050),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+class _ScoreRing extends StatelessWidget {
+  const _ScoreRing({required this.value, required this.label});
+
+  final double value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 112,
+    height: 112,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox(
+          width: 112,
+          height: 112,
+          child: CircularProgressIndicator(
+            value: value.clamp(0, 1),
+            strokeWidth: 10,
+            strokeCap: StrokeCap.round,
+            backgroundColor: AppTheme.surface.withValues(alpha: .8),
+            color: AppTheme.green,
+            semanticsLabel: 'Promedio de la organización',
+          ),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              widget.organizationName,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Resultado de la organización',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      average == null
-                          ? 'Sin resultados evaluados'
-                          : _percent(average),
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${score.includedParts} $partLabel · ${score.gaps} $gapLabel',
-                    ),
-                    if (average != null) ...[
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: (average / 100).clamp(0, 1),
-                        semanticsLabel: 'Promedio de la organización',
-                      ),
-                    ],
-                  ],
-                ),
+              label,
+              style: const TextStyle(
+                color: AppTheme.greenDark,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                height: 1,
+                letterSpacing: -0.6,
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Última evaluación por parte',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            if (score.latest.isEmpty)
-              const Text('Todavía no hay evaluaciones para esta organización.')
-            else
-              for (final part in score.latest) _partCard(context, part),
-            const SizedBox(height: 16),
-            Text(
-              'Brechas y acciones',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            if (score.gapDetails.isEmpty)
-              const Text(
-                'No hay brechas registradas en las últimas evaluaciones.',
-              )
-            else
-              for (final gap in score.gapDetails)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${gap.partCode} · ${gap.code} · ${gap.value}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(gap.question),
-                        Text('Responsable: ${gap.responsible}'),
-                        Text(
-                          'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            const SizedBox(height: 16),
-            Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 3),
+            const MonoLabel('promedio', color: AppTheme.muted),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _partCard(BuildContext context, PartScoreRecord part) {
-    final hasResult = part.state != 'notStarted' && part.percent != null;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ISO/IEC ${part.partCode}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              '${hasResult ? _percent(part.percent!) : 'Sin porcentaje'} · ${_stateLabel(part.state)}',
-            ),
-            Text('${part.pending} sin responder · ${part.gaps} brechas'),
-            if (hasResult) ...[
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: (part.percent! / 100).clamp(0, 1),
-                semanticsLabel: 'Cumplimiento de ${part.partCode}',
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
