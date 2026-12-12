@@ -12,6 +12,7 @@ class CatalogPage extends StatefulWidget {
     this.onEvaluations,
     this.onEvaluatePart,
     this.onAdministration,
+    this.onLogin,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class CatalogPage extends StatefulWidget {
   final VoidCallback? onEvaluations;
   final ValueChanged<String>? onEvaluatePart;
   final VoidCallback? onAdministration;
+  final VoidCallback? onLogin;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -27,11 +29,20 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   String query = '';
+  String? selectedGroup;
   final searchController = TextEditingController();
 
   void _clearSearch() {
     searchController.clear();
     setState(() => query = '');
+  }
+
+  void _resetFilters() {
+    searchController.clear();
+    setState(() {
+      query = '';
+      selectedGroup = null;
+    });
   }
 
   @override
@@ -68,7 +79,7 @@ class _CatalogPageState extends State<CatalogPage> {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
       gradient: const LinearGradient(
-        colors: [AppTheme.navy, Color(0xFF0A6770)],
+        colors: [Color(0xFF084D29), AppTheme.navy],
       ),
     ),
     child: Wrap(
@@ -85,7 +96,7 @@ class _CatalogPageState extends State<CatalogPage> {
               const Text(
                 'BIBLIOTECA DIGITAL',
                 style: TextStyle(
-                  color: Color(0xFFF0C470),
+                  color: AppTheme.gold,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.8,
@@ -115,33 +126,33 @@ class _CatalogPageState extends State<CatalogPage> {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 22),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: _openMap,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppTheme.navy,
-                      ),
-                      icon: const Icon(Icons.account_tree_outlined),
-                      label: const Text('Ver mapa'),
-                    ),
-                    if (widget.onEvaluations != null)
-                      OutlinedButton.icon(
-                        onPressed: widget.onEvaluations,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white54),
-                        ),
-                        icon: const Icon(Icons.fact_check_outlined),
-                        label: const Text('Mis evaluaciones'),
-                      ),
-                  ],
-                ),
               ],
+              SizedBox(height: compact ? 14 : 22),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _openMap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: AppTheme.ink,
+                    ),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: const Text('Ver mapa'),
+                  ),
+                  if (widget.onEvaluations != null)
+                    OutlinedButton.icon(
+                      onPressed: widget.onEvaluations,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white54),
+                      ),
+                      icon: const Icon(Icons.fact_check_outlined),
+                      label: const Text('Mis evaluaciones'),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -242,7 +253,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   decoration: BoxDecoration(
                     color: pending
                         ? const Color(0xFFFFF5E6)
-                        : const Color(0xFFEAF4F4),
+                        : const Color(0xFFEAF4EA),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -264,7 +275,14 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = widget.catalog.search(query);
+    final shown = widget.catalog
+        .search(query)
+        .where((part) => selectedGroup == null || part.group == selectedGroup)
+        .toList(growable: false);
+    final groupCounts = <String, int>{};
+    for (final part in widget.catalog.parts) {
+      groupCounts.update(part.group, (count) => count + 1, ifAbsent: () => 1);
+    }
     final groups = <String, List<CatalogPart>>{};
     for (final part in shown) {
       final heading = part.familyName == 'ISO/IEC 29110'
@@ -277,6 +295,18 @@ class _CatalogPageState extends State<CatalogPage> {
       appBar: AppBar(
         title: const Text('Guía ISO/IEC 29110'),
         actions: [
+          if (widget.onLogin != null && MediaQuery.sizeOf(context).width < 600)
+            IconButton(
+              tooltip: 'Iniciar sesión',
+              onPressed: widget.onLogin,
+              icon: const Icon(Icons.login),
+            )
+          else if (widget.onLogin != null)
+            TextButton.icon(
+              onPressed: widget.onLogin,
+              icon: const Icon(Icons.login),
+              label: const Text('Ingresar'),
+            ),
           if (widget.onAdministration != null)
             IconButton(
               tooltip: 'Administración',
@@ -346,6 +376,38 @@ class _CatalogPageState extends State<CatalogPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
+                      'Filtrar por categoría',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: const Text('Todas las categorías'),
+                              selected: selectedGroup == null,
+                              onSelected: (_) =>
+                                  setState(() => selectedGroup = null),
+                            ),
+                          ),
+                          for (final group in groupCounts.entries)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text('${group.key} · ${group.value}'),
+                                selected: selectedGroup == group.key,
+                                onSelected: (_) =>
+                                    setState(() => selectedGroup = group.key),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
                       '${shown.length} de ${widget.catalog.parts.length} partes',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -367,10 +429,12 @@ class _CatalogPageState extends State<CatalogPage> {
                                 'Prueba con otro código o término.',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              if (query.isNotEmpty)
+                              if (query.isNotEmpty || selectedGroup != null)
                                 TextButton.icon(
-                                  onPressed: _clearSearch,
-                                  icon: const Icon(Icons.library_books_outlined),
+                                  onPressed: _resetFilters,
+                                  icon: const Icon(
+                                    Icons.library_books_outlined,
+                                  ),
                                   label: const Text('Mostrar todas las partes'),
                                 ),
                             ],

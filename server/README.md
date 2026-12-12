@@ -25,7 +25,7 @@ dart run bin/serve.dart .\datos.sqlite ..\app\build\web
 
 El servicio escucha solo en `127.0.0.1:8080`. `ISO29110_PORT` permite cambiar el puerto. Detrás de un proxy HTTPS, fija `ISO29110_SECURE_COOKIES=true` y conserva el servicio ligado a la interfaz local. El archivo `datos.sqlite` contiene cuentas, evaluaciones y archivos: no lo subas a Git. Haz una copia de seguridad mientras el servicio esté detenido. Las pantallas de evaluación, tablero, reportes y administración ya consumen la API. El despliegue externo y la comprobación en otro equipo siguen pendientes.
 
-La aplicación Flutter solicita inicio de sesión antes de cargar la biblioteca. El servicio protege `assets/assets/catalog.json` y las fichas en `assets/assets/parts/` (rutas de la compilación web) y solo las entrega con una sesión activa. Para probar la app completa, ábrela desde la URL del servicio; `flutter run` por sí solo inicia un servidor de desarrollo sin esta API.
+La biblioteca y sus fichas se pueden consultar sin iniciar sesión. Las evaluaciones, organizaciones y administración siguen requiriendo sesión y permisos. Para probar la app completa, ábrela desde la URL del servicio; `flutter run` por sí solo inicia un servidor de desarrollo sin esta API.
 
 `ScoreCalculator` aplica las reglas documentadas en `docs/requisitos.md`: pendientes cuentan en el total, NA se excluye, todos NA no producen porcentaje, y la clasificación usa el valor sin redondear. La pantalla puede redondear únicamente el porcentaje presentado.
 

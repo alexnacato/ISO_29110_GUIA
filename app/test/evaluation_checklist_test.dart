@@ -138,14 +138,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Autoevaluación académica'), findsOneWidget);
-    expect(find.text('¿Existe un plan?'), findsOneWidget);
     expect(find.textContaining('Lista parcial o preliminar:'), findsOneWidget);
-    expect(find.text('Rol responsable: Gestor de proyecto'), findsOneWidget);
     expect(find.text('0.0 % · No iniciado'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Por mejorar'), 250);
+    await tester.ensureVisible(find.text('Por mejorar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por mejorar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('No hay preguntas en este filtro'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Todas'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('¿Existe un plan?'), 250);
+    await tester.pumpAndSettle();
+    expect(find.text('Rol responsable: Gestor de proyecto'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Cumple'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cumple'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('100.0 % · Casi conforme'), -250);
     await tester.pumpAndSettle();
     expect(find.text('100.0 % · Casi conforme'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
@@ -161,7 +175,11 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'Actualizar plan');
     await tester.tap(find.text('Guardar respuesta'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('100.0 % · Conforme'), -250);
+    await tester.pumpAndSettle();
     expect(find.text('100.0 % · Conforme'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Respuesta: C'), 250);
+    await tester.pumpAndSettle();
     expect(find.text('Respuesta: C'), findsOneWidget);
     expect(find.text('Acción de mejora: Actualizar plan'), findsOneWidget);
     await tester.ensureVisible(find.text('Archivos de evidencia'));

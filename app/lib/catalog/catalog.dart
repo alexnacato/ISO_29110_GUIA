@@ -150,21 +150,30 @@ class Catalog {
     final index = jsonDecode(
       await bundle.loadString('assets/parts/index.json'),
     ) as List<dynamic>;
-    final detailsByCode = <String, CatalogPartDetails>{};
+    final codes = <String>[];
+    final seen = <String>{};
     for (final entry in index) {
       if (entry is! String ||
           !RegExp(r'^29110-(\d+-)+\d+\.json$').hasMatch(entry)) {
         throw const FormatException('Nombre de archivo de ficha no válido.');
       }
       final code = entry.substring(0, entry.length - '.json'.length);
-      if (detailsByCode.containsKey(code)) {
+      if (!seen.add(code)) {
         throw FormatException('Ficha repetida: $code');
       }
-      final data = jsonDecode(
-        await bundle.loadString('assets/parts/$entry'),
-      ) as Map<String, dynamic>;
+      codes.add(code);
+    }
+    final contents = await Future.wait(
+      index.map((entry) => bundle.loadString('assets/parts/$entry')),
+    );
+    final detailsByCode = <String, CatalogPartDetails>{};
+    for (var i = 0; i < codes.length; i++) {
+      final code = codes[i];
+      final data = jsonDecode(contents[i]) as Map<String, dynamic>;
       if (data['code'] != code) {
-        throw FormatException('El código de $entry no coincide con su nombre.');
+        throw FormatException(
+          'El código de ${index[i]} no coincide con su nombre.',
+        );
       }
       detailsByCode[code] = CatalogPartDetails.fromJson(data);
     }

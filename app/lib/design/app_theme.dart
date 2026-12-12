@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 
 /// Identidad visual compartida por el catálogo, las evaluaciones y los reportes.
 abstract final class AppTheme {
-  static const ink = Color(0xFF18313E);
-  static const navy = Color(0xFF123F4B);
-  static const teal = Color(0xFF087F83);
-  static const canvas = Color(0xFFF3F6F7);
-  static const border = Color(0xFFDCE5E8);
+  static const ink = Color(0xFF141414);
+  static const navy = Color(0xFF0F6B35);
+  static const teal = Color(0xFF0F6B35);
+  static const gold = Color(0xFFF5D000);
+  static const canvas = Color(0xFFF4F7F3);
+  static const border = Color(0xFFD9E5DA);
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(seedColor: teal).copyWith(
       primary: navy,
       onPrimary: Colors.white,
-      secondary: teal,
-      onSecondary: Colors.white,
+      secondary: gold,
+      onSecondary: ink,
       surface: Colors.white,
       onSurface: ink,
       outline: border,
@@ -66,6 +67,11 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
         ),
       ),
+      dividerTheme: const DividerThemeData(color: border, space: 28),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: navy,
+        linearTrackColor: Color(0xFFE3ECE4),
+      ),
       cardTheme: CardThemeData(
         color: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -98,8 +104,8 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: teal,
-          foregroundColor: Colors.white,
+          backgroundColor: gold,
+          foregroundColor: ink,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -117,10 +123,15 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFFEAF4F4),
+        backgroundColor: const Color(0xFFEAF4EA),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
     );
   }

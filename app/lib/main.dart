@@ -7,7 +7,6 @@ import 'catalog/catalog.dart';
 import 'catalog/catalog_page.dart';
 import 'design/app_theme.dart';
 import 'evaluation/evaluation_home_page.dart';
-import 'session/login_page.dart';
 import 'session/session_client.dart';
 
 void main() => runApp(const MainApp());
@@ -46,6 +45,8 @@ class _SessionGateState extends State<_SessionGate> {
   Catalog? catalog;
   bool loading = true;
   String? error;
+  final loginUsername = TextEditingController();
+  final loginPassword = TextEditingController();
 
   @override
   void initState() {
@@ -55,43 +56,33 @@ class _SessionGateState extends State<_SessionGate> {
 
   @override
   void dispose() {
+    loginUsername.dispose();
+    loginPassword.dispose();
     if (widget.sessionClient == null) client.close();
     super.dispose();
   }
 
   Future<void> _restore() async {
+    SessionData? saved;
     try {
-      final saved = await client.restore();
-      if (saved == null) {
-        if (mounted) setState(() => loading = false);
-      } else {
-        await _loadCatalog(saved);
-      }
+      saved = await client.restore();
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          loading = false;
-          error = 'No se pudo conectar con el servicio. Inténtalo de nuevo.';
-        });
-      }
+      // La biblioteca pública sigue disponible aunque falle la sesión.
     }
+    await _loadCatalog(saved);
   }
 
-  Future<void> _login(String username, String password) async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
+  Future<void> _loadCatalog(SessionData? authenticated) async {
     try {
-      final authenticated = await client.login(username, password);
-      await _loadCatalog(authenticated);
-    } on SessionException catch (failure) {
-      if (mounted) {
-        setState(() {
-          loading = false;
-          error = failure.message;
-        });
-      }
+      final loaded =
+          await (widget.catalogLoader ?? () => Catalog.load(rootBundle))();
+      if (!mounted) return;
+      setState(() {
+        session = authenticated;
+        catalog = loaded;
+        loading = false;
+        error = null;
+      });
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -102,16 +93,115 @@ class _SessionGateState extends State<_SessionGate> {
     }
   }
 
-  Future<void> _loadCatalog(SessionData authenticated) async {
-    final loaded =
-        await (widget.catalogLoader ?? () => Catalog.load(rootBundle))();
-    if (!mounted) return;
-    setState(() {
-      session = authenticated;
-      catalog = loaded;
-      loading = false;
-      error = null;
-    });
+  Future<bool> _requestLogin() async {
+    if (session != null) return true;
+    loginUsername.clear();
+    loginPassword.clear();
+    var busy = false;
+    String? message;
+    final authenticated = await showDialog<SessionData>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, update) => AlertDialog(
+          title: const Text('Iniciar sesión'),
+          content: SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Ingresa para guardar evaluaciones y consultar tus resultados.',
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: loginUsername,
+                    enabled: !busy,
+                    decoration: const InputDecoration(
+                      labelText: 'Usuario',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: loginPassword,
+                    enabled: !busy,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Contraseña',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message!,
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (loginUsername.text.trim().isEmpty ||
+                          loginPassword.text.isEmpty) {
+                        update(
+                          () => message = 'Escribe tu usuario y contraseña.',
+                        );
+                        return;
+                      }
+                      update(() {
+                        busy = true;
+                        message = null;
+                      });
+                      try {
+                        final result = await client.login(
+                          loginUsername.text.trim(),
+                          loginPassword.text,
+                        );
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, result);
+                        }
+                      } on SessionException catch (failure) {
+                        if (dialogContext.mounted) {
+                          update(() {
+                            busy = false;
+                            message = failure.message;
+                          });
+                        }
+                      } catch (_) {
+                        if (dialogContext.mounted) {
+                          update(() {
+                            busy = false;
+                            message =
+                                'No se pudo conectar. Inténtalo de nuevo.';
+                          });
+                        }
+                      }
+                    },
+              child: Text(busy ? 'Ingresando…' : 'Ingresar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    loginPassword.clear();
+    if (!mounted || authenticated == null) return false;
+    setState(() => session = authenticated);
+    return true;
   }
 
   Future<void> _logout() async {
@@ -120,7 +210,6 @@ class _SessionGateState extends State<_SessionGate> {
       if (!mounted) return;
       setState(() {
         session = null;
-        catalog = null;
         selectedOrganizationId = null;
       });
     } on SessionException catch (failure) {
@@ -131,31 +220,51 @@ class _SessionGateState extends State<_SessionGate> {
     }
   }
 
-  void _openEvaluations([String? partCode]) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => EvaluationHomePage(
-        session: session!,
-        initialOrganizationId: selectedOrganizationId,
-        onOrganizationSelected: (id) => selectedOrganizationId = id,
-        partCodeToEvaluate: partCode,
+  Future<void> _openEvaluations([String? partCode]) async {
+    if (!await _requestLogin() || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EvaluationHomePage(
+          session: session!,
+          initialOrganizationId: selectedOrganizationId,
+          onOrganizationSelected: (id) => selectedOrganizationId = id,
+          partCodeToEvaluate: partCode,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (session == null || catalog == null) {
-      return LoginPage(onLogin: _login, error: error);
+    if (catalog == null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error ?? 'No se pudo cargar la biblioteca.'),
+              TextButton(
+                onPressed: () {
+                  setState(() => loading = true);
+                  _restore();
+                },
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
     return CatalogPage(
       catalog: catalog!,
-      onLogout: _logout,
+      onLogin: session == null ? () => _requestLogin() : null,
+      onLogout: session == null ? null : _logout,
       onEvaluations: () => _openEvaluations(),
       onEvaluatePart: _openEvaluations,
-      onAdministration: session!.role == 'administrator'
+      onAdministration: session?.role == 'administrator'
           ? () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => AdminHomePage(session: session!),

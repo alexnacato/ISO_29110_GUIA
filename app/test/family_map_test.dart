@@ -34,6 +34,8 @@ void main() {
   testWidgets('el índice también abre una ficha de la parte', (tester) async {
     await tester.pumpWidget(MaterialApp(home: CatalogPage(catalog: catalog)));
 
+    await tester.ensureVisible(find.text('Vocabulario'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vocabulario'));
     await tester.pumpAndSettle();
 

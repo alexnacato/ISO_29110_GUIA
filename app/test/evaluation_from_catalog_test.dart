@@ -105,6 +105,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('¿Existe un plan?'), findsOneWidget);
     expect(find.text('Rol responsable: Gestor'), findsOneWidget);
+    await tester.ensureVisible(find.text('No aplica'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('No aplica'));
     await tester.pumpAndSettle();
     expect(saved, isTrue);

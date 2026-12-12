@@ -33,6 +33,15 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   int? selectedOrganization;
   bool loading = true;
   String? error;
+  String checklistQuery = '';
+
+  List<ReviewedChecklistRecord> get matchingChecklists => checklists
+      .where(
+        (list) => list.partCode.toLowerCase().contains(
+          checklistQuery.trim().toLowerCase(),
+        ),
+      )
+      .toList(growable: false);
 
   bool get canWrite =>
       widget.session.role == 'administrator' ||
@@ -151,6 +160,9 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
           ),
         );
       }
+      if (widget.partCodeToEvaluate != null && mounted) {
+        await _openForPart(widget.partCodeToEvaluate!);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -194,6 +206,11 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   Future<void> _startEvaluation(ReviewedChecklistRecord checklist) async {
     final organizationId = selectedOrganization;
     if (organizationId == null) return;
+    final existing = _inProgressFor(checklist);
+    if (existing != null) {
+      await _openEvaluation(existing);
+      return;
+    }
     setState(() => loading = true);
     try {
       final evaluation = await client.startEvaluation(
@@ -216,6 +233,17 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         });
       }
     }
+  }
+
+  EvaluationRecord? _inProgressFor(ReviewedChecklistRecord checklist) {
+    for (final evaluation in evaluations) {
+      if (evaluation.partCode == checklist.partCode &&
+          evaluation.listVersion == checklist.version &&
+          evaluation.status == 'in_progress') {
+        return evaluation;
+      }
+    }
+    return null;
   }
 
   Future<void> _openForPart(String partCode) async {
@@ -265,103 +293,171 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
               ],
             ),
           )
-        : ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                'Organización',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              if (organizations.isEmpty)
-                const Text('Todavía no hay organizaciones registradas.')
-              else
-                DropdownButtonFormField<int>(
-                  key: ValueKey(selectedOrganization),
-                  initialValue: selectedOrganization,
-                  decoration: const InputDecoration(
-                    labelText: 'Organización activa',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final org in organizations)
-                      DropdownMenuItem(value: org.id, child: Text(org.name)),
-                  ],
-                  onChanged: (id) {
-                    if (id != null) {
-                      _selectOrganization(id);
-                    }
-                  },
-                ),
-              if (selectedOrganization != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _openDashboard,
-                    icon: const Icon(Icons.bar_chart),
-                    label: const Text('Ver tablero'),
-                  ),
-                ),
-              ],
-              if (canWrite) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _createOrganization,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Nueva organización'),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-              Text(
-                'Evaluaciones guardadas',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              if (evaluations.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Esta organización aún no tiene evaluaciones.'),
-                )
-              else
-                for (final evaluation in evaluations)
-                  ListTile(
-                    title: Text('ISO/IEC ${evaluation.partCode}'),
-                    subtitle: Text(
-                      '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
-                      '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1050),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _openEvaluation(evaluation),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tu espacio de evaluación',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '1. Elige una organización  ·  2. Inicia una lista  ·  3. Revisa tus resultados',
+                          style: TextStyle(color: Colors.white, height: 1.5),
+                        ),
+                      ],
+                    ),
                   ),
-              const SizedBox(height: 24),
-              Text(
-                'Listas disponibles',
-                style: Theme.of(context).textTheme.titleLarge,
+                  const SizedBox(height: 24),
+                  Text(
+                    'Organización',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  if (organizations.isEmpty)
+                    const Text('Todavía no hay organizaciones registradas.')
+                  else
+                    DropdownButtonFormField<int>(
+                      key: ValueKey(selectedOrganization),
+                      initialValue: selectedOrganization,
+                      decoration: const InputDecoration(
+                        labelText: 'Organización activa',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final org in organizations)
+                          DropdownMenuItem(
+                            value: org.id,
+                            child: Text(org.name),
+                          ),
+                      ],
+                      onChanged: (id) {
+                        if (id != null) {
+                          _selectOrganization(id);
+                        }
+                      },
+                    ),
+                  if (selectedOrganization != null) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _openDashboard,
+                        icon: const Icon(Icons.bar_chart),
+                        label: const Text('Ver tablero'),
+                      ),
+                    ),
+                  ],
+                  if (canWrite) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _createOrganization,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Nueva organización'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Text(
+                    'Evaluaciones guardadas',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  if (evaluations.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Esta organización aún no tiene evaluaciones.',
+                      ),
+                    )
+                  else
+                    for (final evaluation in evaluations)
+                      Card(
+                        margin: const EdgeInsets.only(top: 8),
+                        child: ListTile(
+                          leading: Icon(
+                            evaluation.status == 'finalized'
+                                ? Icons.task_alt
+                                : Icons.pending_actions_outlined,
+                          ),
+                          title: Text('ISO/IEC ${evaluation.partCode}'),
+                          subtitle: Text(
+                            '${evaluation.createdAt.toLocal().toString().substring(0, 16)} '
+                            '· ${evaluation.status == 'finalized' ? 'Finalizada' : 'En curso'}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _openEvaluation(evaluation),
+                        ),
+                      ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Listas disponibles',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Busca una parte y selecciona Iniciar para comenzar.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Buscar una norma',
+                      hintText: 'Por ejemplo, 5-1-2',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onChanged: (value) =>
+                        setState(() => checklistQuery = value),
+                  ),
+                  if (checklists.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Aún no hay listas disponibles. Solicita al administrador '
+                        'que cargue o prepare una versión preliminar.',
+                      ),
+                    )
+                  else if (matchingChecklists.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text('No encontramos una lista con ese código.'),
+                    )
+                  else
+                    for (final checklist in matchingChecklists)
+                      Card(
+                        margin: const EdgeInsets.only(top: 8),
+                        child: ListTile(
+                          leading: const Icon(Icons.fact_check_outlined),
+                          title: Text('ISO/IEC ${checklist.partCode}'),
+                          subtitle: Text(_checklistDescription(checklist)),
+                          trailing: canWrite && selectedOrganization != null
+                              ? TextButton(
+                                  onPressed: () => _startEvaluation(checklist),
+                                  child: Text(
+                                    _inProgressFor(checklist) == null
+                                        ? 'Iniciar'
+                                        : 'Continuar',
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ),
+                ],
               ),
-              if (checklists.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Aún no hay listas disponibles. Solicita al administrador '
-                    'que cargue o prepare una versión preliminar.',
-                  ),
-                )
-              else
-                for (final checklist in checklists)
-                  ListTile(
-                    title: Text('ISO/IEC ${checklist.partCode}'),
-                    subtitle: Text(_checklistDescription(checklist)),
-                    trailing: canWrite && selectedOrganization != null
-                        ? TextButton(
-                            onPressed: () => _startEvaluation(checklist),
-                            child: const Text('Iniciar'),
-                          )
-                        : null,
-                  ),
-            ],
+            ),
           ),
   );
 
@@ -372,7 +468,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         : version.contains('preliminar')
         ? 'preliminar; cobertura pendiente'
         : 'revisión interna; no confirma exhaustividad';
-    return 'Versión $version · ${checklist.itemCount} ítems · $review';
+    return '${checklist.itemCount} preguntas · $review';
   }
 }
 

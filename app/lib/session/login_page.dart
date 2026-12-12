@@ -43,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF123F4B), Color(0xFF075E68)],
+        colors: [Color(0xFF084D29), Color(0xFF0F6B35)],
       ),
     ),
     child: Stack(
@@ -72,11 +72,7 @@ class _LoginPageState extends State<LoginPage> {
               const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.layers_outlined,
-                    color: Color(0xFFF0C470),
-                    size: 27,
-                  ),
+                  Icon(Icons.layers_outlined, color: AppTheme.gold, size: 27),
                   SizedBox(width: 10),
                   Text(
                     'ISO/IEC 29110',
@@ -286,7 +282,7 @@ class _BrandFeature extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, color: const Color(0xFFF0C470), size: 20),
+      Icon(icon, color: AppTheme.gold, size: 20),
       const SizedBox(width: 12),
       Text(
         label,

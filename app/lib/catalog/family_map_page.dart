@@ -49,7 +49,7 @@ class FamilyMapPage extends StatelessWidget {
                           const Text(
                             'ESTRUCTURA DE LA NORMA',
                             style: TextStyle(
-                              color: Color(0xFFC7EEEE),
+                              color: AppTheme.gold,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -67,7 +67,7 @@ class FamilyMapPage extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             '${catalog.parts.length} partes · ${groups.length} grupos temáticos',
-                            style: const TextStyle(color: Color(0xFFE1F5F3)),
+                            style: const TextStyle(color: Color(0xFFE9F5E9)),
                           ),
                         ],
                       ),

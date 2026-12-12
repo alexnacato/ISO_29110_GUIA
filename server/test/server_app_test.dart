@@ -65,6 +65,10 @@ void main() {
       )..createSync(recursive: true);
       File('${assets.path}${Platform.pathSeparator}catalog.json')
           .writeAsStringSync('[]');
+      final parts = Directory('${assets.path}${Platform.pathSeparator}parts')
+        ..createSync(recursive: true);
+      File('${parts.path}${Platform.pathSeparator}index.json')
+          .writeAsStringSync('[]');
       final app = createServerApp(store, webRoot: directory.path);
       final page = await app(Request('GET', Uri.parse('http://localhost/')));
       expect(page.statusCode, 200);
@@ -73,13 +77,22 @@ void main() {
         Request('GET', Uri.parse('http://localhost/api/session')),
       );
       expect(api.statusCode, 401);
+      final organizations = await app(
+        Request('GET', Uri.parse('http://localhost/api/organizations')),
+      );
+      expect(organizations.statusCode, 401);
       final catalogWithoutSession = await app(
         Request(
           'GET',
           Uri.parse('http://localhost/assets/assets/catalog.json'),
         ),
       );
-      expect(catalogWithoutSession.statusCode, 401);
+      expect(catalogWithoutSession.statusCode, 200);
+      expect(await catalogWithoutSession.readAsString(), '[]');
+      final partsWithoutSession = await app(
+        Request('GET', Uri.parse('http://localhost/assets/assets/parts/index.json')),
+      );
+      expect(partsWithoutSession.statusCode, 200);
       await store.auth.createInitialAdmin(
         username: 'admin',
         displayName: 'Alexander',

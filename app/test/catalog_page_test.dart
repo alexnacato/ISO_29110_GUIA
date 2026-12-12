@@ -37,7 +37,26 @@ void main() {
     await tester.tap(find.text('Mostrar todas las partes'));
     await tester.pumpAndSettle();
     expect(find.text('2 de 2 partes'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
+  });
+
+  testWidgets('combina búsqueda y filtro de categoría', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CatalogPage(catalog: catalog)));
+    await tester.ensureVisible(find.text('Guías · 1'));
+    await tester.tap(find.text('Guías · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Perfil Básico'), findsOneWidget);
+    expect(find.text('Vocabulario'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'vocabulario');
+    await tester.pump();
+    expect(find.text('No se encontraron partes.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mostrar todas las partes'));
+    await tester.tap(find.text('Mostrar todas las partes'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 de 2 partes'), findsOneWidget);
   });
 
   test('busca sin tildes en título y en los datos de una ficha', () {

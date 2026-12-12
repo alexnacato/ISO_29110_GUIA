@@ -103,66 +103,17 @@ class _DashboardPageState extends State<DashboardPage> {
         ? 'parte evaluada'
         : 'partes evaluadas';
     final gapLabel = score.gaps == 1 ? 'brecha' : 'brechas';
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          widget.organizationName,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Resultado de la organización',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  average == null
-                      ? 'Sin resultados evaluados'
-                      : _percent(average),
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${score.includedParts} $partLabel · ${score.gaps} $gapLabel',
-                ),
-                if (average != null) ...[
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: (average / 100).clamp(0, 1),
-                    semanticsLabel: 'Promedio de la organización',
-                  ),
-                ],
-              ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1050),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+          children: [
+            Text(
+              widget.organizationName,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Última evaluación por parte',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        if (score.latest.isEmpty)
-          const Text('Todavía no hay evaluaciones para esta organización.')
-        else
-          for (final part in score.latest) _partCard(context, part),
-        const SizedBox(height: 16),
-        Text(
-          'Brechas y acciones',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        if (score.gapDetails.isEmpty)
-          const Text('No hay brechas registradas en las últimas evaluaciones.')
-        else
-          for (final gap in score.gapDetails)
+            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -170,27 +121,85 @@ class _DashboardPageState extends State<DashboardPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${gap.partCode} · ${gap.code} · ${gap.value}',
+                      'Resultado de la organización',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Text(gap.question),
-                    Text('Responsable: ${gap.responsible}'),
+                    const SizedBox(height: 8),
                     Text(
-                      'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
+                      average == null
+                          ? 'Sin resultados evaluados'
+                          : _percent(average),
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${score.includedParts} $partLabel · ${score.gaps} $gapLabel',
+                    ),
+                    if (average != null) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: (average / 100).clamp(0, 1),
+                        semanticsLabel: 'Promedio de la organización',
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-        const SizedBox(height: 16),
-        Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
-      ],
+            const SizedBox(height: 16),
+            Text(
+              'Última evaluación por parte',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            if (score.latest.isEmpty)
+              const Text('Todavía no hay evaluaciones para esta organización.')
+            else
+              for (final part in score.latest) _partCard(context, part),
+            const SizedBox(height: 16),
+            Text(
+              'Brechas y acciones',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            if (score.gapDetails.isEmpty)
+              const Text(
+                'No hay brechas registradas en las últimas evaluaciones.',
+              )
+            else
+              for (final gap in score.gapDetails)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${gap.partCode} · ${gap.code} · ${gap.value}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(gap.question),
+                        Text('Responsable: ${gap.responsible}'),
+                        Text(
+                          'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            const SizedBox(height: 16),
+            Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _partCard(BuildContext context, PartScoreRecord part) {
     final hasResult = part.state != 'notStarted' && part.percent != null;
     return Card(
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
