@@ -60,8 +60,10 @@ void main() {
       find.text('Todavía no hay organizaciones registradas.'),
       findsOneWidget,
     );
-    expect(find.textContaining('Aún no hay listas revisadas'), findsOneWidget);
+    expect(find.textContaining('Aún no hay listas disponibles'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Nueva organización'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nueva organización'));
     await tester.pumpAndSettle();
     await tester.enterText(

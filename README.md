@@ -4,7 +4,9 @@ Proyecto académico de Aseguramiento de la Calidad de Software (ESPE). El equipo
 
 ## Estado
 
-Repositorio en preparación. La aplicación, los requisitos y las evidencias se incorporarán por tareas revisables. Este archivo describe el punto de partida; no representa funciones ya implementadas.
+El repositorio contiene la biblioteca Flutter Web, un servicio Dart con SQLite, evaluaciones, tablero y exportación CSV de respuestas persistidas. Al iniciar una evaluación se ofrece la versión disponible más reciente de cada parte: en una instalación inicial son 14 listas preliminares con 125 preguntas. Las versiones anteriores se conservan para consultar las evaluaciones existentes. Las listas no demuestran cobertura íntegra de tareas normativas; el detalle está en [la matriz de contraste documental](docs/catalogo/contraste_fuentes_normativas_2026-12-11.md). Se adjuntan archivos de hasta 5 MB a respuestas guardadas. La administración permite gestionar usuarios y crear o clonar versiones preliminares de normas, apartados e ítems. La app es una herramienta de autoevaluación académica, no de certificación.
+
+Para instalar y ejecutar el servicio y la aplicación, consulte [server/README.md](server/README.md) y [app/README.md](app/README.md). Los borradores editables del informe y los manuales están en [docs/latex](docs/latex/README.md).
 
 ## Equipo
 

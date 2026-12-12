@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'evaluation_store.dart';
+import 'answer_store.dart';
 import 'request_security.dart';
 import 'score.dart';
 import 'score_service.dart';
@@ -14,10 +15,12 @@ const academicStateNotice =
 
 class ScoreApi {
   ScoreApi(EvaluationStore store)
-    : security = RequestSecurity(store.auth),
+    : store = store,
+      security = RequestSecurity(store.auth),
       scores = ScoreService(store);
 
   final RequestSecurity security;
+  final EvaluationStore store;
   final ScoreService scores;
 
   Handler get handler {
@@ -65,6 +68,27 @@ class ScoreApi {
       'averagePercent': result.averagePercent,
       'includedNorms': result.includedNorms,
       'gaps': result.gaps,
+      'gapDetails': [
+        for (final score in result.latest)
+          for (final item in store.answers.itemsForVersion(
+            score.evaluation.checklistVersionId,
+          ))
+            if (store.answers.getAnswer(
+                  evaluationId: score.evaluation.id,
+                  itemId: item.id,
+                )
+                case final answer?)
+              if (answer.value == AnswerValue.p ||
+                  answer.value == AnswerValue.nc)
+                {
+                  'partCode': score.evaluation.partCode,
+                  'code': item.code,
+                  'question': item.question,
+                  'value': answer.value.name.toUpperCase(),
+                  'improvementAction': answer.improvementAction,
+                  'responsible': answer.responsible,
+                },
+      ],
       'states': result.states.map(
         (state, count) => MapEntry(state.name, count),
       ),

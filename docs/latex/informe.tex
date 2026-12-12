@@ -1,0 +1,95 @@
+\documentclass[12pt,letterpaper]{article}
+\input{comun}
+\begin{document}
+\pagenumbering{gobble}
+\begin{titlepage}\centering
+{\large UNIVERSIDAD DE LAS FUERZAS ARMADAS ESPE\par}
+\vspace{0.5cm}Departamento de Ciencias de la Computación\\Carrera de Ingeniería de Software\par
+\vspace{1.5cm}{\Large\bfseries Informe técnico del sistema ISO-Guía 29110\par}
+\vspace{1cm}Asignatura: Aseguramiento de la Calidad del Software\\NRC / paralelo: 36844 / 5\\Docente: Ing. Diego Gamboa, Mgtr.\par
+\vspace{1cm}Alexander Ñacato\\Leidy Saraguro\\Jerson Llumiquinga\\Ariel Llumiquinga\par
+\vfill Sangolquí, diciembre de 2026\par
+\end{titlepage}
+\pagenumbering{arabic}
+\tableofcontents\newpage
+\section{Resumen}
+ISO-Guía 29110 es un proyecto académico de consulta y autoevaluación dirigido a entidades muy pequeñas. El sistema reúne fichas informativas, fuentes oficiales y un flujo de evaluación con persistencia y cálculo. El presente informe describe el alcance solicitado, la arquitectura implementada y las comprobaciones ejecutadas, distinguiendo las funciones disponibles de las pendientes. Los resultados son de carácter académico y no equivalen a una certificación de conformidad.
+
+\section{Introducción}
+La serie ISO/IEC 29110 aborda perfiles de ciclo de vida para entidades muy pequeñas. Su documento de visión general explica los conceptos y la organización de la familia (ISO/IEC, 2024). La guía del Perfil Básico proporciona orientaciones de gestión e implementación para proyectos de software realizados por un equipo que desarrolla un solo producto, bajo las condiciones de aplicación indicadas por ISO (ISO/IEC, 2025). La actividad ESPE solicita construir una herramienta que facilite la consulta de las partes y documente su evaluación, al tiempo que el equipo aplica prácticas de gestión e implementación al propio proyecto.
+
+\subsection{Objetivo general}
+Desarrollar una aplicación web que facilite la consulta de la familia ISO/IEC 29110 y apoye el registro y la visualización de una autoevaluación documentada de sus partes.
+\subsection{Objetivos específicos}
+\begin{enumerate}
+\item Organizar un catálogo navegable con fichas y referencias a fuentes autorizadas.
+\item Registrar organizaciones, respuestas y evidencias asociadas a listas disponibles.
+\item Calcular y visualizar resultados mediante reglas reproducibles.
+\item Mantener documentación, pruebas y productos de trabajo trazables a la ejecución real del proyecto.
+\end{enumerate}
+\subsection{Alcance y limitaciones}
+La consigna comprende las 14 partes identificadas en su Tabla 6 y los módulos M1 a M7. La aplicación contiene 14 fichas y ofrece para nuevas evaluaciones la versión disponible más reciente de cada lista: 125 preguntas en la instalación inicial. Estas versiones son preliminares; no se ha demostrado su cobertura íntegra frente a los textos normativos. Las versiones anteriores se conservan para consultar evaluaciones existentes. La administración crea nuevas versiones de apartados e ítems sin alterar el historial. Por ello no se afirma cumplimiento normativo íntegro.
+
+\section{Requisitos}
+\subsection{Requisitos funcionales}
+La Tabla 2 de la actividad establece RF-01 a RF-15. La Tabla~\ref{tab:modulos} resume su relación con los módulos; el detalle y los criterios de aceptación están en \texttt{docs/requisitos.md}.
+\begin{longtable}{p{0.13\textwidth}p{0.38\textwidth}p{0.36\textwidth}}
+\caption{Cobertura funcional y situación documentada}\label{tab:modulos}\\\toprule
+Módulo & Capacidad solicitada & Situación observada en el repositorio\\\midrule\endfirsthead
+\toprule Módulo & Capacidad solicitada & Situación observada\\\midrule\endhead
+M1--M3 & Biblioteca, fichas, mapa, búsqueda y acceso autorizado. & Catálogo y enlaces implementados; las fichas reflejan los estados editoriales comprobados; el cotejo detallado de listas sigue abierto.\\
+M4 & Organizaciones, listas, respuestas e información de evidencia. & Existen 14 listas con estados distintos; admite archivos; falta el contraste de tareas normativas.\\
+M5 & Cálculo, estados, gráficos y brechas. & Servicio de cálculo, tablero y acciones de mejora implementados; falta una prueba visual en navegador.\\
+M6 & Reportes de resultados. & Exportación CSV implementada; falta generar y cotejar una evaluación de ejemplo de extremo a extremo.\\
+M7 & Administración de contenido y usuarios por rol. & Gestión de cuentas y creación versionada de normas, apartados e ítems, limitada a versiones preliminares.\\\bottomrule
+\end{longtable}
+\subsection{Requisitos de calidad}
+La guía solicita usabilidad, persistencia, seguridad, rendimiento, mantenibilidad, portabilidad y accesibilidad. La arquitectura separa interfaz, servicio y datos; las contraseñas se almacenan mediante una función de derivación y las operaciones protegidas requieren sesión. Esas decisiones no sustituyen las pruebas empíricas de seguridad, accesibilidad, rendimiento e instalación en otro equipo, todavía pendientes de registro.
+
+\section{Diseño y arquitectura}
+\subsection{Componentes}
+La presentación se implementa en Flutter Web; el servicio HTTP está escrito en Dart y utiliza Shelf; SQLite guarda organizaciones, versiones de listas, evaluaciones, respuestas, eventos, usuarios y sesiones. Flutter Web permite distribuir una aplicación Dart a través del navegador (Flutter, s. f.). La elección reduce el número de lenguajes del cliente y del servicio; SQLite simplifica una instalación local, aunque requiere definir respaldo, acceso y operación segura antes de un uso compartido.
+
+El navegador solicita datos al servicio del mismo origen. El servicio valida sesión, permisos y datos de entrada; las reglas de puntuación consultan respuestas persistidas. Los recursos informativos de las 14 fichas se cargan desde archivos incluidos en la aplicación. La administración del catálogo crea versiones preliminares persistidas en SQLite; el formulario mantiene historial y no edita versiones evaluadas.
+
+\subsection{Modelo de datos}
+Una organización puede tener varias evaluaciones. Cada evaluación pertenece a una organización y referencia una versión de lista; cada versión agrupa ítems. Una evaluación puede registrar una respuesta vigente por ítem y cada modificación puede generar eventos históricos. Las cuentas de usuario tienen roles y sesiones. Una respuesta conserva responsable, fecha, observación, acción de mejora, vínculo de evidencia y motivo de no aplicación cuando se proporciona. Los archivos adjuntos se guardan en SQLite con autor y fecha y su descarga requiere sesión.
+
+\subsection{Regla de cálculo}
+Sea $C$ el número de respuestas conformes, $P$ las parciales, $T$ el total de ítems y $NA$ los no aplicables. Cuando existe denominador, la fórmula acordada es:
+\[\text{Cumplimiento}=\frac{C+0{,}5P}{T-NA}\times100.\]
+Los ítems pendientes permanecen en el total y los NA se excluyen. Si todos son NA no hay porcentaje. La clasificación usa el valor sin redondear; el redondeo se limita a la presentación. Una respuesta conforme sin evidencia afecta la clasificación final según las decisiones registradas en \texttt{docs/requisitos.md}. El porcentaje no constituye un dictamen de certificación.
+
+\section{Implementación y seguridad}
+El servicio utiliza sesiones revocables y separa roles de administrador, evaluador y consultor. Las operaciones de escritura verifican permisos y protección CSRF; las respuestas y su historial se guardan de forma transaccional. El reporte CSV se genera con datos persistidos, exige sesión y neutraliza entradas de texto que puedan interpretarse como fórmulas en hojas de cálculo. La protección del despliegue real, el aislamiento entre organizaciones y la configuración HTTPS deben verificarse según el entorno utilizado.
+
+\section{Verificación}
+Las siguientes comprobaciones se ejecutaron entre el 11 y 12 de diciembre de 2026 sobre la copia de trabajo basada en el commit \texttt{3fd2da0}, con cambios locales no confirmados. No equivalen a una prueba de aceptación del cliente ni a una medición de calidad completa.
+\begin{itemize}
+\item \texttt{dart test}, en \texttt{server/}: 28 pruebas aprobadas, incluida la administración de catálogo con permisos y versionado.
+\item \texttt{flutter test --no-pub}, en \texttt{app/}: 28 pruebas aprobadas, incluida la creación de una versión preliminar desde la interfaz.
+\item \texttt{dart analyze} y \texttt{flutter analyze --no-pub}: sin problemas informados.
+\item \texttt{flutter build web --no-pub}: compilación completada tras incluir la fuente Cupertino; no hubo advertencia por icono faltante. Flutter informa una compilación de prueba Wasm y la reducción esperada de fuentes mediante tree-shaking.
+\item Siete fuentes \LaTeX{} compiladas con Tectonic 0.17.0. El motor utilizó fuentes de Windows y registró advertencias de ajuste tipográfico; la inspección visual de todas las páginas sigue pendiente.
+\end{itemize}
+Las pruebas cubren autenticación, permisos, persistencia, cálculo, catálogo, adjuntos, administración versionada y exportación mediante solicitudes HTTP simuladas y pruebas de widgets. El navegador de control no estuvo disponible en esta sesión; por ello no se realizó la prueba de aceptación visual en un navegador real. No se ha probado una instalación en otro equipo ni se ha registrado aceptación del cliente para esta copia de trabajo.
+
+\section{Gestión del proyecto y trazabilidad}
+El enunciado, plan, requisitos, diseño y seguimiento se conservan en \texttt{docs/}. Las actividades GP.1--GP.4 e IS.1--IS.6 se relacionan con artefactos y vacíos en el índice de evidencias. Las actas, decisiones, informes y aprobaciones deben reflejar hechos reales, participantes y versiones verificables. Un formato sin completar no demuestra que se haya realizado la actividad.
+
+\section{Conclusiones y trabajo pendiente}
+El proyecto cuenta con una base funcional y pruebas automatizadas para sus componentes principales. La administración de cuentas y catálogo está integrada; las versiones nuevas de listas quedan preliminares. Siguen abiertas la trazabilidad de cada ítem contra texto autorizado, la demostración en navegador y otro equipo, la aceptación del cliente y la revisión visual de los documentos. La matriz de contraste en \texttt{docs/catalogo/contraste\_fuentes\_normativas\_2026-12-11.md} registra los estados editoriales vigentes y evita atribuir exhaustividad que no se ha verificado.
+
+\section{Declaración de uso de inteligencia artificial}
+Se utilizó asistencia de IA generativa para examinar archivos, contrastar metadatos públicos, preparar código y pruebas, y redactar y organizar borradores de documentación. Las pruebas y sus resultados citados corresponden a ejecuciones registradas en la sesión de trabajo. El equipo debe revisar las afirmaciones y completar esta declaración con cualquier otro uso real de IA antes de la entrega.
+
+\section*{Referencias}
+Flutter. (s. f.). \textit{Web support for Flutter}.\\
+\url{https://docs.flutter.dev/platform-integration/web}
+
+ISO/IEC. (2024). \textit{Systems and software engineering — Lifecycle profiles for very small entities (VSEs) — Part 1-1: Overview} (ISO/IEC 29110-1-1:2024). \url{https://www.iso.org/standard/85337.html}
+
+ISO/IEC. (2025). \textit{Systems and software engineering — Life cycle profiles for very small entities (VSEs) — Part 5-1-2: Software engineering guidelines for the generic Basic profile} (ISO/IEC 29110-5-1-2:2025). \url{https://www.iso.org/standard/82669.html}
+
+Universidad de las Fuerzas Armadas ESPE. (2026). \textit{Guía de actividad proyecto final parcial 2: Desarrollo del sistema ISO-Guía 29110}. Material de la asignatura.
+\end{document}

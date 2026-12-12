@@ -21,6 +21,16 @@ void main() {
             'averagePercent': 50,
             'includedNorms': 2,
             'gaps': 1,
+            'gapDetails': [
+              {
+                'partCode': '29110-3-1',
+                'code': 'GP.1',
+                'question': '¿Existe un plan?',
+                'value': 'NC',
+                'improvementAction': 'Preparar plan',
+                'responsible': 'Ana',
+              },
+            ],
             'states': {'starting': 1, 'compliant': 1},
             'latest': [
               {
@@ -83,6 +93,9 @@ void main() {
     expect(find.text('2 partes evaluadas · 1 brecha'), findsOneWidget);
     expect(find.textContaining('ISO/IEC 29110-3-1'), findsOneWidget);
     expect(find.textContaining('ISO/IEC 29110-5-3'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Acción: Preparar plan'), 300);
+    expect(find.text('¿Existe un plan?'), findsOneWidget);
+    expect(find.text('Acción: Preparar plan'), findsOneWidget);
     expect(find.text('Rangos académicos de la actividad.'), findsOneWidget);
     client.close();
   });

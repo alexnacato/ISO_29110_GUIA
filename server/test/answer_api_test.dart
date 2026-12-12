@@ -80,9 +80,19 @@ void main() {
       );
 
       final first = await handler(
-        _request('PUT', path, login: admin, csrf: true, body: _body('C')),
+        _request(
+          'PUT',
+          path,
+          login: admin,
+          csrf: true,
+          body: {..._body('P'), 'improvementAction': 'Actualizar el plan'},
+        ),
       );
       expect(first.statusCode, 200);
+      expect(
+        (jsonDecode(await first.readAsString()) as Map)['improvementAction'],
+        'Actualizar el plan',
+      );
       final second = await handler(
         _request(
           'PUT',
@@ -121,7 +131,8 @@ void main() {
           (jsonDecode(await history.readAsString())
                   as Map<String, dynamic>)['history']
               as List<dynamic>;
-      expect(events.map((event) => event['value']), ['C', 'NA']);
+      expect(events.map((event) => event['value']), ['P', 'NA']);
+      expect(events.first['improvementAction'], 'Actualizar el plan');
       expect(events.last['changedBy'], 'Alexander');
 
       final items = await handler(
@@ -139,6 +150,10 @@ void main() {
       expect(
         itemList.single['source'],
         'Dato de prueba, no contenido aprobado',
+      );
+      expect(
+        itemList.single['sourceUrl'],
+        'https://www.iso.org/standard/82669.html',
       );
     } finally {
       store.close();

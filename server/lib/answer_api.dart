@@ -6,6 +6,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'answer_store.dart';
 import 'auth_store.dart';
 import 'evaluation_store.dart';
+import 'official_sources.dart';
 import 'request_security.dart';
 
 /// Ítems y respuestas de una evaluación revisada.
@@ -21,8 +22,105 @@ class AnswerApi {
       ..get('/api/evaluations/<id>/answers', _answers)
       ..get('/api/evaluations/<id>/answers/<itemId>', _answer)
       ..put('/api/evaluations/<id>/answers/<itemId>', _saveAnswer)
+      ..get('/api/evaluations/<id>/answers/<itemId>/attachments', _attachments)
+      ..post('/api/evaluations/<id>/answers/<itemId>/attachments', _upload)
+      ..get(
+        '/api/evaluations/<id>/answers/<itemId>/attachments/<fileId>',
+        _download,
+      )
       ..get('/api/evaluations/<id>/answers/<itemId>/history', _history);
     return router.call;
+  }
+
+  Response _attachments(Request request, String id, String itemId) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null ||
+        store.answers.getAnswer(evaluationId: ids.$1, itemId: ids.$2) == null) {
+      return _json(404, {'error': 'Respuesta no encontrada.'});
+    }
+    return _json(200, {
+      'attachments': store.answers.attachmentsFor(ids.$1, ids.$2),
+    });
+  }
+
+  Future<Response> _upload(Request request, String id, String itemId) async {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null) return _json(400, {'error': 'ID inválido.'});
+    const maximum = 5 * 1024 * 1024;
+    if ((request.contentLength ?? 0) > 7 * 1024 * 1024)
+      return _json(413, {'error': 'Archivo demasiado grande.'});
+    final bytes = <int>[];
+    await for (final chunk in request.read()) {
+      if (bytes.length + chunk.length > 7 * 1024 * 1024)
+        return _json(413, {'error': 'Archivo demasiado grande.'});
+      bytes.addAll(chunk);
+    }
+    try {
+      final body = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      final filename = body['filename'];
+      final encoded = body['contentBase64'];
+      if (filename is! String ||
+          encoded is! String ||
+          !RegExp(
+            r'^[\p{L}\p{N} _.-]{1,120}\.(pdf|png|jpg|jpeg|txt|csv|xlsx|docx)$',
+            unicode: true,
+            caseSensitive: false,
+          ).hasMatch(filename) ||
+          filename.contains('..')) {
+        return _json(400, {'error': 'Nombre o tipo de archivo no permitido.'});
+      }
+      final content = base64Decode(encoded);
+      if (content.isEmpty || content.length > maximum)
+        return _json(413, {'error': 'Archivo vacío o demasiado grande.'});
+      final fileId = store.answers.addAttachment(
+        evaluationId: ids.$1,
+        itemId: ids.$2,
+        filename: filename,
+        content: content,
+        createdBy: security.session(request)!.user.displayName,
+      );
+      return _json(201, {'id': fileId, 'filename': filename});
+    } on FormatException {
+      return _json(400, {'error': 'Contenido de archivo inválido.'});
+    } on TypeError {
+      return _json(400, {'error': 'Datos de archivo inválidos.'});
+    } on ArgumentError {
+      return _json(404, {'error': 'Guarde primero la respuesta.'});
+    } on StateError {
+      return _json(409, {'error': 'La evaluación está finalizada.'});
+    }
+  }
+
+  Response _download(Request request, String id, String itemId, String fileId) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    final parsedFile = int.tryParse(fileId);
+    if (ids == null || parsedFile == null || parsedFile < 1)
+      return _json(400, {'error': 'ID inválido.'});
+    final content = store.answers.attachmentContent(ids.$1, ids.$2, parsedFile);
+    if (content == null) return _json(404, {'error': 'Archivo no encontrado.'});
+    final metadata = store.answers
+        .attachmentsFor(ids.$1, ids.$2)
+        .firstWhere((file) => file['id'] == parsedFile);
+    final originalName = metadata['filename'] as String;
+    final extension = originalName
+        .substring(originalName.lastIndexOf('.'))
+        .toLowerCase();
+    return Response.ok(
+      content,
+      headers: {
+        'content-type': 'application/octet-stream',
+        'content-disposition':
+            'attachment; filename="evidencia-$parsedFile$extension"',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+      },
+    );
   }
 
   Response _answers(Request request, String id) {
@@ -50,7 +148,7 @@ class AnswerApi {
     return _json(200, {
       'items': store.answers
           .itemsForVersion(evaluation.checklistVersionId)
-          .map(_itemJson)
+          .map((item) => _itemJson(item, evaluation.partCode))
           .toList(),
     });
   }
@@ -89,6 +187,8 @@ class AnswerApi {
         body['observedAt'] is! String ||
         body['observation'] is! String ||
         (body['evidenceUrl'] != null && body['evidenceUrl'] is! String) ||
+        (body['improvementAction'] != null &&
+            body['improvementAction'] is! String) ||
         (body['naReason'] != null && body['naReason'] is! String)) {
       return _json(400, {'error': 'Datos de respuesta inválidos.'});
     }
@@ -110,6 +210,7 @@ class AnswerApi {
         observation: body['observation'] as String,
         evidenceUrl: body['evidenceUrl'] as String?,
         naReason: body['naReason'] as String?,
+        improvementAction: body['improvementAction'] as String? ?? '',
         changedBy: security.session(request)!.user.displayName,
       );
       return _json(200, _answerJson(answer));
@@ -173,7 +274,7 @@ class AnswerApi {
     }
   }
 
-  Map<String, Object> _itemJson(ChecklistItem item) => {
+  Map<String, Object> _itemJson(ChecklistItem item, String partCode) => {
     'id': item.id,
     'code': item.code,
     'process': item.process,
@@ -181,6 +282,8 @@ class AnswerApi {
     'expectedEvidence': item.expectedEvidence,
     'responsibleRole': item.responsibleRole,
     'source': item.source,
+    if ((item.sourceUrl ?? officialSources[partCode]) case final sourceUrl?)
+      'sourceUrl': sourceUrl,
   };
 
   Map<String, Object?> _answerJson(Answer value) => {
@@ -193,6 +296,7 @@ class AnswerApi {
     'observation': value.observation,
     'evidenceUrl': value.evidenceUrl,
     'naReason': value.naReason,
+    'improvementAction': value.improvementAction,
     'updatedAt': value.updatedAt.toIso8601String(),
   };
 
@@ -204,6 +308,7 @@ class AnswerApi {
     'observation': value.observation,
     'evidenceUrl': value.evidenceUrl,
     'naReason': value.naReason,
+    'improvementAction': value.improvementAction,
     'changedBy': value.changedBy,
     'changedAt': value.changedAt.toIso8601String(),
   };

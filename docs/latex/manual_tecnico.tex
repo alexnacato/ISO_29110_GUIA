@@ -1,0 +1,40 @@
+\documentclass[12pt,letterpaper]{article}
+\input{comun}
+\usepackage{listings}
+\lstset{basicstyle=\small\ttfamily,breaklines=true,columns=fullflexible}
+\title{Manual técnico de instalación y operación\\\large ISO-Guía 29110}
+\author{Equipo del proyecto}
+\date{Versión de trabajo: 12 de diciembre de 2026}
+\begin{document}\maketitle\tableofcontents\newpage
+\section{Arquitectura y requisitos}
+La solución utiliza Flutter Web para la interfaz, Dart y Shelf para el servicio y SQLite para persistencia. El repositorio contiene \texttt{app/}, \texttt{server/} y \texttt{docs/}. Se requieren los SDK compatibles con los archivos \texttt{pubspec.yaml}, conectividad para instalar dependencias si no están en caché, un navegador y permisos de escritura en el directorio elegido para la base. La instalación en otro equipo permanece pendiente de comprobación.
+\section{Preparación de la aplicación}
+Desde PowerShell, situado en la raíz del repositorio:
+\begin{lstlisting}
+cd app
+flutter pub get
+flutter analyze
+flutter test
+flutter build web
+cd ..
+\end{lstlisting}
+La compilación genera \texttt{app/build/web/}. Para probar la aplicación completa, sírvala desde el servicio; un servidor de desarrollo Flutter aislado no aporta las rutas de la API.
+\section{Preparación e inicio del servicio}
+\begin{lstlisting}
+cd server
+dart pub get
+dart analyze
+dart test
+dart run bin/init_admin.dart .\datos.sqlite admin "Administrador"
+dart run bin/serve.dart .\datos.sqlite ..\app\build\web
+\end{lstlisting}
+El comando inicial solicita la contraseña de manera interactiva y solo permite crear el primer administrador una vez por base. Conserve la contraseña fuera del repositorio. Abra \texttt{http://127.0.0.1:8080} en el mismo equipo. El servicio usa ese puerto y dirección por defecto. Las variables \texttt{ISO29110\_PORT}, \texttt{ISO29110\_BIND\_ADDRESS} y \texttt{ISO29110\_SECURE\_COOKIES} permiten ajustar la operación; consulte \texttt{server/README.md} antes de exponer el servicio.
+\section{Datos y funcionamiento}
+La base almacena usuarios, organizaciones, listas, evaluaciones, respuestas y adjuntos. El servidor instala al arrancar 14 listas sin duplicarlas: dos con revisión registrada por el equipo, una parcial y once preliminares. El registro de revisión del equipo no equivale a una comprobación de cobertura normativa. Las versiones del administrador también son preliminares. El servicio ofrece un reporte CSV por evaluación persistida y exige sesión para descargarlo.
+\section{Seguridad, respaldo y recuperación}
+No incorpore bases, contraseñas, tokens ni cuentas reales a Git. Para acceso remoto, configure un proxy HTTPS y cookies seguras y verifique la configuración efectiva. Detenga el servicio antes de copiar la base SQLite a una ubicación autorizada. Una copia no equivale a una restauración probada: verifique su apertura y contenido en un entorno independiente sin sobrescribir la base operativa. La separación por organización y el despliegue público requieren revisión adicional antes de usar datos reales.
+\section{Verificación y diagnóstico}
+Ejecute las pruebas y análisis indicados, registre fecha, versión, entorno y resultados. Verifique que el servidor arranque, la sesión funcione, el catálogo abra y una evaluación con lista disponible se guarde, reabra y exporte. Si el puerto está ocupado, cambie \texttt{ISO29110\_PORT}; si falla la compilación de Flutter, compruebe el SDK y las dependencias. Registre errores con pasos de reproducción sin divulgar credenciales.
+\section{Limitaciones de esta versión}
+La administración permite crear normas y nuevas versiones preliminares con sus apartados e ítems; estas operaciones requieren rol administrador y CSRF. El ítem puede registrar una cita y una URL HTTPS opcional que se muestra en la evaluación. La columna opcional \texttt{source\_url} se añade por migración compatible a bases existentes. Los cambios no reescriben versiones ya evaluadas. No se dispone de un flujo para certificar que una lista cubre íntegramente un texto normativo. Los adjuntos de hasta 5 MB se guardan en SQLite con autor y fecha y se incluyen en el respaldo. El contraste de fuentes, los resultados de pruebas y las comprobaciones pendientes figuran en \texttt{docs/catalogo/contraste\_fuentes\_normativas\_2026-12-11.md} y \texttt{evidencias.tex}.
+\end{document}

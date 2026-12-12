@@ -95,6 +95,9 @@ class ScoreService {
   ScoreItem _scoreItem(ChecklistItem item, Answer? answer) => ScoreItem(
     process: item.process,
     value: answer?.value,
-    hasEvidence: answer?.evidenceUrl?.isNotEmpty ?? false,
+    hasEvidence:
+        answer != null &&
+        ((answer.evidenceUrl?.isNotEmpty ?? false) ||
+            store.answers.hasAttachments(answer.id)),
   );
 }

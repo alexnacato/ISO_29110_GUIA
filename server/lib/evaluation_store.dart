@@ -144,15 +144,75 @@ class EvaluationStore {
       .map(ReviewedChecklist.fromRow)
       .toList(growable: false);
 
+  List<ReviewedChecklist> availableChecklists() => _db
+      .select('''
+    SELECT c.id, c.part_code, c.version, c.reviewed_at, COUNT(i.id) AS item_count
+    FROM checklist_versions c LEFT JOIN checklist_items i ON i.checklist_version_id = c.id
+    WHERE c.reviewed_at IS NOT NULL OR c.version LIKE 'preliminar-%'
+    GROUP BY c.id ORDER BY c.part_code, c.id DESC
+  ''')
+      .map(ReviewedChecklist.fromRow)
+      .toList(growable: false);
+
+  /// La versión más reciente disponible por parte para nuevas evaluaciones.
+  /// Las versiones anteriores siguen vinculadas a sus evaluaciones existentes.
+  List<ReviewedChecklist> currentChecklists() {
+    final seen = <String>{};
+    return availableChecklists()
+        .where((checklist) => seen.add(checklist.partCode))
+        .toList(growable: false);
+  }
+
+  /// Catálogo administrable. Cada versión conserva sus ítems, incluso si ya
+  /// existen evaluaciones que la usan.
+  List<Map<String, Object?>> catalogForAdministration() => _db
+      .select('''
+        SELECT c.id, c.part_code, c.version, c.reviewed_at,
+               COUNT(i.id) AS item_count
+        FROM checklist_versions c LEFT JOIN checklist_items i
+          ON i.checklist_version_id = c.id
+        GROUP BY c.id ORDER BY c.part_code, c.id DESC
+      ''')
+      .map((row) {
+        final versionId = row['id'] as int;
+        return <String, Object?>{
+          'id': versionId,
+          'partCode': row['part_code'],
+          'version': row['version'],
+          'reviewedAt': row['reviewed_at'],
+          'itemCount': row['item_count'],
+          'sections': answers
+              .itemsForVersion(versionId)
+              .map(
+                (item) => {
+                  'code': item.code,
+                  'section': item.process,
+                  'question': item.question,
+                  'expectedEvidence': item.expectedEvidence,
+                  'responsibleRole': item.responsibleRole,
+                  'source': item.source,
+                  'sourceUrl': item.sourceUrl,
+                },
+              )
+              .toList(growable: false),
+        };
+      })
+      .toList(growable: false);
+
   /// Registra una versión revisada en el equipo antes de habilitar evaluaciones.
   int registerReviewedChecklist({
     required String partCode,
     required String version,
-    required DateTime reviewedAt,
+    required DateTime? reviewedAt,
     required List<ChecklistItemDraft> items,
   }) {
     if (partCode.trim().isEmpty || version.trim().isEmpty) {
       throw ArgumentError('Código y versión son obligatorios.');
+    }
+    if (reviewedAt == null && !version.startsWith('preliminar-')) {
+      throw ArgumentError(
+        'Una lista sin revisión debe identificarse como preliminar.',
+      );
     }
     if (items.isEmpty ||
         items.any(
@@ -170,15 +230,19 @@ class EvaluationStore {
       _db.execute(
         'INSERT INTO checklist_versions (part_code, version, reviewed_at) '
         'VALUES (?, ?, ?)',
-        [partCode.trim(), version.trim(), reviewedAt.toUtc().toIso8601String()],
+        [
+          partCode.trim(),
+          version.trim(),
+          reviewedAt?.toUtc().toIso8601String(),
+        ],
       );
       final versionId = _lastId;
       for (final item in items) {
         _db.execute(
           '''
           INSERT INTO checklist_items (checklist_version_id, code, process,
-            question, expected_evidence, responsible_role, source)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+            question, expected_evidence, responsible_role, source, source_url)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ''',
           [
             versionId,
@@ -188,6 +252,7 @@ class EvaluationStore {
             item.expectedEvidence.trim(),
             item.responsibleRole.trim(),
             item.source.trim(),
+            item.sourceUrl?.trim(),
           ],
         );
       }
@@ -212,10 +277,14 @@ class EvaluationStore {
       throw ArgumentError.value(organizationId, 'organizationId');
     }
     final checklist = _db.select(
-      'SELECT reviewed_at FROM checklist_versions WHERE id = ?',
+      'SELECT reviewed_at, version FROM checklist_versions WHERE id = ?',
       [checklistVersionId],
     );
-    if (checklist.isEmpty || checklist.single['reviewed_at'] == null) {
+    if (checklist.isEmpty ||
+        (checklist.single['reviewed_at'] == null &&
+            !(checklist.single['version'] as String).startsWith(
+              'preliminar-',
+            ))) {
       throw StateError('La lista debe estar revisada antes de evaluar.');
     }
     final now = DateTime.now().toUtc().toIso8601String();
@@ -338,14 +407,16 @@ class ReviewedChecklist {
   final int id;
   final String partCode;
   final String version;
-  final DateTime reviewedAt;
+  final DateTime? reviewedAt;
   final int itemCount;
 
   factory ReviewedChecklist.fromRow(Row row) => ReviewedChecklist(
     id: row['id'] as int,
     partCode: row['part_code'] as String,
     version: row['version'] as String,
-    reviewedAt: DateTime.parse(row['reviewed_at'] as String),
+    reviewedAt: row['reviewed_at'] == null
+        ? null
+        : DateTime.parse(row['reviewed_at'] as String),
     itemCount: row['item_count'] as int,
   );
 }

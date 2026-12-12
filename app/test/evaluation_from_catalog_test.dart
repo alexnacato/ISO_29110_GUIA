@@ -33,7 +33,7 @@ void main() {
       if (path == '/api/organizations/1/evaluations' &&
           request.method == 'GET') {
         return http.Response(
-          '{"evaluations":[{"id":7,"partCode":"29110-5-1-2","status":"in_progress","createdAt":"2026-12-06T12:00:00Z"}]}',
+          '{"evaluations":[{"id":7,"partCode":"29110-5-1-2","status":"in_progress","listVersion":"1","createdAt":"2026-12-06T12:00:00Z"}]}',
           200,
         );
       }

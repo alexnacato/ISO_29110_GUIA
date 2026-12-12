@@ -15,12 +15,12 @@ $parts = [ordered]@{
     '29110-3-2' = @{ edition = '2018 (enmienda 2025)'; access = 'paid' }
     '29110-5-1-1' = @{ edition = '2025'; access = 'free' }
     '29110-5-1-2' = @{ edition = '2025'; access = 'free' }
-    '29110-5-1-3' = @{ edition = '2017'; access = 'paid' }
-    '29110-5-1-4' = @{ edition = '2018'; access = 'paid' }
-    '29110-5-3' = @{ edition = '2018'; access = 'paid' }
+    '29110-5-1-3' = @{ edition = 'TR 2017; reemplazo en publicación (2026-12)'; access = 'paid'; sourceUrl = 'https://www.iso.org/standard/86298.html' }
+    '29110-5-1-4' = @{ edition = 'TR 2018; reemplazo en publicación (2026-12)'; access = 'paid'; sourceUrl = 'https://www.iso.org/standard/86299.html' }
+    '29110-5-3' = @{ edition = 'TR 2018; reemplazo en publicación (2026-12)'; access = 'paid'; sourceUrl = 'https://www.iso.org/standard/86302.html' }
     '29110-5-4' = @{ edition = '2025'; access = 'free' }
-    '29110-5-6-1' = @{ edition = '2015'; access = 'free' }
-    '29110-5-6-2' = @{ edition = '2014'; access = 'free' }
+    '29110-5-6-1' = @{ edition = 'TR 2015; reemplazo en publicación (2026-12)'; access = 'free'; sourceUrl = 'https://www.iso.org/standard/86341.html' }
+    '29110-5-6-2' = @{ edition = 'TR 2014; reemplazo en publicación (2026-12)'; access = 'free'; sourceUrl = 'https://www.iso.org/standard/86342.html' }
 }
 
 function Section([string]$document, [string[]]$headings) {
@@ -83,7 +83,7 @@ foreach ($code in $parts.Keys) {
         content = Plain (Section $document @('Contenido principal que se pudo verificar', 'Contenido principal verificado'))
         relationships = Plain $relationships
         citation = Plain (Section $document @('Referencia bibliográfica', 'Referencias bibliográficas'))
-        sourceUrl = $source.Groups[1].Value
+        sourceUrl = if ($parts[$code].sourceUrl) { $parts[$code].sourceUrl } else { $source.Groups[1].Value }
         consultedOn = $consulted.Groups[1].Value
         access = $parts[$code].access
         reviewStatus = $reviewStatus

@@ -1,0 +1,62 @@
+\documentclass[12pt,landscape]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[margin=2cm]{geometry}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\pagestyle{empty}
+\newcommand{\diapositiva}[1]{\clearpage\noindent{\LARGE\bfseries #1}\par\vspace{0.8cm}\Large}
+\begin{document}\Large
+\begin{center}
+\vspace*{1cm}{\Huge\bfseries ISO-Guía 29110}\par\vspace{0.5cm}
+Biblioteca digital y autoevaluación académica\par\vspace{1cm}
+Alexander Ñacato · Leidy Saraguro · Jerson Llumiquinga · Ariel Llumiquinga\par\vspace{0.5cm}
+Universidad de las Fuerzas Armadas ESPE
+\end{center}
+\diapositiva{Necesidad y objetivo}
+\begin{itemize}
+\item Facilitar a entidades muy pequeñas la consulta de ISO/IEC 29110.
+\item Registrar respuestas y evidencias de una autoevaluación.
+\item Visualizar resultados y conservar productos del proyecto.
+\end{itemize}
+\diapositiva{Familia y fuentes}
+\begin{itemize}
+\item El catálogo contempla las 14 partes de la guía académica.
+\item La parte 1-1 presenta conceptos generales; la 5-1-2 orienta el Perfil Básico.
+\item ISO indica que la edición 2025 de 5-1-2 sustituyó la de 2011.
+\end{itemize}
+\normalsize Fuentes: \url{https://www.iso.org/standard/85337.html} y \url{https://www.iso.org/standard/82669.html}.
+\diapositiva{Arquitectura}
+\begin{center}Navegador / Flutter Web $\longleftrightarrow$ Servicio Dart / Shelf $\longleftrightarrow$ SQLite\end{center}
+\begin{itemize}
+\item Interfaz de biblioteca, evaluaciones y tablero.
+\item Servicio con sesiones, permisos, persistencia y cálculo.
+\item Reporte CSV basado en respuestas guardadas.
+\end{itemize}
+\diapositiva{Cálculo académico}
+\[\frac{C+0{,}5P}{T-NA}\times100\]
+\begin{itemize}
+\item C: cumple; P: parcial; NC: no cumple; NA: no aplica.
+\item Los pendientes cuentan en el total; NA se excluye.
+\item Si todos son NA no hay porcentaje. El resultado no es una certificación.
+\end{itemize}
+\diapositiva{Demostración}
+\begin{enumerate}
+\item Ingreso, búsqueda, mapa, ficha y fuente oficial.
+\item Organización y evaluación con listas revisadas o preliminares identificadas.
+\item Respuesta, tablero y CSV si se dispone de datos persistidos.
+\end{enumerate}
+\diapositiva{Verificación y límites del corte}
+\begin{itemize}
+\item Administración de usuarios y versiones de normas, apartados e ítems con estado preliminar.
+\item Matriz de 14 partes y 102 preguntas; el conteo no acredita cobertura normativa exhaustiva.
+\item Pruebas automatizadas de servidor e interfaz; faltan navegador real, otro equipo y aceptación.
+\end{itemize}
+\diapositiva{Gestión y próximos pasos}
+\begin{itemize}
+\item Evidencias: enunciado, plan, requisitos, diseño, seguimiento y pruebas.
+\item Contrastar las listas con textos autorizados y generar el reporte de ejemplo.
+\item Ensayar la demostración y registrar la decisión real del cliente.
+\end{itemize}
+\end{document}

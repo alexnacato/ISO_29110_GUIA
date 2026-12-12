@@ -1,5 +1,7 @@
 # Registro de fuentes oficiales — familia ISO/IEC 29110
 
+> **Actualización editorial al 11 de diciembre de 2026:** la consulta por parte, las ediciones y los reemplazos en etapa de publicación se consolidan en [`contraste_fuentes_normativas_2026-12-11.md`](contraste_fuentes_normativas_2026-12-11.md). La tabla de acceso que sigue conserva el corte anterior del 6 de diciembre; no debe usarse para inferir el estado actual de revisión ni cobertura de las listas.
+
 > **Propósito:** registrar, para cada una de las 14 partes del contenido mínimo, la fuente oficial, su edición, su estado y el tipo de acceso comprobado. Es la base del botón «Descargar o consultar norma» (M3) y de las fichas del catálogo.
 > **Requisitos que atiende:** RD-01 y CA-RD01.2 (resolver el acceso «Verificar» o «Catálogo ISO» de la Tabla 6), RF-04 (CA-04.4 y CA-04.7), RES-04 y RES-05 de `docs/requisitos.md` v1.0.
 

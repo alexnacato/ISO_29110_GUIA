@@ -154,6 +154,35 @@ class _DashboardPageState extends State<DashboardPage> {
         else
           for (final part in score.latest) _partCard(context, part),
         const SizedBox(height: 16),
+        Text(
+          'Brechas y acciones',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        if (score.gapDetails.isEmpty)
+          const Text('No hay brechas registradas en las últimas evaluaciones.')
+        else
+          for (final gap in score.gapDetails)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${gap.partCode} · ${gap.code} · ${gap.value}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(gap.question),
+                    Text('Responsable: ${gap.responsible}'),
+                    Text(
+                      'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
         Text(score.notice, style: Theme.of(context).textTheme.bodySmall),
       ],
     );

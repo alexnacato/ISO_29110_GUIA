@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../session/session_client.dart';
 import 'evaluation_client.dart';
@@ -27,8 +29,10 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   EvaluationScoreRecord? score;
   bool loading = true;
   String? error;
+  bool finalizedHere = false;
 
   bool get canEdit =>
+      !finalizedHere &&
       widget.evaluation.status == 'in_progress' &&
       (widget.session.role == 'administrator' ||
           widget.session.role == 'evaluator');
@@ -43,6 +47,49 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   void dispose() {
     if (widget.client == null) client.close();
     super.dispose();
+  }
+
+  Future<void> _finalize() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Finalizar evaluación'),
+        content: const Text(
+          'Después de finalizar no se podrán modificar las respuestas. ¿Deseas continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar finalización'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => loading = true);
+    try {
+      await client.finalizeEvaluation(
+        widget.evaluation.id,
+        widget.session.csrfToken,
+      );
+      if (mounted) {
+        setState(() {
+          finalizedHere = true;
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo finalizar la evaluación.';
+        });
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -87,6 +134,21 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     await _saveAnswer(item, draft);
   }
 
+  Future<void> _attachments(ChecklistItemRecord item) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _AttachmentsDialog(
+        client: client,
+        evaluationId: widget.evaluation.id,
+        item: item,
+        csrfToken: widget.session.csrfToken,
+        canEdit: canEdit,
+      ),
+    );
+    if (!mounted) return;
+    await _load();
+  }
+
   Future<void> _quickAnswer(ChecklistItemRecord item, String value) =>
       _saveAnswer(
         item,
@@ -97,6 +159,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
           observation: answers[item.id]?.observation ?? '',
           evidenceUrl: answers[item.id]?.evidenceUrl,
           naReason: value == 'NA' ? answers[item.id]?.naReason : null,
+          improvementAction: answers[item.id]?.improvementAction ?? '',
         ),
       );
 
@@ -112,6 +175,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         observation: draft.observation,
         evidenceUrl: draft.evidenceUrl,
         naReason: draft.naReason,
+        improvementAction: draft.improvementAction,
         csrfToken: widget.session.csrfToken,
       );
       final updatedScore = await client.score(widget.evaluation.id);
@@ -144,7 +208,27 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ISO/IEC ${widget.evaluation.partCode}')),
+    appBar: AppBar(
+      title: Text('ISO/IEC ${widget.evaluation.partCode}'),
+      actions: [
+        IconButton(
+          tooltip: 'Descargar reporte CSV',
+          icon: const Icon(Icons.download_outlined),
+          onPressed: () async {
+            final uri = Uri.base.resolve(
+              '/api/evaluations/${widget.evaluation.id}/report.csv',
+            );
+            if (!await launchUrl(uri) && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('No se pudo descargar el reporte.'),
+                ),
+              );
+            }
+          },
+        ),
+      ],
+    ),
     body: loading
         ? const Center(child: CircularProgressIndicator())
         : error != null
@@ -160,6 +244,39 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         : ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'Autoevaluación académica: una revisión interna de la lista no confirma que cubra todas las tareas normativas ni constituye una certificación.',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (widget.evaluation.listVersion.contains('parcial') ||
+                  widget.evaluation.listVersion.contains('preliminar')) ...[
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Lista parcial o preliminar: el resultado solo cubre los ítems disponibles; faltan tareas por verificar.',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (canEdit)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _finalize,
+                    icon: const Icon(Icons.task_alt),
+                    label: const Text('Finalizar evaluación'),
+                  ),
+                )
+              else if (finalizedHere || widget.evaluation.status == 'finalized')
+                const Text('Evaluación finalizada'),
+              const SizedBox(height: 16),
               if (score != null) ...[
                 Text(
                   '${score!.percent?.toStringAsFixed(1) ?? '—'} % · '
@@ -180,6 +297,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
               else
                 for (final item in items)
                   Card(
+                    margin: const EdgeInsets.only(bottom: 12),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -195,6 +313,13 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                           Text('Evidencia esperada: ${item.expectedEvidence}'),
                           Text('Rol responsable: ${item.responsibleRole}'),
                           Text('Fuente: ${item.source}'),
+                          if (item.sourceUrl != null)
+                            TextButton.icon(
+                              onPressed: () =>
+                                  launchUrl(Uri.parse(item.sourceUrl!)),
+                              icon: const Icon(Icons.open_in_new, size: 18),
+                              label: const Text('Consultar catálogo oficial'),
+                            ),
                           const SizedBox(height: 8),
                           Text(
                             'Respuesta: ${answers[item.id]?.value ?? 'Sin responder'}',
@@ -206,10 +331,19 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                             ),
                             if (answer.observation.isNotEmpty)
                               Text('Observación: ${answer.observation}'),
+                            if (answer.improvementAction.isNotEmpty)
+                              Text(
+                                'Acción de mejora: ${answer.improvementAction}',
+                              ),
                             if (answer.evidenceUrl != null)
                               Text('Evidencia: ${answer.evidenceUrl}'),
                             if (answer.naReason != null)
                               Text('Motivo NA: ${answer.naReason}'),
+                            TextButton.icon(
+                              onPressed: () => _attachments(item),
+                              icon: const Icon(Icons.attach_file),
+                              label: const Text('Archivos de evidencia'),
+                            ),
                           ],
                           if (canEdit) ...[
                             Wrap(
@@ -222,6 +356,21 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                                   ('NA', 'No aplica'),
                                 ])
                                   OutlinedButton(
+                                    style: answers[item.id]?.value == option.$1
+                                        ? OutlinedButton.styleFrom(
+                                            backgroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .primaryContainer,
+                                            foregroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer,
+                                            side: BorderSide(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                          )
+                                        : null,
                                     onPressed: () =>
                                         _quickAnswer(item, option.$1),
                                     child: Text(option.$2),
@@ -246,6 +395,154 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   );
 }
 
+class _AttachmentsDialog extends StatefulWidget {
+  const _AttachmentsDialog({
+    required this.client,
+    required this.evaluationId,
+    required this.item,
+    required this.csrfToken,
+    required this.canEdit,
+  });
+  final EvaluationClient client;
+  final int evaluationId;
+  final ChecklistItemRecord item;
+  final String csrfToken;
+  final bool canEdit;
+  @override
+  State<_AttachmentsDialog> createState() => _AttachmentsDialogState();
+}
+
+class _AttachmentsDialogState extends State<_AttachmentsDialog> {
+  List<AttachmentRecord> files = [];
+  bool loading = true;
+  String? error;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final loaded = await widget.client.attachments(
+        widget.evaluationId,
+        widget.item.id,
+      );
+      if (mounted) {
+        setState(() {
+          files = loaded;
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudieron cargar los archivos.';
+        });
+      }
+    }
+  }
+
+  Future<void> _upload() async {
+    try {
+      final selection = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: [
+          'pdf',
+          'png',
+          'jpg',
+          'jpeg',
+          'txt',
+          'csv',
+          'xlsx',
+          'docx',
+        ],
+      );
+      if (selection.isEmpty || !mounted) return;
+      final file = selection.single;
+      final size = await file.length();
+      if (!mounted) return;
+      if (size == null || size == 0 || size > 5 * 1024 * 1024) {
+        setState(() => error = 'Selecciona un archivo de hasta 5 MB.');
+        return;
+      }
+      setState(() {
+        loading = true;
+        error = null;
+      });
+      await widget.client.uploadAttachment(
+        evaluationId: widget.evaluationId,
+        itemId: widget.item.id,
+        filename: file.name,
+        bytes: await file.readAsBytes(),
+        csrfToken: widget.csrfToken,
+      );
+      if (!mounted) return;
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'No se pudo adjuntar el archivo.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Evidencias · ${widget.item.code}'),
+    content: SizedBox(
+      width: 480,
+      child: loading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (error != null) Text(error!),
+                  if (files.isEmpty) const Text('No hay archivos adjuntos.'),
+                  for (final file in files)
+                    ListTile(
+                      title: Text(file.filename),
+                      subtitle: Text('${file.size} bytes'),
+                      trailing: IconButton(
+                        tooltip: 'Descargar evidencia',
+                        icon: const Icon(Icons.download_outlined),
+                        onPressed: () => launchUrl(
+                          widget.client.attachmentUrl(
+                            widget.evaluationId,
+                            widget.item.id,
+                            file.id,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (widget.canEdit)
+                    TextButton.icon(
+                      onPressed: _upload,
+                      icon: const Icon(Icons.upload_file),
+                      label: const Text('Adjuntar archivo'),
+                    ),
+                ],
+              ),
+            ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cerrar'),
+      ),
+    ],
+  );
+}
+
 class _AnswerDraft {
   const _AnswerDraft({
     required this.value,
@@ -253,6 +550,7 @@ class _AnswerDraft {
     required this.observation,
     required this.evidenceUrl,
     required this.naReason,
+    required this.improvementAction,
   });
 
   final String value;
@@ -260,6 +558,7 @@ class _AnswerDraft {
   final String observation;
   final String? evidenceUrl;
   final String? naReason;
+  final String improvementAction;
 }
 
 class _AnswerDialog extends StatefulWidget {
@@ -292,6 +591,9 @@ class _AnswerDialogState extends State<_AnswerDialog> {
   late final naReason = TextEditingController(
     text: widget.current?.naReason ?? '',
   );
+  late final improvementAction = TextEditingController(
+    text: widget.current?.improvementAction ?? '',
+  );
 
   @override
   void dispose() {
@@ -299,6 +601,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
     observation.dispose();
     evidence.dispose();
     naReason.dispose();
+    improvementAction.dispose();
     super.dispose();
   }
 
@@ -336,6 +639,13 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               TextFormField(
                 controller: observation,
                 decoration: const InputDecoration(labelText: 'Observación'),
+                maxLines: 2,
+              ),
+              TextFormField(
+                controller: improvementAction,
+                decoration: const InputDecoration(
+                  labelText: 'Acción de mejora',
+                ),
                 maxLines: 2,
               ),
               TextFormField(
@@ -379,6 +689,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               observation: observation.text.trim(),
               evidenceUrl: evidence.text.trim(),
               naReason: value == 'NA' ? naReason.text.trim() : null,
+              improvementAction: improvementAction.text.trim(),
             ),
           );
         },

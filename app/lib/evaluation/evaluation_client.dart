@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -52,12 +53,14 @@ class EvaluationRecord {
     required this.partCode,
     required this.status,
     required this.createdAt,
+    this.listVersion = '',
   });
 
   final int id;
   final String partCode;
   final String status;
   final DateTime createdAt;
+  final String listVersion;
 
   factory EvaluationRecord.fromJson(Map<String, dynamic> json) =>
       EvaluationRecord(
@@ -65,6 +68,7 @@ class EvaluationRecord {
         partCode: json['partCode'] as String,
         status: json['status'] as String,
         createdAt: DateTime.parse(json['createdAt'] as String),
+        listVersion: json['listVersion'] as String? ?? '',
       );
 }
 
@@ -77,6 +81,7 @@ class ChecklistItemRecord {
     required this.expectedEvidence,
     required this.responsibleRole,
     required this.source,
+    this.sourceUrl,
   });
 
   final int id;
@@ -86,6 +91,7 @@ class ChecklistItemRecord {
   final String expectedEvidence;
   final String responsibleRole;
   final String source;
+  final String? sourceUrl;
 
   factory ChecklistItemRecord.fromJson(Map<String, dynamic> json) =>
       ChecklistItemRecord(
@@ -96,6 +102,7 @@ class ChecklistItemRecord {
         expectedEvidence: json['expectedEvidence'] as String,
         responsibleRole: json['responsibleRole'] as String,
         source: json['source'] as String,
+        sourceUrl: json['sourceUrl'] as String?,
       );
 }
 
@@ -108,6 +115,7 @@ class AnswerRecord {
     required this.observedAt,
     this.evidenceUrl,
     this.naReason,
+    this.improvementAction = '',
   });
 
   final int itemId;
@@ -117,6 +125,7 @@ class AnswerRecord {
   final DateTime observedAt;
   final String? evidenceUrl;
   final String? naReason;
+  final String improvementAction;
 
   factory AnswerRecord.fromJson(Map<String, dynamic> json) => AnswerRecord(
     itemId: json['itemId'] as int,
@@ -126,6 +135,7 @@ class AnswerRecord {
     observedAt: DateTime.parse(json['observedAt'] as String),
     evidenceUrl: json['evidenceUrl'] as String?,
     naReason: json['naReason'] as String?,
+    improvementAction: json['improvementAction'] as String? ?? '',
   );
 }
 
@@ -186,6 +196,32 @@ class PartScoreRecord {
   }
 }
 
+class GapRecord {
+  const GapRecord({
+    required this.partCode,
+    required this.code,
+    required this.question,
+    required this.value,
+    required this.improvementAction,
+    required this.responsible,
+  });
+  final String partCode;
+  final String code;
+  final String question;
+  final String value;
+  final String improvementAction;
+  final String responsible;
+
+  factory GapRecord.fromJson(Map<String, dynamic> json) => GapRecord(
+    partCode: json['partCode'] as String,
+    code: json['code'] as String,
+    question: json['question'] as String,
+    value: json['value'] as String,
+    improvementAction: json['improvementAction'] as String,
+    responsible: json['responsible'] as String,
+  );
+}
+
 class OrganizationScoreRecord {
   const OrganizationScoreRecord({
     required this.averagePercent,
@@ -193,6 +229,7 @@ class OrganizationScoreRecord {
     required this.gaps,
     required this.latest,
     required this.notice,
+    this.gapDetails = const [],
   });
 
   final double? averagePercent;
@@ -200,6 +237,7 @@ class OrganizationScoreRecord {
   final int gaps;
   final List<PartScoreRecord> latest;
   final String notice;
+  final List<GapRecord> gapDetails;
 
   factory OrganizationScoreRecord.fromJson(Map<String, dynamic> json) =>
       OrganizationScoreRecord(
@@ -213,6 +251,26 @@ class OrganizationScoreRecord {
             )
             .toList(growable: false),
         notice: json['notice'] as String,
+        gapDetails: (json['gapDetails'] as List<dynamic>? ?? [])
+            .map((entry) => GapRecord.fromJson(entry as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+class AttachmentRecord {
+  const AttachmentRecord({
+    required this.id,
+    required this.filename,
+    required this.size,
+  });
+  final int id;
+  final String filename;
+  final int size;
+  factory AttachmentRecord.fromJson(Map<String, dynamic> json) =>
+      AttachmentRecord(
+        id: json['id'] as int,
+        filename: json['filename'] as String,
+        size: json['size'] as int,
       );
 }
 
@@ -223,6 +281,40 @@ class EvaluationClient {
 
   final http.Client _client;
   final Uri _baseUri;
+
+  String _attachmentPath(int evaluationId, int itemId) =>
+      '/api/evaluations/$evaluationId/answers/$itemId/attachments';
+
+  Uri attachmentUrl(int evaluationId, int itemId, int attachmentId) => _baseUri
+      .resolve('${_attachmentPath(evaluationId, itemId)}/$attachmentId');
+
+  Future<List<AttachmentRecord>> attachments(
+    int evaluationId,
+    int itemId,
+  ) async {
+    final body = await _get(_attachmentPath(evaluationId, itemId));
+    return (body['attachments'] as List)
+        .map((row) => AttachmentRecord.fromJson(row as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<void> uploadAttachment({
+    required int evaluationId,
+    required int itemId,
+    required String filename,
+    required Uint8List bytes,
+    required String csrfToken,
+  }) async {
+    final response = await _client.post(
+      _baseUri.resolve(_attachmentPath(evaluationId, itemId)),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
+      body: jsonEncode({
+        'filename': filename,
+        'contentBase64': base64Encode(bytes),
+      }),
+    );
+    if (response.statusCode != 201) throw _error(response.statusCode);
+  }
 
   Future<List<OrganizationRecord>> organizations() async {
     final body = await _get('/api/organizations');
@@ -299,6 +391,14 @@ class EvaluationClient {
         .toList(growable: false);
   }
 
+  Future<void> finalizeEvaluation(int evaluationId, String csrfToken) async {
+    final response = await _client.post(
+      _baseUri.resolve('/api/evaluations/$evaluationId/finalize'),
+      headers: {'x-csrf-token': csrfToken},
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
+  }
+
   Future<List<AnswerRecord>> answers(int evaluationId) async {
     final body = await _get('/api/evaluations/$evaluationId/answers');
     return (body['answers'] as List<dynamic>)
@@ -326,6 +426,7 @@ class EvaluationClient {
     required String csrfToken,
     String? evidenceUrl,
     String? naReason,
+    String improvementAction = '',
   }) async {
     final response = await _client.put(
       _baseUri.resolve('/api/evaluations/$evaluationId/answers/$itemId'),
@@ -335,6 +436,7 @@ class EvaluationClient {
         'responsible': responsible,
         'observedAt': observedAt.toUtc().toIso8601String(),
         'observation': observation,
+        'improvementAction': improvementAction,
         if (evidenceUrl != null && evidenceUrl.trim().isNotEmpty)
           'evidenceUrl': evidenceUrl.trim(),
         if (naReason != null && naReason.trim().isNotEmpty)

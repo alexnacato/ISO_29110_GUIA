@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:iso_29110_server/evaluation_store.dart';
+import 'package:iso_29110_server/initial_checklists.dart';
 import 'package:iso_29110_server/server_app.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
@@ -36,11 +37,9 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  final store = EvaluationStore.open(
-    args.first,
-    evidenceDirectory: Platform.environment['ISO29110_EVIDENCE_DIR'],
-  );
+  final store = EvaluationStore.open(args.first);
   try {
+    installInitialChecklists(store);
     final server = await shelf_io.serve(
       createServerApp(store, secureCookies: secureCookies, webRoot: webRoot),
       bindAddress,

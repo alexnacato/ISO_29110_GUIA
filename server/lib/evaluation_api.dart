@@ -43,13 +43,13 @@ class EvaluationApi {
     if (denied != null) return denied;
     return _json(200, {
       'checklists': store
-          .reviewedChecklists()
+          .currentChecklists()
           .map(
             (value) => {
               'id': value.id,
               'partCode': value.partCode,
               'version': value.version,
-              'reviewedAt': value.reviewedAt.toIso8601String(),
+              'reviewedAt': value.reviewedAt?.toIso8601String(),
               'itemCount': value.itemCount,
             },
           )
@@ -103,11 +103,15 @@ class EvaluationApi {
     if (body == null || body['checklistVersionId'] is! int) {
       return _json(400, {'error': 'Versión de lista inválida.'});
     }
+    final selectedVersionId = body['checklistVersionId'] as int;
+    if (!store.currentChecklists().any((list) => list.id == selectedVersionId)) {
+      return _json(422, {'error': 'Elige la versión actual de la lista.'});
+    }
     final actor = security.session(request)!.user;
     try {
       final evaluation = store.createEvaluation(
         organizationId: organizationId,
-        checklistVersionId: body['checklistVersionId'] as int,
+        checklistVersionId: selectedVersionId,
         evaluator: actor.displayName,
       );
       return _json(201, _evaluationJson(evaluation));

@@ -106,6 +106,28 @@ void main() {
       expect(data['score']['percent'], 100);
       expect(data['score']['state'], 'nearlyCompliant');
       expect(data['notice'], contains('convención académica'));
+      final item = store.answers.itemsForVersion(version).single;
+      store.answers.saveAnswer(
+        evaluationId: evaluation.id,
+        itemId: item.id,
+        value: AnswerValue.nc,
+        responsible: 'Alexander',
+        observedAt: DateTime.utc(2026),
+        observation: '',
+        changedBy: 'Alexander',
+        improvementAction: 'Preparar plan',
+      );
+      final dashboard = await app(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/api/organizations/${org.id}/score'),
+          headers: {'cookie': 'iso29110_session=${login.token}'},
+        ),
+      );
+      final body =
+          jsonDecode(await dashboard.readAsString()) as Map<String, dynamic>;
+      expect(body['gapDetails'].single['question'], 'Pregunta de prueba');
+      expect(body['gapDetails'].single['improvementAction'], 'Preparar plan');
     } finally {
       store.close();
     }

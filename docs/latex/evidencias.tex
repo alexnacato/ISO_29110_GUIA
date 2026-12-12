@@ -1,0 +1,52 @@
+\documentclass[12pt,letterpaper]{article}
+\input{comun}
+\title{Índice de evidencias y registro de verificación\\\large ISO-Guía 29110}
+\author{Equipo del proyecto}
+\date{Corte de trabajo: 12 de diciembre de 2026}
+\begin{document}\maketitle
+\section{Objeto y control de configuración}
+Este índice relaciona los productos solicitados con archivos existentes y actividades pendientes. El corte corresponde a la copia de trabajo basada en \texttt{3fd2da0}, con modificaciones locales. No es una aceptación ni identifica un commit de entrega final. Antes de entregar, identificar la versión final y comprobar que cada enlace y archivo corresponda a ella.
+\section{Productos de gestión e implementación}
+\begin{longtable}{p{0.12\textwidth}p{0.43\textwidth}p{0.32\textwidth}}
+\toprule Actividad & Evidencia disponible & Pendiente para cierre\\\midrule\endhead
+GP.1 & \texttt{docs/enunciado.md} y \texttt{docs/plan\_proyecto.md}; PR \#36. & Cotejar alcance y versión final.\\
+GP.2--GP.3 & Registro de seguimiento en la carpeta \texttt{docs/evidencias/GP/}, plan y riesgos. & Completar actas, respaldos y solicitudes de cambio cuando existan hechos reales.\\
+GP.4 & \texttt{docs/informe/control\_entrega.md}. & Registrar configuración entregada y decisión del cliente después de la demostración.\\
+IS.1 & Revisión del plan registrada en PR \#36. & Relacionar la revisión con la versión entregada.\\
+IS.2 & Especificación de requisitos y registro de validación en \texttt{docs/evidencias/IS/}. & Comprobar vigencia frente a la candidata.\\
+IS.3 & \texttt{docs/diseno\_software.md}. & Completar y revisar trazabilidad de requisitos, implementación y pruebas.\\
+IS.4--IS.5 & Código y pruebas en \texttt{app/test/} y \texttt{server/test/}; resultados resumidos abajo. & Ejecutar pruebas integrales de uso, fuentes, permisos y correcciones sobre la versión final.\\
+IS.6 & Fuentes de los manuales en esta carpeta. & Compilar, revisar y probar instalación en otro equipo.\\\bottomrule
+\end{longtable}
+\section{Informe de pruebas ejecutadas}
+\noindent\textbf{Fecha:} 11--12 de diciembre de 2026. \textbf{Entorno:} Windows, Flutter y Dart instalados localmente. \textbf{Configuración:} copia de trabajo basada en \texttt{3fd2da0} con cambios locales. Los resultados corresponden al código disponible durante cada ejecución y no describen un commit de entrega.
+\begin{longtable}{p{0.30\textwidth}p{0.26\textwidth}p{0.31\textwidth}}
+\toprule Comprobación & Esperado & Observado\\\midrule\endhead
+\texttt{dart test} & Pruebas del servidor satisfactorias. & 28 pruebas aprobadas, incluida la API de administración del catálogo.\\
+\texttt{flutter test --no-pub} & Pruebas de la interfaz satisfactorias. & 28 pruebas aprobadas, incluida la pantalla de administración.\\
+\texttt{dart analyze} & Sin errores estáticos. & Sin problemas informados.\\
+\texttt{flutter analyze --no-pub} & Sin errores estáticos. & Sin problemas informados.\\
+\texttt{flutter build web --no-pub} & Generar aplicación web. & Compilación exitosa tras agregar la fuente Cupertino; sin aviso de fuente faltante; revisión visual pendiente.\\
+Compilación LaTeX con Tectonic 0.17.0 & Generar siete PDF desde sus fuentes. & Siete compilaciones exitosas; avisos de ajuste tipográfico; falta inspección visual de páginas.\\\bottomrule
+\end{longtable}
+\noindent\textbf{Casos pendientes:} trazabilidad de preguntas a tareas de textos autorizados, revisión humana normativa, prueba manual con navegador real, accesibilidad, rendimiento, instalación en otro equipo, reporte de ejemplo y aceptación del cliente. El servicio de navegador no estuvo disponible en este corte. La matriz por parte está en \path{docs/catalogo/contraste_fuentes_normativas_2026-12-11.md}; la prueba HTTP de respuestas, tablero, adjuntos, administración, cierre y CSV se registra en \path{docs/evidencias/IS/prueba_integracion_local.md}. Cada prueba debe anotar versión, datos, pasos, resultado, fecha y responsable.
+\section{Control de los siete entregables}
+\begin{enumerate}
+\item \textbf{Repositorio:} comprobar enlace, versión final, código y aportes auténticos de cada integrante.
+\item \textbf{Sistema:} preparar una instalación o URL accesible, probarla desde otro equipo y entregar la cuenta al docente por un canal privado.
+\item \textbf{Informe:} compilar \texttt{informe.tex} a PDF y revisar formato, referencias, contenido y declaración de IA.
+\item \textbf{Evidencias:} incluir este índice y los archivos GP/IS pertinentes; añadir únicamente actas y aceptación realmente ocurridas.
+\item \textbf{Manuales:} compilar \texttt{manual\_usuario.tex} y \texttt{manual\_tecnico.tex}; cotejar instrucciones con la candidata.
+\item \textbf{Reporte de ejemplo:} crear una evaluación real de prueba en el sistema, exportarla y comparar sus cifras con las respuestas y el tablero. El presente documento no sustituye ese archivo.
+\item \textbf{Exposición:} preparar y ensayar la presentación de diez minutos; registrar duración y versión utilizada.
+\end{enumerate}
+\section{Formatos para hechos posteriores}
+\subsection{Acta de reunión}
+Fecha y hora: \dotfill\\Participantes: \dotfill\\Propósito: \dotfill\\Acuerdos y responsables: \dotfill\\Próxima acción y fecha: \dotfill
+\subsection{Solicitud de cambio}
+Identificador y fecha: \dotfill\\Descripción y justificación: \dotfill\\Impacto en alcance, tiempo y pruebas: \dotfill\\Decisión, responsable y fecha: \dotfill
+\subsection{Acta de aceptación}
+Versión demostrada: \dotfill\\Fecha y participantes: \dotfill\\Resultados observados y reservas: \dotfill\\Decisión del cliente: \dotfill\\Nombre y firma del cliente: \dotfill
+
+\noindent Los espacios anteriores se completan únicamente después de los hechos y por las personas correspondientes.
+\end{document}

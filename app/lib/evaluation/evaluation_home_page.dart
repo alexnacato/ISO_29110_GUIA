@@ -223,22 +223,25 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
       _showNotice('Primero registra una organización para evaluar esta norma.');
       return;
     }
+    final current = checklists.where((list) => list.partCode == partCode);
+    if (current.isEmpty) {
+      _showNotice('No hay una lista disponible para esta norma.');
+      return;
+    }
+    final checklist = current.first;
     for (final evaluation in evaluations) {
       if (evaluation.partCode == partCode &&
-          evaluation.status == 'in_progress') {
+          evaluation.status == 'in_progress' &&
+          evaluation.listVersion == checklist.version) {
         await _openEvaluation(evaluation);
         return;
       }
     }
     if (canWrite) {
-      for (final checklist in checklists) {
-        if (checklist.partCode == partCode) {
-          await _startEvaluation(checklist);
-          return;
-        }
-      }
+      await _startEvaluation(checklist);
+      return;
     }
-    _showNotice('No hay una lista revisada disponible para esta norma.');
+    _showNotice('Tu cuenta permite consultar evaluaciones existentes.');
   }
 
   void _showNotice(String message) {
@@ -335,25 +338,22 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                   ),
               const SizedBox(height: 24),
               Text(
-                'Listas revisadas',
+                'Listas disponibles',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               if (checklists.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                    'Aún no hay listas revisadas. El equipo debe aprobar '
-                    'las preguntas y fuentes antes de evaluar.',
+                    'Aún no hay listas disponibles. Solicita al administrador '
+                    'que cargue o prepare una versión preliminar.',
                   ),
                 )
               else
                 for (final checklist in checklists)
                   ListTile(
                     title: Text('ISO/IEC ${checklist.partCode}'),
-                    subtitle: Text(
-                      'Versión ${checklist.version} · '
-                      '${checklist.itemCount} ítems',
-                    ),
+                    subtitle: Text(_checklistDescription(checklist)),
                     trailing: canWrite && selectedOrganization != null
                         ? TextButton(
                             onPressed: () => _startEvaluation(checklist),
@@ -364,6 +364,16 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
             ],
           ),
   );
+
+  String _checklistDescription(ReviewedChecklistRecord checklist) {
+    final version = checklist.version;
+    final review = version.contains('parcial')
+        ? 'parcial; cobertura incompleta'
+        : version.contains('preliminar')
+        ? 'preliminar; cobertura pendiente'
+        : 'revisión interna; no confirma exhaustividad';
+    return 'Versión $version · ${checklist.itemCount} ítems · $review';
+  }
 }
 
 class _OrganizationDraft {

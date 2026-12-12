@@ -1,0 +1,38 @@
+\documentclass[12pt,letterpaper]{article}
+\input{comun}
+\title{Manual de usuario\\\large ISO-Guía 29110}
+\author{Equipo del proyecto}
+\date{Versión de trabajo: 12 de diciembre de 2026}
+\begin{document}\maketitle\tableofcontents\newpage
+\section{Propósito y condiciones de uso}
+Este manual explica el acceso a la biblioteca, el registro de evaluaciones disponibles y la consulta de resultados. La aplicación se usa desde un navegador y necesita que el servicio esté ejecutándose. El administrador facilita la dirección y las credenciales por un canal privado. Los resultados son autoevaluaciones académicas, no certificaciones.
+\section{Inicio y cierre de sesión}
+\begin{enumerate}
+\item Abra la dirección proporcionada por el administrador. Para una instalación local predeterminada es \texttt{http://127.0.0.1:8080} en el equipo donde se ejecuta el servicio.
+\item Escriba usuario y contraseña y seleccione el botón de ingreso. Si no puede entrar, compruebe los datos y contacte al administrador; no envíe su contraseña en capturas.
+\item Para finalizar use la opción de cierre de sesión. La disponibilidad de acciones de escritura depende del rol asignado.
+\end{enumerate}
+\section{Biblioteca y fuentes}
+En el catálogo consulte los grupos o escriba un código, título o palabra en la búsqueda. Seleccione una ficha para leer su introducción, propósito, público, contenido, relaciones y fuente, cuando esos datos estén disponibles. El mapa permite explorar la familia y abrir las partes. La ficha indica si se encuentra pendiente de revisión y si la fuente es gratuita, de pago o institucional. Abra el enlace oficial desde la ficha; un enlace pendiente de revisión puede no estar habilitado.
+\section{Organización y evaluación}
+\begin{enumerate}
+\item Abra el apartado de evaluaciones. Seleccione una organización existente o registre su nombre, número de personas y perfil objetivo si su rol permite hacerlo.
+\item Elija una lista disponible y cree la evaluación. Para cada parte se muestra su versión disponible más reciente; las 14 versiones iniciales actuales son preliminares y suman 125 preguntas. Las evaluaciones anteriores conservan su lista y pueden consultarse desde el historial. La pantalla recuerda que se trata de una autoevaluación académica y muestra el estado preliminar.
+\item En cada ítem seleccione C (cumple), P (cumple parcialmente), NC (no cumple) o NA (no aplica). Use la opción de detalles para registrar responsable, observación y un enlace HTTP o HTTPS como evidencia; el motivo de NA puede registrarse cuando corresponda.
+\item Guarde la respuesta y compruebe el valor mostrado. Reabra la evaluación desde la organización para consultar las respuestas persistidas.
+\end{enumerate}
+La versión actual admite enlaces, acciones de mejora y archivos de hasta 5 MB. Guarde primero la respuesta y seleccione «Archivos de evidencia» para adjuntar o descargar. No introduzca secretos en observaciones o enlaces.
+\section{Administración de contenido y cuentas}
+Esta sección solo aparece a una cuenta con rol de administrador. Desde el icono de administración abra «Normas, apartados e ítems» para crear una norma, añadir sus apartados e ítems, registrar la cita y, opcionalmente, una URL HTTPS oficial, consultar versiones y clonar una para preparar cambios. El sistema valida las URL, guarda los cambios en una versión nueva y conserva las anteriores para mantener la trazabilidad de evaluaciones ya creadas. Las versiones editadas desde esta pantalla se etiquetan como preliminares y no se convierten en listas revisadas automáticamente. «Cuentas y roles» permite crear, modificar y desactivar usuarios.
+\section{Resultados y exportación}
+El tablero de la organización muestra el promedio disponible y las últimas evaluaciones por parte. Los pendientes siguen contando en el denominador; NA se excluye. El valor mostrado puede redondearse. Si no hay ítems aplicables o resultados disponibles, no debe interpretarse una ausencia de porcentaje como cero.
+
+En la pantalla de una evaluación, use el icono de descarga para obtener el CSV de sus datos guardados. Ábralo en una hoja de cálculo y compruebe organización, parte, respuestas y porcentaje. La descarga exige una sesión activa y acceso al servicio; el sistema debe contener una evaluación para producir el reporte.
+\section{Problemas frecuentes}
+\begin{description}
+\item[No abre la página.] Compruebe la dirección y que el servicio esté iniciado en el equipo indicado.
+\item[No aparecen listas.] Compruebe que se inició el servidor y comuníquelo al administrador.
+\item[No puede guardar.] Compruebe la sesión, el rol, los campos y si la evaluación está cerrada.
+\item[No se descarga el CSV.] Verifique la sesión, la conexión y los permisos del navegador para descargar archivos.
+\end{description}
+\end{document}

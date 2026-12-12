@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'admin/admin_home_page.dart';
+
 import 'catalog/catalog.dart';
 import 'catalog/catalog_page.dart';
 import 'design/app_theme.dart';
@@ -153,6 +155,13 @@ class _SessionGateState extends State<_SessionGate> {
       onLogout: _logout,
       onEvaluations: () => _openEvaluations(),
       onEvaluatePart: _openEvaluations,
+      onAdministration: session!.role == 'administrator'
+          ? () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AdminHomePage(session: session!),
+              ),
+            )
+          : null,
     );
   }
 }
