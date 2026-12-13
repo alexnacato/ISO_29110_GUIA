@@ -6,6 +6,8 @@ Proyecto académico de Aseguramiento de la Calidad de Software (ESPE). El equipo
 
 El repositorio contiene la biblioteca Flutter Web, un servicio Dart con SQLite, evaluaciones, tablero y exportación CSV de respuestas persistidas. Cada parte presenta una sola lista para nuevas evaluaciones; las evaluaciones existentes conservan la versión utilizada. En el Perfil Básico se utiliza la lista orientativa más detallada, pendiente de contraste normativo; en las demás partes se prioriza la revisión interna cuando existe. Véase [la selección y sus límites](docs/catalogo/seleccion_listas_evaluacion.md). Se adjuntan archivos de hasta 5 MB a respuestas guardadas. La administración permite gestionar usuarios y crear o clonar versiones preliminares de normas, apartados e ítems. La app es una herramienta de autoevaluación académica, no de certificación.
 
+La [matriz de trazabilidad](docs/trazabilidad.md) relaciona requisitos, pantallas, código, pruebas y pendientes. Las [listas vigentes](docs/latex/listas_vigentes.pdf) se generan a partir de los datos iniciales del servidor; las versiones modificadas por administración requieren comprobación adicional.
+
 La biblioteca y sus fichas se pueden explorar sin iniciar sesión. La aplicación solicita acceso al guardar evaluaciones o consultar resultados; las API de organizaciones, evaluaciones y administración mantienen sus permisos.
 
 Para instalar y ejecutar el servicio y la aplicación, consulte [server/README.md](server/README.md) y [app/README.md](app/README.md). Los borradores editables del informe y los manuales están en [docs/latex](docs/latex/README.md).

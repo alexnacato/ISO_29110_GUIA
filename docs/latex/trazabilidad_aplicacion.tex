@@ -1,0 +1,37 @@
+\documentclass[11pt,letterpaper]{article}
+\input{comun}
+\title{Matriz de trazabilidad de la aplicación\\\large ISO-Guía 29110}
+\author{Equipo del proyecto}
+\date{Corte de trazabilidad: 13 de diciembre de 2026}
+\begin{document}\maketitle
+\section{Alcance y lectura}
+La matriz relaciona los identificadores de \path{docs/requisitos.md} con la interfaz, implementación y pruebas de la aplicación basadas en el commit \texttt{d671ae2}. El estado de validación de la especificación no equivale a la aceptación de su implementación. La versión detallada con enlaces y diferencias conocidas se mantiene en \path{docs/trazabilidad.md}. Las pruebas son locales y automatizadas; no sustituyen la demostración manual ni la aceptación del cliente.
+\section{Requisitos, componentes y evidencia}
+\small
+\begin{longtable}{p{0.12\textwidth}p{0.40\textwidth}p{0.36\textwidth}}
+\toprule Requisito & Interfaz e implementación & Prueba y alcance \\\midrule\endhead
+RF-01 & \path{app/lib/catalog/catalog_page.dart} y \path{catalog.dart}. & \path{app/test/catalog_page_test.dart}, \path{catalog_data_test.dart}. Parcial: biblioteca dinámica pendiente. \\
+RF-02 & \path{app/lib/catalog/catalog_part_page.dart} y fichas. & \path{app/test/catalog_part_details_test.dart}. Parcial: contenido requiere revisión humana. \\
+RF-03 & \path{app/lib/catalog/family_map_page.dart}. & \path{app/test/family_map_test.dart}. Parcial: actualización dinámica pendiente. \\
+RF-04 & Ficha de parte y fuente en \path{catalog_part_page.dart}. & \path{app/test/catalog_part_details_test.dart}. Parcial: acceso real depende de la fuente. \\
+RF-16 & Búsqueda en \path{catalog_page.dart} y \path{catalog.dart}. & \path{app/test/catalog_page_test.dart}: búsquedas, filtros y tildes. \\
+RF-05 & \path{app/lib/evaluation/evaluation_home_page.dart}; \path{server/lib/evaluation_api.dart}, \path{evaluation_store.dart}. & \path{app/test/evaluation_home_test.dart}, \path{server/test/evaluation_store_test.dart}. Parcial: creación y persistencia. \\
+RF-06 & Pantallas de evaluación; \path{server/lib/initial_checklists.dart}, \path{evaluation_store.dart}. & \path{server/test/initial_checklists_test.dart}, \path{evaluation_api_test.dart}. Parcial: una lista por parte; contraste normativo pendiente. \\
+RF-07 & \path{evaluation_checklist_page.dart}; \path{server/lib/answer_api.dart}, \path{answer_store.dart}. & \path{server/test/answer_store_test.dart}, \path{answer_api_test.dart}: valores y persistencia. \\
+RF-08 & Pantalla de evaluación y \path{server/lib/answer_api.dart}. & \path{server/test/answer_api_test.dart}. Parcial: archivos de hasta 5 MB y un enlace; faltan descripción, eliminación y multiplicidad. \\
+RF-09 & \path{app/lib/dashboard/dashboard_page.dart}; \path{server/lib/score.dart}, \path{score_service.dart}. & \path{server/test/score_test.dart}, \path{score_service_test.dart}. Parcial: fórmula probada; temas y procesos requieren distinción. \\
+RF-10 & Pantallas de evaluación y tablero; \path{server/lib/score.dart}. & \path{server/test/score_test.dart}: límites y evidencia comprobados en pruebas. \\
+RF-11 & \path{app/lib/dashboard/dashboard_page.dart}; \path{server/lib/score_api.dart}. & \path{app/test/dashboard_page_test.dart}. Parcial: gráficos, accesibilidad y procesos no demostrados íntegramente. \\
+RF-12 & Tablero y \path{server/lib/score_service.dart}. & \path{server/test/integration_workflow_test.dart}. Parcial: brechas y acciones disponibles; faltan filtros. \\
+RF-13 & Pantalla de evaluación y \path{server/lib/report_api.dart}. & \path{server/test/report_api_test.dart}. Parcial: CSV individual; faltan PDF/XLSX y consolidado. \\
+RF-14 & Historial en \path{evaluation_home_page.dart}; \path{evaluation_store.dart}. & \path{server/test/evaluation_api_test.dart}, \path{app/test/evaluation_home_test.dart}. Parcial: comparación detallada pendiente. \\
+RF-15 & \path{app/lib/admin/}; \path{server/lib/catalog_admin_api.dart}, \path{user_api.dart}. & \path{server/test/catalog_admin_api_test.dart}, \path{user_api_test.dart}. Parcial: usuarios y creación versionada; otros criterios pendientes. \\\bottomrule
+\end{longtable}
+\normalsize
+\section{Listas, fórmula e historial}
+La aplicación ofrece una lista para cada una de 14 partes: 129 preguntas en los datos iniciales. El Perfil Básico aporta 47 preguntas identificadas como BAS-01 a BAS-47. El catálogo de preguntas activas, evidencia esperada, rol y fuente declarada se genera desde el código mediante \path{server/tool/exportar_listas_latex.dart}; se entrega en \path{docs/latex/listas_vigentes.pdf}. La relación de los temas de la tabla 7 de la guía académica con códigos BAS está en \path{docs/catalogo/trazabilidad_tabla7.md}. No constituye una validación tarea por tarea de ISO.
+
+La fórmula implementada y probada es $100(C+0{,}5P)/(T-NA)$ cuando el denominador no es cero. Las respuestas pendientes permanecen en el denominador. \path{server/lib/score.dart} implementa el cálculo y \path{server/test/score_test.dart} contiene pruebas. Cada evaluación conserva la versión de lista asociada.
+\section{Puntos abiertos}
+El contraste normativo completo, la aceptación del cliente y la prueba integral en navegador y otro equipo siguen pendientes. La solicitud de cambio sobre consulta pública está en \path{docs/evidencias/GP/solicitud_cambio_acceso_publico.md}; los demás comentarios del PR constan en \path{docs/evidencias/GP/seguimiento_revision_pr60.md}. La selección del Perfil Básico aún debe ser considerada por Ariel. El catálogo de \href{https://www.iso.org/standard/82669.html}{ISO/IEC 29110-5-1-2:2025} identifica edición y alcance, pero su ficha no verifica cada tarea.
+\end{document}

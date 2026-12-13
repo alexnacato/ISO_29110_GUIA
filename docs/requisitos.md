@@ -79,7 +79,7 @@ El sistema se compone de siete módulos:
 | Laporte, C. Y. (2016). *ISO/IEC 29110: Normas y guías de ingeniería de software y sistemas para entidades muy pequeñas* [Presentación]. Convención Informática 2016, La Habana, Cuba. | Contexto de la familia y de las listas de verificación |
 | `docs/enunciado.md` (pendiente, GP) | Enunciado del trabajo. Esta especificación debe ser coherente con él |
 | `docs/plan_proyecto.md` (pendiente, GP) | Plan del proyecto revisado al iniciar la implementación (IS.1) |
-| `docs/trazabilidad.md` (pendiente, AN; se entrega en una PR posterior) | Relación requisito → diseño → prueba → evidencia |
+| `docs/trazabilidad.md` | Relación requisito → interfaz e implementación → prueba → estado y evidencia |
 | `docs/catalogo/` | Fichas y listas de verificación de cada parte |
 | `docs/evidencias/IS/validacion_requisitos.md` (CL) | Registro de la validación de esta especificación (IS.2.4) |
 

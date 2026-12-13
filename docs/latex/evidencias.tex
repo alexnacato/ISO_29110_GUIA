@@ -30,6 +30,8 @@ IS.6 & Fuentes de los manuales en esta carpeta. & Compilar, revisar y probar ins
 Compilación LaTeX con Tectonic 0.17.0 & Generar siete PDF desde sus fuentes. & Siete compilaciones exitosas; avisos de ajuste tipográfico; falta inspección visual de páginas.\\\bottomrule
 \end{longtable}
 \noindent\textbf{Casos pendientes:} trazabilidad de preguntas a tareas de textos autorizados, revisión humana normativa, prueba manual con navegador real, accesibilidad, rendimiento, instalación en otro equipo, reporte de ejemplo y aceptación del cliente. El servicio de navegador no estuvo disponible en este corte. La matriz por parte está en \path{docs/catalogo/contraste_fuentes_normativas_2026-12-11.md}; la prueba HTTP de respuestas, tablero, adjuntos, administración, cierre y CSV se registra en \path{docs/evidencias/IS/prueba_integracion_local.md}. Cada prueba debe anotar versión, datos, pasos, resultado, fecha y responsable.
+\subsection{Actualización de trazabilidad del 13 de diciembre}
+En el código \texttt{d671ae2} se ejecutaron \texttt{dart test} (28 pruebas), \texttt{flutter test --no-pub} (35 pruebas), ambos análisis estáticos y \texttt{flutter build web --no-pub}, con resultado satisfactorio. La matriz \path{docs/trazabilidad.md} y \path{trazabilidad_aplicacion.pdf} relacionan requisitos, componentes, pruebas y diferencias. \path{listas_vigentes.pdf} documenta las 14 listas iniciales y sus 129 preguntas, generadas desde el servicio. Estas pruebas no acreditan aceptación, operación en otro equipo ni contraste completo con normas.
 \section{Control de los siete entregables}
 \begin{enumerate}
 \item \textbf{Repositorio:} comprobar enlace, versión final, código y aportes auténticos de cada integrante.
