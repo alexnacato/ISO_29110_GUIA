@@ -136,8 +136,11 @@ void main() {
           reviewedAt: null,
           items: const [
             ChecklistItemDraft(
-              code: 'nueva-01', process: 'GP', question: '¿Lista nueva?',
-              expectedEvidence: 'Evidencia nueva', responsibleRole: 'GP',
+              code: 'nueva-01',
+              process: 'GP',
+              question: '¿Lista nueva?',
+              expectedEvidence: 'Evidencia nueva',
+              responsibleRole: 'GP',
               source: 'Fuente de prueba',
             ),
           ],
@@ -145,17 +148,38 @@ void main() {
         final currentResponse = await handler(
           _request('GET', '/api/checklists/reviewed', login: consultant),
         );
-        final currentRows = (jsonDecode(await currentResponse.readAsString())
-            as Map<String, dynamic>)['checklists'] as List<dynamic>;
-        expect(currentRows.single['id'], latestId);
-        final staleAttempt = await handler(_request(
-          'POST', '/api/organizations/$organizationId/evaluations',
-          login: admin, csrf: true, body: {'checklistVersionId': checklistId},
-        ));
-        expect(staleAttempt.statusCode, 422);
-        final previousEvaluation = await handler(_request(
-          'GET', '/api/evaluations/${data['id']}', login: consultant,
-        ));
+        final currentRows =
+            (jsonDecode(await currentResponse.readAsString())
+                    as Map<String, dynamic>)['checklists']
+                as List<dynamic>;
+        expect(currentRows, hasLength(2));
+        expect(currentRows.first['id'], checklistId);
+        expect(currentRows.first['preferred'], isTrue);
+        expect(currentRows.last['id'], latestId);
+        expect(currentRows.last['preferred'], isFalse);
+        final reviewedAttempt = await handler(
+          _request(
+            'POST',
+            '/api/organizations/$organizationId/evaluations',
+            login: admin,
+            csrf: true,
+            body: {'checklistVersionId': checklistId},
+          ),
+        );
+        expect(reviewedAttempt.statusCode, 201);
+        final draftAttempt = await handler(
+          _request(
+            'POST',
+            '/api/organizations/$organizationId/evaluations',
+            login: admin,
+            csrf: true,
+            body: {'checklistVersionId': latestId},
+          ),
+        );
+        expect(draftAttempt.statusCode, 201);
+        final previousEvaluation = await handler(
+          _request('GET', '/api/evaluations/${data['id']}', login: consultant),
+        );
         expect(previousEvaluation.statusCode, 200);
 
         final finalizePath = '/api/evaluations/${data['id']}/finalize';
@@ -196,7 +220,7 @@ void main() {
         expect(read.statusCode, 200);
         final list =
             jsonDecode(await read.readAsString()) as Map<String, dynamic>;
-        expect(list['evaluations'], hasLength(1));
+        expect(list['evaluations'], hasLength(3));
       } finally {
         store.close();
       }

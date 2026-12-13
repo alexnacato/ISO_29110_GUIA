@@ -14,14 +14,40 @@ void main() {
         '29110-3-1',
         '29110-5-3',
         '29110-5-1-2',
+        '29110-4-1',
+        '29110-5-1-1',
+        '29110-5-1-3',
+        '29110-5-1-4',
+        '29110-5-4',
       });
-      expect(lists, hasLength(3));
+      expect(lists, hasLength(9));
       final available = store.availableChecklists();
-      expect(available, hasLength(28));
+      expect(available, hasLength(34));
       final current = store.currentChecklists();
       expect(current, hasLength(14));
-      expect(current.map((list) => list.itemCount).reduce((a, b) => a + b), 125);
-      expect(current.every((list) => list.version.contains('original')), isTrue);
+      expect(current.map((list) => list.itemCount).reduce((a, b) => a + b), 98);
+      expect(
+        current.singleWhere((list) => list.partCode == '29110-3-1').version,
+        'equipo-2026-12-06',
+      );
+      expect(
+        current.singleWhere((list) => list.partCode == '29110-5-3').version,
+        'equipo-2026-12-06',
+      );
+      expect(
+        current.singleWhere((list) => list.partCode == '29110-5-1-2').version,
+        'equipo-pr33-parcial-2026-12-07',
+      );
+      final choices = store.evaluationChoices();
+      expect(choices, hasLength(22));
+      expect(
+        choices.where((list) => list.partCode == '29110-3-1'),
+        hasLength(2),
+      );
+      expect(
+        choices.where((list) => list.partCode == '29110-5-3'),
+        hasLength(2),
+      );
       expect(
         available.every(
           (list) =>
@@ -33,7 +59,12 @@ void main() {
         isTrue,
       );
       expect(available.where((list) => list.reviewedAt == null), hasLength(25));
-      expect(available.where((list) => list.version == 'preliminar-original-2026-12-12-v3'), hasLength(12));
+      expect(
+        available.where(
+          (list) => list.version == 'preliminar-original-2026-12-12-v3',
+        ),
+        hasLength(12),
+      );
       for (final list in available.where(
         (list) => list.version == 'preliminar-original-2026-12-12-v3',
       )) {
@@ -41,12 +72,31 @@ void main() {
         expect(items.length, greaterThanOrEqualTo(5));
         expect(items.map((item) => item.code).toSet(), hasLength(items.length));
         expect(items.every((item) => item.question.startsWith('¿')), isTrue);
-        expect(items.every((item) => item.expectedEvidence.trim().isNotEmpty), isTrue);
-        expect(items.every((item) => item.sourceUrl == officialSources[list.partCode]), isTrue);
+        expect(
+          items.every((item) => item.expectedEvidence.trim().isNotEmpty),
+          isTrue,
+        );
+        expect(
+          items.every(
+            (item) => item.sourceUrl == officialSources[list.partCode],
+          ),
+          isTrue,
+        );
       }
-      expect(available.singleWhere((list) => list.version == 'preliminar-agil-original-2026-12-12').itemCount, 10);
       expect(
-        available.singleWhere((list) => list.version == 'preliminar-original-2026-12-12-v2').itemCount,
+        available
+            .singleWhere(
+              (list) => list.version == 'preliminar-agil-original-2026-12-12',
+            )
+            .itemCount,
+        10,
+      );
+      expect(
+        available
+            .singleWhere(
+              (list) => list.version == 'preliminar-original-2026-12-12-v2',
+            )
+            .itemCount,
         47,
       );
       expect(available.every((list) => list.itemCount >= 5), isTrue);
@@ -65,11 +115,15 @@ void main() {
       );
       expect(evaluation.listVersion, startsWith('preliminar-'));
       expect(
-        lists.singleWhere((list) => list.partCode == '29110-5-1-2').itemCount,
+        lists
+            .firstWhere((list) => list.version == 'parcial-equipo-2026-12-07')
+            .itemCount,
         16,
       );
       expect(
-        lists.singleWhere((list) => list.partCode == '29110-5-1-2').version,
+        lists
+            .firstWhere((list) => list.version == 'parcial-equipo-2026-12-07')
+            .version,
         contains('parcial'),
       );
       expect(

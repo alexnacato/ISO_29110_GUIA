@@ -85,13 +85,6 @@ class _DashboardPageState extends State<DashboardPage> {
         ? 'parte evaluada'
         : 'partes evaluadas';
     final gapLabel = score.gaps == 1 ? 'brecha' : 'brechas';
-    final state = average == null
-        ? 'notStarted'
-        : average >= 85
-        ? 'compliant'
-        : average >= 50
-        ? 'progressing'
-        : 'starting';
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -177,10 +170,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         const SizedBox(height: 16),
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: StatusTag(
-                            _stateLabel(state),
-                            tone: _stateTone(state),
-                          ),
+                          child: const StatusTag('Promedio de partes'),
                         ),
                       ],
                     ],
@@ -330,7 +320,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Acción: ${gap.improvementAction.isEmpty ? 'Pendiente de definir' : gap.improvementAction}',
+                  'Acción: ${gap.improvementAction.isEmpty ? 'Sin acción definida' : gap.improvementAction}',
                   style: const TextStyle(
                     color: AppTheme.ink,
                     fontSize: 12.5,

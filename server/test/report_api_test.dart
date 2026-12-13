@@ -73,6 +73,14 @@ void main() {
       expect(csv, contains('Revisado'));
       expect(csv, contains('Actualizar el plan'));
       expect(csv, contains('Ana'));
+      expect(csv, contains('Casi conforme'));
+      expect(csv, contains('100.0'));
+      expect(csv, contains('Generado por'));
+      expect(csv, contains('Fecha de generación (UTC)'));
+      expect(
+        response.headers['content-disposition'],
+        contains('empresa-ejemplo-29110-5-1-2-'),
+      );
     } finally {
       store.close();
     }

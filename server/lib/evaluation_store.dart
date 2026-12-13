@@ -154,13 +154,42 @@ class EvaluationStore {
       .map(ReviewedChecklist.fromRow)
       .toList(growable: false);
 
-  /// La versión más reciente disponible por parte para nuevas evaluaciones.
-  /// Las versiones anteriores siguen vinculadas a sus evaluaciones existentes.
+  /// Prefiere la última revisión del equipo; si no existe, ofrece el borrador
+  /// más reciente. La revisión del equipo no implica cobertura completa.
   List<ReviewedChecklist> currentChecklists() {
-    final seen = <String>{};
-    return availableChecklists()
-        .where((checklist) => seen.add(checklist.partCode))
+    final grouped = <String, List<ReviewedChecklist>>{};
+    for (final list in availableChecklists()) {
+      (grouped[list.partCode] ??= []).add(list);
+    }
+    return grouped.values
+        .map((lists) {
+          return lists.where(_isReviewed).firstOrNull ?? lists.first;
+        })
         .toList(growable: false);
+  }
+
+  static bool _isReviewed(ReviewedChecklist list) =>
+      list.reviewedAt != null && !list.version.startsWith('preliminar-');
+
+  /// Presenta primero la versión preferida y, si existe, el borrador más
+  /// reciente como alternativa que el evaluador debe elegir explícitamente.
+  List<ReviewedChecklist> evaluationChoices() {
+    final all = availableChecklists();
+    final choices = <ReviewedChecklist>[];
+    for (final preferred in currentChecklists()) {
+      choices.add(preferred);
+      if (_isReviewed(preferred)) {
+        final draft = all
+            .where(
+              (list) =>
+                  list.partCode == preferred.partCode &&
+                  list.version.startsWith('preliminar-'),
+            )
+            .firstOrNull;
+        if (draft != null) choices.add(draft);
+      }
+    }
+    return choices;
   }
 
   /// Catálogo administrable. Cada versión conserva sus ítems, incluso si ya

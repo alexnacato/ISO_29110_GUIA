@@ -287,7 +287,8 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         : version.contains('preliminar')
         ? 'preliminar; cobertura pendiente'
         : 'revisión interna; no confirma exhaustividad';
-    return '${checklist.itemCount} preguntas · $review';
+    final choice = checklist.preferred ? 'Opción sugerida' : 'Alternativa';
+    return '$choice · ${checklist.itemCount} preguntas · $review';
   }
 
   String _dateLabel(DateTime value) {
@@ -376,35 +377,35 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-      Expanded(
-        child: KpiTile(
-          label: 'Organizaciones',
-          value: '${organizations.length}',
-          caption: organizations.isEmpty ? 'Sin registrar' : 'Disponibles',
-          icon: Icons.apartment_rounded,
-          accent: organizations.isNotEmpty,
+        Expanded(
+          child: KpiTile(
+            label: 'Organizaciones',
+            value: '${organizations.length}',
+            caption: organizations.isEmpty ? 'Sin registrar' : 'Disponibles',
+            icon: Icons.apartment_rounded,
+            accent: organizations.isNotEmpty,
+          ),
         ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: KpiTile(
-          label: 'Listas revisadas',
-          value: '${checklists.length}',
-          caption: 'Catálogo evaluable',
-          icon: Icons.checklist_rounded,
+        const SizedBox(width: 10),
+        Expanded(
+          child: KpiTile(
+            label: 'Partes disponibles',
+            value: '${checklists.map((list) => list.partCode).toSet().length}',
+            caption: 'Catálogo evaluable',
+            icon: Icons.checklist_rounded,
+          ),
         ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: KpiTile(
-          label: 'Evaluaciones',
-          value: '${evaluations.length}',
-          caption: 'Organización activa',
-          icon: Icons.insights_rounded,
-          accent: evaluations.isNotEmpty,
+        const SizedBox(width: 10),
+        Expanded(
+          child: KpiTile(
+            label: 'Evaluaciones',
+            value: '${evaluations.length}',
+            caption: 'Organización activa',
+            icon: Icons.insights_rounded,
+            accent: evaluations.isNotEmpty,
+          ),
         ),
-      ),
-    ],
+      ],
     ),
   );
 
@@ -534,7 +535,9 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                   Expanded(
                     flex: 34,
                     child: Text(
-                      _dateLabel(evaluation.createdAt),
+                      '${_dateLabel(evaluation.createdAt)}\n'
+                      '${evaluation.scorePercent == null ? 'Sin porcentaje' : '${evaluation.scorePercent!.toStringAsFixed(1)} %'}'
+                      '${evaluation.evaluator.isEmpty ? '' : ' · ${evaluation.evaluator}'}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -655,7 +658,9 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
           ],
         ),
         const SizedBox(height: 2),
-        const Text('Busca una parte y selecciona Iniciar para comenzar.'),
+        const Text(
+          'La opción sugerida prioriza la lista revisada; puedes elegir una alternativa preliminar.',
+        ),
         const SizedBox(height: 8),
         TextField(
           decoration: const InputDecoration(

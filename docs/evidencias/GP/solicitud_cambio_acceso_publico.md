@@ -1,0 +1,19 @@
+# Solicitud de cambio: consulta pública de la biblioteca
+
+**Estado: propuesta pendiente de decisión del cliente interno.** No constituye una aprobación ni sustituye la decisión DP-01 registrada en `docs/requisitos.md`.
+
+## Cambio solicitado
+
+Permitir que una persona sin sesión consulte la biblioteca, el mapa y las fichas informativas. Solicitar autenticación para organizaciones, evaluaciones, evidencias, reportes y administración. La petición se originó en la solicitud del usuario del proyecto de no exigir inicio de sesión para explorar el catálogo; la versión actual de la aplicación ya implementa ese comportamiento.
+
+## Diferencia e impacto
+
+DP-01, aceptada anteriormente, indica que todo el sistema exige sesión. Antes de integrar, Jerson debe decidir como cliente interno si acepta modificar ese alcance. Si se aprueba, Ariel podrá actualizar los requisitos afectados y los criterios de aceptación correspondientes; si se rechaza, el equipo debe volver al comportamiento autenticado. No debe asumirse que la aprobación funcional previa del PR aprueba automáticamente este cambio documental.
+
+La publicación de la biblioteca hace visibles los datos informativos incluidos en las fichas, no concede acceso a organizaciones o evaluaciones. La prueba del servidor comprueba que el catálogo y el índice de fichas se entregan sin sesión y que las rutas de organización siguen requiriéndola. La solicitud no incluye contraseñas ni datos privados de evaluación.
+
+## Decisión del cliente
+
+- Decisión: **pendiente**.
+- Fecha y responsable: pendientes de registro por la persona correspondiente.
+- Observaciones y alcance aceptado: pendientes.

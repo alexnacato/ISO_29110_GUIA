@@ -5,6 +5,7 @@ import 'evaluation_store.dart';
 import 'official_sources.dart';
 import 'request_security.dart';
 import 'score_api.dart';
+import 'score.dart';
 import 'score_service.dart';
 
 /// Exporta una evaluación persistida como CSV compatible con hojas de cálculo.
@@ -18,13 +19,25 @@ class ReportApi {
       (Router()..get('/api/evaluations/<id>/report.csv', _report)).call;
 
   Response _report(Request request, String id) {
-    if (security.session(request) == null) return Response(401);
+    final session = security.session(request);
+    if (session == null) return Response(401);
     final parsed = int.tryParse(id);
     if (parsed == null || parsed < 1) return Response(400);
     final result = ScoreService(store).forEvaluation(parsed);
     if (result == null) return Response(404);
     final evaluation = result.evaluation;
     final organization = store.getOrganization(evaluation.organizationId)!;
+    final generatedAt = DateTime.now().toUtc();
+    final safeOrganization = organization.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final safePart = evaluation.partCode.replaceAll(
+      RegExp(r'[^A-Za-z0-9-]'),
+      '-',
+    );
+    final filename =
+        '${safeOrganization.isEmpty ? 'organizacion' : safeOrganization}-$safePart-${generatedAt.toIso8601String().substring(0, 10)}.csv';
     final answers = {
       for (final answer in store.answers.answersForEvaluation(parsed))
         answer.itemId: answer,
@@ -36,8 +49,10 @@ class ReportApi {
       ['Catálogo oficial', officialSources[evaluation.partCode]],
       ['Evaluador', evaluation.evaluator],
       ['Fecha de evaluación', evaluation.createdAt.toIso8601String()],
-      ['Porcentaje', result.summary.percent],
-      ['Estado', result.summary.state.name],
+      ['Generado por', session.user.displayName],
+      ['Fecha de generación (UTC)', generatedAt.toIso8601String()],
+      ['Porcentaje', result.summary.percent?.toStringAsFixed(1)],
+      ['Estado', _stateLabel(result.summary.state)],
       ['Aviso', academicStateNotice],
       [],
       [
@@ -81,11 +96,20 @@ class ReportApi {
       csv,
       headers: {
         'content-type': 'text/csv; charset=utf-8',
-        'content-disposition': 'attachment; filename="evaluacion-$parsed.csv"',
+        'content-disposition': 'attachment; filename="$filename"',
         'cache-control': 'no-store',
       },
     );
   }
+
+  String _stateLabel(ApplicationState state) => switch (state) {
+    ApplicationState.notStarted => 'No iniciado',
+    ApplicationState.starting => 'En inicio',
+    ApplicationState.progressing => 'En progreso',
+    ApplicationState.nearlyCompliant => 'Casi conforme',
+    ApplicationState.compliant => 'Conforme',
+    ApplicationState.notApplicable => 'Sin ítems aplicables',
+  };
 
   String _cell(Object? value) {
     var text = value?.toString() ?? '';

@@ -31,12 +31,14 @@ class ReviewedChecklistRecord {
     required this.partCode,
     required this.version,
     required this.itemCount,
+    this.preferred = true,
   });
 
   final int id;
   final String partCode;
   final String version;
   final int itemCount;
+  final bool preferred;
 
   factory ReviewedChecklistRecord.fromJson(Map<String, dynamic> json) =>
       ReviewedChecklistRecord(
@@ -44,6 +46,7 @@ class ReviewedChecklistRecord {
         partCode: json['partCode'] as String,
         version: json['version'] as String,
         itemCount: json['itemCount'] as int,
+        preferred: json['preferred'] as bool? ?? true,
       );
 }
 
@@ -54,6 +57,8 @@ class EvaluationRecord {
     required this.status,
     required this.createdAt,
     this.listVersion = '',
+    this.evaluator = '',
+    this.scorePercent,
   });
 
   final int id;
@@ -61,6 +66,8 @@ class EvaluationRecord {
   final String status;
   final DateTime createdAt;
   final String listVersion;
+  final String evaluator;
+  final double? scorePercent;
 
   factory EvaluationRecord.fromJson(Map<String, dynamic> json) =>
       EvaluationRecord(
@@ -69,6 +76,8 @@ class EvaluationRecord {
         status: json['status'] as String,
         createdAt: DateTime.parse(json['createdAt'] as String),
         listVersion: json['listVersion'] as String? ?? '',
+        evaluator: json['evaluator'] as String? ?? '',
+        scorePercent: (json['scorePercent'] as num?)?.toDouble(),
       );
 }
 

@@ -49,6 +49,44 @@ void installInitialChecklists(EvaluationStore store) {
       items: items,
     );
   }
+  // PR #33 registra revisión interna de las listas de estas fichas. Dicha
+  // revisión deja expresamente pendiente la validación completa de contenido.
+  const reviewedByTeam = {
+    '29110-4-1',
+    '29110-5-1-1',
+    '29110-5-1-2',
+    '29110-5-1-3',
+    '29110-5-1-4',
+    '29110-5-4',
+  };
+  for (final part in reviewedByTeam) {
+    final version = part == '29110-5-1-2'
+        ? 'equipo-pr33-parcial-2026-12-07'
+        : 'equipo-pr33-2026-12-07';
+    if (store.availableChecklists().any(
+      (list) => list.partCode == part && list.version == version,
+    ))
+      continue;
+    final items = records
+        .where((record) => record['partCode'] == part)
+        .map(
+          (record) => ChecklistItemDraft(
+            code: record['code'] as String,
+            process: record['process'] as String,
+            question: record['question'] as String,
+            expectedEvidence: record['expectedEvidence'] as String,
+            responsibleRole: record['responsibleRole'] as String,
+            source: record['source'] as String,
+          ),
+        )
+        .toList();
+    store.registerReviewedChecklist(
+      partCode: part,
+      version: version,
+      reviewedAt: DateTime.utc(2026, 12, 7),
+      items: items,
+    );
+  }
   const draftVersion = 'preliminar-original-2026-12-12-v2';
   if (!store.availableChecklists().any(
     (list) => list.partCode == '29110-5-1-2' && list.version == draftVersion,
@@ -75,7 +113,8 @@ void installInitialChecklists(EvaluationStore store) {
   for (final entry in otherChecklistsOriginal().entries) {
     if (store.availableChecklists().any(
       (list) => list.partCode == entry.key && list.version == otherVersion,
-    )) continue;
+    ))
+      continue;
     store.registerReviewedChecklist(
       partCode: entry.key,
       version: otherVersion,
