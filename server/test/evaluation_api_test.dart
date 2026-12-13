@@ -152,11 +152,9 @@ void main() {
             (jsonDecode(await currentResponse.readAsString())
                     as Map<String, dynamic>)['checklists']
                 as List<dynamic>;
-        expect(currentRows, hasLength(2));
+        expect(currentRows, hasLength(1));
         expect(currentRows.first['id'], checklistId);
         expect(currentRows.first['preferred'], isTrue);
-        expect(currentRows.last['id'], latestId);
-        expect(currentRows.last['preferred'], isFalse);
         final reviewedAttempt = await handler(
           _request(
             'POST',
@@ -176,7 +174,7 @@ void main() {
             body: {'checklistVersionId': latestId},
           ),
         );
-        expect(draftAttempt.statusCode, 201);
+        expect(draftAttempt.statusCode, 422);
         final previousEvaluation = await handler(
           _request('GET', '/api/evaluations/${data['id']}', login: consultant),
         );
@@ -220,7 +218,7 @@ void main() {
         expect(read.statusCode, 200);
         final list =
             jsonDecode(await read.readAsString()) as Map<String, dynamic>;
-        expect(list['evaluations'], hasLength(3));
+        expect(list['evaluations'], hasLength(2));
       } finally {
         store.close();
       }

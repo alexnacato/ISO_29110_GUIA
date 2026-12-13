@@ -154,8 +154,9 @@ class EvaluationStore {
       .map(ReviewedChecklist.fromRow)
       .toList(growable: false);
 
-  /// Prefiere la última revisión del equipo; si no existe, ofrece el borrador
-  /// más reciente. La revisión del equipo no implica cobertura completa.
+  /// Una única lista para nuevas evaluaciones por parte. El Perfil Básico usa
+  /// la lista académica más detallada, aún pendiente de contraste normativo.
+  /// En las demás partes se prioriza la revisión interna, si existe.
   List<ReviewedChecklist> currentChecklists() {
     final grouped = <String, List<ReviewedChecklist>>{};
     for (final list in availableChecklists()) {
@@ -163,6 +164,14 @@ class EvaluationStore {
     }
     return grouped.values
         .map((lists) {
+          if (lists.first.partCode == '29110-5-1-2') {
+            final basic = lists
+                .where(
+                  (list) => list.version == 'preliminar-original-2026-12-12-v2',
+                )
+                .firstOrNull;
+            if (basic != null) return basic;
+          }
           return lists.where(_isReviewed).firstOrNull ?? lists.first;
         })
         .toList(growable: false);
@@ -171,26 +180,8 @@ class EvaluationStore {
   static bool _isReviewed(ReviewedChecklist list) =>
       list.reviewedAt != null && !list.version.startsWith('preliminar-');
 
-  /// Presenta primero la versión preferida y, si existe, el borrador más
-  /// reciente como alternativa que el evaluador debe elegir explícitamente.
-  List<ReviewedChecklist> evaluationChoices() {
-    final all = availableChecklists();
-    final choices = <ReviewedChecklist>[];
-    for (final preferred in currentChecklists()) {
-      choices.add(preferred);
-      if (_isReviewed(preferred)) {
-        final draft = all
-            .where(
-              (list) =>
-                  list.partCode == preferred.partCode &&
-                  list.version.startsWith('preliminar-'),
-            )
-            .firstOrNull;
-        if (draft != null) choices.add(draft);
-      }
-    }
-    return choices;
-  }
+  /// Las versiones anteriores permanecen disponibles para el historial.
+  List<ReviewedChecklist> evaluationChoices() => currentChecklists();
 
   /// Catálogo administrable. Cada versión conserva sus ítems, incluso si ya
   /// existen evaluaciones que la usan.

@@ -287,8 +287,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         : version.contains('preliminar')
         ? 'preliminar; cobertura pendiente'
         : 'revisión interna; no confirma exhaustividad';
-    final choice = checklist.preferred ? 'Opción sugerida' : 'Alternativa';
-    return '$choice · ${checklist.itemCount} preguntas · $review';
+    return '${checklist.itemCount} preguntas · $review';
   }
 
   String _dateLabel(DateTime value) {
@@ -659,7 +658,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         ),
         const SizedBox(height: 2),
         const Text(
-          'La opción sugerida prioriza la lista revisada; puedes elegir una alternativa preliminar.',
+          'Elige la parte que deseas evaluar. Cada parte tiene una lista disponible.',
         ),
         const SizedBox(height: 8),
         TextField(

@@ -25,7 +25,10 @@ void main() {
       expect(available, hasLength(34));
       final current = store.currentChecklists();
       expect(current, hasLength(14));
-      expect(current.map((list) => list.itemCount).reduce((a, b) => a + b), 98);
+      expect(
+        current.map((list) => list.itemCount).reduce((a, b) => a + b),
+        129,
+      );
       expect(
         current.singleWhere((list) => list.partCode == '29110-3-1').version,
         'equipo-2026-12-06',
@@ -36,17 +39,17 @@ void main() {
       );
       expect(
         current.singleWhere((list) => list.partCode == '29110-5-1-2').version,
-        'equipo-pr33-parcial-2026-12-07',
+        'preliminar-original-2026-12-12-v2',
       );
       final choices = store.evaluationChoices();
-      expect(choices, hasLength(22));
+      expect(choices, hasLength(14));
       expect(
         choices.where((list) => list.partCode == '29110-3-1'),
-        hasLength(2),
+        hasLength(1),
       );
       expect(
         choices.where((list) => list.partCode == '29110-5-3'),
-        hasLength(2),
+        hasLength(1),
       );
       expect(
         available.every(
