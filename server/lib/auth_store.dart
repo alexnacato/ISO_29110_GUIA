@@ -102,6 +102,11 @@ class AuthStore {
       return null;
     }
     final userId = rows.single['id'] as int;
+    final current = _db.select(
+      'SELECT id FROM users WHERE id = ? AND active = 1 AND password_hash = ?',
+      [userId, rows.single['password_hash']],
+    );
+    if (current.isEmpty) return null;
     final token = _randomToken();
     final csrf = _randomToken();
     final expiresAt = DateTime.now().toUtc().add(const Duration(hours: 8));
@@ -162,6 +167,32 @@ class AuthStore {
         )
         .map(UserAccount.fromRow)
         .toList(growable: false);
+  }
+
+  Future<void> resetPassword({
+    required String adminToken,
+    required int userId,
+    required String password,
+  }) async {
+    _requireAdmin(adminToken);
+    if (password.length < 12) {
+      throw ArgumentError('La contraseña requiere al menos 12 caracteres.');
+    }
+    final hash = (await PasswordGuard.hash(password: password)).hash;
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      _requireAdmin(adminToken);
+      if (getUser(userId) == null) throw ArgumentError.value(userId, 'userId');
+      _db.execute('UPDATE users SET password_hash = ? WHERE id = ?', [
+        hash,
+        userId,
+      ]);
+      _db.execute('DELETE FROM auth_sessions WHERE user_id = ?', [userId]);
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   UserAccount updateUser({

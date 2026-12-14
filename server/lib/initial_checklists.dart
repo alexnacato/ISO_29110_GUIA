@@ -87,15 +87,16 @@ void installInitialChecklists(EvaluationStore store) {
       items: items,
     );
   }
-  const draftVersion = 'preliminar-original-2026-12-12-v2';
-  if (!store.availableChecklists().any(
-    (list) => list.partCode == '29110-5-1-2' && list.version == draftVersion,
-  )) {
+  for (final version in [legacyBasicDraftVersion, currentBasicDraftVersion]) {
+    if (store.availableChecklists().any(
+      (list) => list.partCode == '29110-5-1-2' && list.version == version,
+    ))
+      continue;
     store.registerReviewedChecklist(
       partCode: '29110-5-1-2',
-      version: draftVersion,
+      version: version,
       reviewedAt: null,
-      items: basicChecklistOriginal(),
+      items: basicChecklistOriginal(legacy: version == legacyBasicDraftVersion),
     );
   }
   const agileVersion = 'preliminar-agil-original-2026-12-12';

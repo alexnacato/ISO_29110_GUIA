@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../design/app_theme.dart';
@@ -16,14 +19,6 @@ class CatalogPartPage extends StatelessWidget {
   final CatalogPart part;
   final Future<bool> Function(Uri)? openUrl;
   final ValueChanged<String>? onEvaluatePart;
-
-  static const _publishedEditions = <String, (String, String)>{
-    '29110-5-1-3': ('TR 2017', 'https://www.iso.org/standard/69603.html'),
-    '29110-5-1-4': ('TR 2018', 'https://www.iso.org/standard/72898.html'),
-    '29110-5-3': ('TR 2018', 'https://www.iso.org/standard/69049.html'),
-    '29110-5-6-1': ('TR 2015', 'https://www.iso.org/standard/66342.html'),
-    '29110-5-6-2': ('TR 2014', 'https://www.iso.org/standard/63371.html'),
-  };
 
   Future<void> _openSource(BuildContext context, Uri url) async {
     bool opened;
@@ -103,22 +98,6 @@ class CatalogPartPage extends StatelessWidget {
     ),
   );
 
-  Widget _accessBadge(CatalogAccess access) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    decoration: BoxDecoration(
-      color: AppTheme.greenSoft,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      _accessLabel(access),
-      style: const TextStyle(
-        color: AppTheme.greenDark,
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-
   Widget _technicalPanel(BuildContext context, CatalogPartDetails details) =>
       SurfacePanel(
         child: Column(
@@ -127,44 +106,58 @@ class CatalogPartPage extends StatelessWidget {
             const PanelHeader(kicker: 'Registro', title: 'Ficha técnica'),
             const SizedBox(height: 12),
             const TechRule(),
-            _metaRow('Edición', details.edition),
+            _metaRow('Edición publicada', details.edition),
             if (details.audience.isNotEmpty)
               _metaRow('Audiencia', details.audience),
             _metaRow('Referencia', details.citation),
-            _metaRow('Consulta', details.consultedOn),
+            _metaRow('Consulta', details.verifiedOn ?? details.consultedOn),
             const SizedBox(height: 8),
             const TechRule(),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => _openSource(context, details.sourceUrl),
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  label: Text(
-                    _publishedEditions.containsKey(part.code)
-                        ? 'Consultar reemplazo en publicación'
-                        : 'Descargar o consultar norma',
-                  ),
+            FilledButton.icon(
+              onPressed: () => _openSource(context, details.sourceUrl),
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: Text(switch (details.access) {
+                CatalogAccess.free => 'Obtener edición gratuita',
+                CatalogAccess.paid => 'Consultar edición de pago',
+                CatalogAccess.institutional => 'Consultar acceso institucional',
+              }),
+            ),
+            if (details.updates.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const TechRule(),
+              const SizedBox(height: 14),
+              Text(
+                'Actualizaciones de la edición',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              for (final update in details.updates) ...[
+                const SizedBox(height: 12),
+                StatusTag(
+                  update.status.label,
+                  tone: TagTone.neutral,
+                  uppercase: false,
                 ),
-                if (_publishedEditions[part.code] case final published?)
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        _openSource(context, Uri.parse(published.$2)),
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: Text('Consultar edición publicada ${published.$1}'),
-                  ),
-                _accessBadge(details.access),
+                const SizedBox(height: 6),
+                Text(
+                  update.title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(update.note),
+                TextButton.icon(
+                  onPressed: () => _openSource(context, update.sourceUrl),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: Text(switch (update.status) {
+                    CatalogUpdateStatus.replacementInPublication =>
+                      'Consultar proyecto en ISO',
+                    CatalogUpdateStatus.amendmentInDevelopment =>
+                      'Consultar proyecto de enmienda',
+                    CatalogUpdateStatus.publishedAmendment =>
+                      'Consultar enmienda publicada',
+                  }),
+                ),
               ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Fuente oficial consultada en la fecha indicada. El contenido de esta ficha resume la '
-              'información publicada por el organismo emisor.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            ],
           ],
         ),
       );
@@ -216,7 +209,6 @@ class CatalogPartPage extends StatelessWidget {
       );
 
   Widget _header(BuildContext context, bool wide) {
-    final pending = part.details?.reviewStatus == CatalogReviewStatus.pending;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -285,14 +277,13 @@ class CatalogPartPage extends StatelessWidget {
                         icon: const Icon(Icons.fact_check_outlined, size: 18),
                         label: const Text('Evaluar esta norma'),
                       ),
-                    if (pending)
-                      const StatusTag('En revisión', tone: TagTone.warn)
-                    else if (part.details != null)
+                    if (part.details case final details?)
                       StatusTag(
-                        part.details!.access == CatalogAccess.free
-                            ? 'Acceso libre'
-                            : 'Consulta de pago',
-                        tone: TagTone.dark,
+                        _accessLabel(details.access),
+                        tone: details.access == CatalogAccess.free
+                            ? TagTone.ok
+                            : TagTone.neutral,
+                        uppercase: false,
                       ),
                   ],
                 ),
@@ -314,8 +305,7 @@ class CatalogPartPage extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Ficha en revisión. El contenido y la fuente están disponibles; '
-            'falta la aprobación final del equipo.',
+            'Ficha en revisión editorial. El acceso mostrado corresponde al documento publicado.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),
@@ -402,6 +392,15 @@ class CatalogPartPage extends StatelessWidget {
                       )
                   else
                     _missingDetails(context),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Consultar estructura de la lista'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => _ChecklistStructure(code: part.code),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -409,5 +408,66 @@ class CatalogPartPage extends StatelessWidget {
         );
       },
     ),
+  );
+}
+
+class _ChecklistStructure extends StatefulWidget {
+  const _ChecklistStructure({required this.code});
+  final String code;
+
+  @override
+  State<_ChecklistStructure> createState() => _ChecklistStructureState();
+}
+
+class _ChecklistStructureState extends State<_ChecklistStructure> {
+  late final structure = _load();
+
+  Future<Map<String, dynamic>?> _load() async {
+    final uri = Uri.base.resolve(
+      '/api/library/checklists/${Uri.encodeComponent(widget.code)}',
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 8));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) throw StateError('Lista no disponible');
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Estructura de la lista de verificación'),
+    scrollable: true,
+    content: SizedBox(
+      width: 460,
+      child: FutureBuilder(
+        future: structure,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          if (snapshot.hasError)
+            return const Text('No se pudo consultar la lista.');
+          final data = snapshot.data;
+          if (data == null)
+            return const Text('Esta ficha aún no tiene una lista activa.');
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${data['version']} · ${data['itemCount']} preguntas'),
+              if (data['reviewed'] != true) const Text('Lista preliminar'),
+              const SizedBox(height: 8),
+              for (final section in (data['sections'] as Map).entries)
+                Text('${section.key} · ${section.value}'),
+            ],
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cerrar'),
+      ),
+    ],
   );
 }

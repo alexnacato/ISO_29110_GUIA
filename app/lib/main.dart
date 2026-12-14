@@ -75,7 +75,11 @@ class _SessionGateState extends State<_SessionGate> {
   Future<void> _loadCatalog(SessionData? authenticated) async {
     try {
       final loaded =
-          await (widget.catalogLoader ?? () => Catalog.load(rootBundle))();
+          await (widget.catalogLoader ??
+              () async {
+                final bundled = await Catalog.load(rootBundle);
+                return bundled.withPublicLibrary();
+              })();
       if (!mounted) return;
       setState(() {
         session = authenticated;
@@ -91,6 +95,15 @@ class _SessionGateState extends State<_SessionGate> {
         });
       }
     }
+  }
+
+  Future<void> _openAdministration() async {
+    final admin = session;
+    if (admin == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => AdminHomePage(session: admin)),
+    );
+    if (mounted && session == admin) await _loadCatalog(admin);
   }
 
   Future<bool> _requestLogin() async {
@@ -295,11 +308,7 @@ class _SessionGateState extends State<_SessionGate> {
       onEvaluations: () => _openEvaluations(),
       onEvaluatePart: _openEvaluations,
       onAdministration: session?.role == 'administrator'
-          ? () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AdminHomePage(session: session!),
-              ),
-            )
+          ? _openAdministration
           : null,
     );
   }

@@ -1,6 +1,5 @@
 {
     "code":  "29110-3-2",
-    "edition":  "2018 (enmienda 2025)",
     "introduction":  "La parte describe un esquema para que un tercero certifique la conformidad de los procesos implementados por una VSE con los requisitos aplicables de un perfil. Fuente ISO",
     "purpose":  "Orienta a las entidades interesadas en certificarse, a los organismos certificadores y a los clientes que necesitan saber qué respalda la certificación del proveedor. Fuente ISO",
     "audience":  "",
@@ -11,5 +10,15 @@
     "sourceUrl":  "https://www.iso.org/standard/62732.html",
     "consultedOn":  "2026-12-07",
     "access":  "paid",
-    "reviewStatus":  "pending"
+    "reviewStatus":  "pending",
+    "edition":  "2018",
+    "updates":  [
+                    {
+                        "status":  "publishedAmendment",
+                        "title":  "Enmienda 1:2025",
+                        "note":  "Elimina la exigencia de recertificación cada tres años. ISO ofrece la enmienda por separado y es de pago.",
+                        "sourceUrl":  "https://www.iso.org/standard/91116.html"
+                    }
+                ],
+    "verifiedOn":  "2026-12-14"
 }

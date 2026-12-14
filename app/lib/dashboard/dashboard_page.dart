@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../design/app_theme.dart';
 import '../design/ui.dart';
 import '../evaluation/evaluation_client.dart';
+import '../evaluation/basic_profile_roles.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
@@ -403,6 +404,88 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
             const SizedBox(height: 10),
             _partsTable(score),
+            if (score.distribution.values.any((count) => count > 0)) ...[
+              const SizedBox(height: 14),
+              SurfacePanel(
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in const {
+                      'C': 'Cumple',
+                      'P': 'Parcial',
+                      'NC': 'No cumple',
+                      'NA': 'No aplica',
+                    }.entries)
+                      StatusTag(
+                        '${entry.value}: ${score.distribution[entry.key] ?? 0}',
+                        uppercase: false,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            if (score.roleScores.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                'Cumplimiento por rol del Perfil Básico',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              SurfacePanel(
+                child: Column(
+                  children: [
+                    for (final role in basicProfileRoles.entries)
+                      if (score.roleScores[role.key] case final data?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${role.value} · ${data.percent?.toStringAsFixed(1) ?? '—'}'
+                                '${data.percent == null ? '' : ' %'} · ${data.pending} de ${data.total} pendientes'
+                                ' · ${score.contributions[role.key] ?? 0} aportes registrados',
+                              ),
+                              const SizedBox(height: 5),
+                              LinearProgressIndicator(
+                                value: (data.percent ?? 0) / 100,
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+            if (score.history.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                'Historial de cortes finalizados',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              SurfacePanel(
+                child: Column(
+                  children: [
+                    for (final cut in score.history)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(cut.partCode),
+                        subtitle: Text(
+                          MaterialLocalizations.of(context)
+                              .formatMediumDate(cut.date.toLocal()),
+                        ),
+                        trailing: Text(
+                          cut.percent == null
+                              ? '—'
+                              : '${cut.percent!.toStringAsFixed(1)} %',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               children: [

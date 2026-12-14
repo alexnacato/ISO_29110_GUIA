@@ -9,7 +9,9 @@ import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
 import 'package:iso_29110_guia/session/session_client.dart';
 
 void main() {
-  testWidgets('registra C con evidencia y actualiza el estado', (tester) async {
+  testWidgets('exige seleccionar rol y registra C con evidencia', (
+    tester,
+  ) async {
     var saved = false;
     var finalized = false;
     String? savedEvidence;
@@ -44,6 +46,9 @@ void main() {
                 'question': '¿Existe un plan?',
                 'expectedEvidence': 'Plan de proyecto',
                 'responsibleRole': 'Gestor de proyecto',
+                'projectRoles': ['GP'],
+                'contributorRoles': ['GP'],
+                'criteria': {'C': 'El plan está aprobado y tiene fecha.'},
                 'source': 'Fuente revisada de prueba',
               },
             ],
@@ -66,6 +71,7 @@ void main() {
                   'evidenceUrl': savedEvidence,
                   'naReason': null,
                   'improvementAction': savedAction,
+                  'contributorRole': 'GP',
                 },
             ],
           }),
@@ -97,6 +103,7 @@ void main() {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['value'], 'C');
         expect(body['responsible'], 'Alexander');
+        expect(body['contributorRole'], 'GP');
         saved = true;
         savedEvidence = body['evidenceUrl'] as String?;
         savedAction = body['improvementAction'] as String?;
@@ -110,6 +117,7 @@ void main() {
             'evidenceUrl': savedEvidence,
             'naReason': null,
             'improvementAction': savedAction,
+            'contributorRole': 'GP',
           }),
           200,
         );
@@ -149,7 +157,7 @@ void main() {
     await tester.tap(find.text('Por mejorar'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('No hay preguntas en este filtro'),
+      find.text('No hay preguntas que coincidan con los filtros.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Todas'));
@@ -177,6 +185,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cumple'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar respuesta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selecciona un rol antes de guardar.'), findsOneWidget);
+    expect(saved, isFalse);
+    Future<void> chooseRole() async {
+      final select = find.byKey(const ValueKey('answer-contributor-role'));
+      await tester.ensureVisible(select);
+      await tester.pumpAndSettle();
+      await tester.tap(select);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GP · Gestor del proyecto').last);
+      await tester.pumpAndSettle();
+    }
+
+    await chooseRole();
+    expect(
+      find.textContaining('El plan está aprobado y tiene fecha.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Alexander');
+    await tester.tap(find.text('Guardar respuesta'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('100.0 % · Casi conforme'), -250);
     await tester.pumpAndSettle();
     expect(find.text('100.0 % · Casi conforme'), findsOneWidget);
@@ -186,6 +216,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar detalles y evidencia'));
     await tester.pumpAndSettle();
+    await chooseRole();
     await tester.enterText(
       find.byType(TextFormField).at(3),
       'https://example.org/plan',
@@ -199,6 +230,10 @@ void main() {
     await tester.scrollUntilVisible(find.text('Respuesta: C'), 250);
     await tester.pumpAndSettle();
     expect(find.text('Respuesta: C'), findsOneWidget);
+    expect(
+      find.text('Aporte registrado como Gestor del proyecto'),
+      findsOneWidget,
+    );
     expect(find.text('Acción de mejora: Actualizar plan'), findsOneWidget);
     await tester.ensureVisible(find.text('Archivos de evidencia'));
     await tester.pumpAndSettle();

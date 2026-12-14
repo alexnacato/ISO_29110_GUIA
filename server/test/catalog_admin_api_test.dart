@@ -117,6 +117,9 @@ void main() {
           await itemResponse.readAsString(),
         ) as Map<String, dynamic>;
         expect(itemResponse.statusCode, 200);
+        expect((itemData['items'] as List).single['criteria'], {
+          'C': 'El plan incluye el alcance y tiene aprobación.',
+        });
         expect(
           (itemData['items'] as List).single['sourceUrl'],
           'https://www.iso.org/standard/82669.html',
@@ -140,6 +143,7 @@ final _draft = <String, Object>{
       'responsibleRole': 'GP',
       'source': 'ISO/IEC 29110, referencia para cotejar',
       'sourceUrl': 'https://www.iso.org/standard/82669.html',
+      'criteria': {'C': 'El plan incluye el alcance y tiene aprobación.'},
     },
   ],
 };

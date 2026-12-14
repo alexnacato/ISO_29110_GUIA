@@ -134,6 +134,44 @@ class _UserAdminPageState extends State<UserAdminPage> {
     }
   }
 
+  Future<void> _resetPassword(Map<String, dynamic> user) async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => _ResetPasswordDialog(name: user['displayName'] as String),
+    );
+    if (password == null || !mounted) return;
+    try {
+      final response = await client.post(
+        uri.replace(path: '${uri.path}/${user['id']}/password'),
+        headers: {
+          'content-type': 'application/json',
+          'x-csrf-token': widget.session.csrfToken,
+        },
+        body: jsonEncode({'password': password}),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            response.statusCode == 200
+                ? 'Contraseña restablecida. Las sesiones de la cuenta se cerraron.'
+                : 'No se pudo restablecer la contraseña. Comprueba la sesión y los permisos.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo restablecer la contraseña. Comprueba la conexión.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   String _role(String value) => switch (value) {
     'administrator' => 'Administrador',
     'evaluator' => 'Evaluador',
@@ -147,7 +185,7 @@ class _UserAdminPageState extends State<UserAdminPage> {
       Expanded(flex: 24, child: ColumnLabel('Correo / usuario')),
       SizedBox(width: 120, child: ColumnLabel('Rol')),
       SizedBox(width: 100, child: ColumnLabel('Estado')),
-      SizedBox(width: 52, child: ColumnLabel('')),
+      SizedBox(width: 96, child: ColumnLabel('')),
     ],
     rows: [
       for (final user in users)
@@ -194,11 +232,20 @@ class _UserAdminPageState extends State<UserAdminPage> {
                       ),
               ),
               SizedBox(
-                width: 52,
-                child: IconButton(
-                  tooltip: 'Editar usuario',
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  onPressed: () => _edit(user),
+                width: 96,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Editar usuario',
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      onPressed: () => _edit(user),
+                    ),
+                    IconButton(
+                      tooltip: 'Restablecer contraseña',
+                      icon: const Icon(Icons.key_outlined, size: 18),
+                      onPressed: () => _resetPassword(user),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -301,6 +348,80 @@ class _UserAdminPageState extends State<UserAdminPage> {
   );
 }
 
+class _ResetPasswordDialog extends StatefulWidget {
+  const _ResetPasswordDialog({required this.name});
+  final String name;
+  @override
+  State<_ResetPasswordDialog> createState() => _ResetPasswordDialogState();
+}
+
+class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
+  final form = GlobalKey<FormState>();
+  final password = TextEditingController();
+  final confirmation = TextEditingController();
+  @override
+  void dispose() {
+    password.dispose();
+    confirmation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Restablecer contraseña: ${widget.name}'),
+    content: SizedBox(
+      width: 480,
+      child: SingleChildScrollView(
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Las sesiones de esta cuenta se cerrarán. Si es tu cuenta, tendrás que volver a iniciar sesión.',
+              ),
+              TextFormField(
+                controller: password,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Nueva contraseña',
+                  helperText: 'Mínimo 12 caracteres',
+                ),
+                validator: (value) => value == null || value.length < 12
+                    ? 'Introduce al menos 12 caracteres.'
+                    : null,
+              ),
+              TextFormField(
+                controller: confirmation,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirmar contraseña',
+                ),
+                validator: (value) => value != password.text
+                    ? 'Las contraseñas no coinciden.'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (form.currentState!.validate())
+            Navigator.pop(context, password.text);
+        },
+        child: const Text('Restablecer'),
+      ),
+    ],
+  );
+}
+
 class _EditUserDialog extends StatefulWidget {
   const _EditUserDialog({required this.user});
   final Map<String, dynamic> user;
@@ -328,46 +449,55 @@ class _EditUserDialogState extends State<_EditUserDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text('Editar ${widget.user['username']}'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Correo *'),
-              validator: _emailValidator,
-            ),
-            TextFormField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Campo obligatorio'
-                  : null,
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: role,
-              decoration: const InputDecoration(labelText: 'Rol'),
-              items: const [
-                DropdownMenuItem(value: 'evaluator', child: Text('Evaluador')),
-                DropdownMenuItem(value: 'consultant', child: Text('Consultor')),
-                DropdownMenuItem(
-                  value: 'administrator',
-                  child: Text('Administrador'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => role = value);
-              },
-            ),
-            SwitchListTile(
-              title: const Text('Cuenta activa'),
-              value: active,
-              onChanged: (value) => setState(() => active = value),
-            ),
-          ],
+    content: SizedBox(
+      width: 480,
+      child: SingleChildScrollView(
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Correo *'),
+                validator: _emailValidator,
+              ),
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Campo obligatorio'
+                    : null,
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: role,
+                decoration: const InputDecoration(labelText: 'Rol'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'evaluator',
+                    child: Text('Evaluador'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'consultant',
+                    child: Text('Consultor'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'administrator',
+                    child: Text('Administrador'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => role = value);
+                },
+              ),
+              SwitchListTile(
+                title: const Text('Cuenta activa'),
+                value: active,
+                onChanged: (value) => setState(() => active = value),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -416,50 +546,59 @@ class _UserDialogState extends State<_UserDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Nuevo usuario'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: username,
-              decoration: const InputDecoration(labelText: 'Correo *'),
-              keyboardType: TextInputType.emailAddress,
-              validator: _emailValidator,
-            ),
-            TextFormField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: _required,
-            ),
-            TextFormField(
-              controller: password,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Contraseña *',
-                helperText: 'Mínimo 12 caracteres',
+    content: SizedBox(
+      width: 480,
+      child: SingleChildScrollView(
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: username,
+                decoration: const InputDecoration(labelText: 'Correo *'),
+                keyboardType: TextInputType.emailAddress,
+                validator: _emailValidator,
               ),
-              validator: (value) => value == null || value.length < 12
-                  ? 'La contraseña debe tener al menos 12 caracteres.'
-                  : null,
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: role,
-              decoration: const InputDecoration(labelText: 'Rol'),
-              items: const [
-                DropdownMenuItem(value: 'evaluator', child: Text('Evaluador')),
-                DropdownMenuItem(value: 'consultant', child: Text('Consultor')),
-                DropdownMenuItem(
-                  value: 'administrator',
-                  child: Text('Administrador'),
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: _required,
+              ),
+              TextFormField(
+                controller: password,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Contraseña *',
+                  helperText: 'Mínimo 12 caracteres',
                 ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => role = value);
-              },
-            ),
-          ],
+                validator: (value) => value == null || value.length < 12
+                    ? 'La contraseña debe tener al menos 12 caracteres.'
+                    : null,
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: role,
+                decoration: const InputDecoration(labelText: 'Rol'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'evaluator',
+                    child: Text('Evaluador'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'consultant',
+                    child: Text('Consultor'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'administrator',
+                    child: Text('Administrador'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => role = value);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     ),

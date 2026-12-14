@@ -1,0 +1,75 @@
+﻿\documentclass[12pt]{article}
+\usepackage[paperwidth=16in,paperheight=9in,margin=0.8in]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{TeX Gyre Heros}}
+\definecolor{espegreen}{HTML}{0F6B35}
+\definecolor{espegold}{HTML}{F5D000}
+\definecolor{charcoal}{HTML}{141414}
+\definecolor{softgreen}{HTML}{EAF4EA}
+\hypersetup{colorlinks=true,urlcolor=espegreen}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\slide}[2]{\newpage\pagecolor{white}\color{charcoal}{\color{espegreen}\fontsize{15}{18}\selectfont\bfseries #1}\par\vspace{0.16in}{\fontsize{35}{40}\selectfont\bfseries #2}\par\vspace{0.15in}{\color{espegold}\rule{1.0in}{0.08in}}\par\vspace{0.25in}}
+\newcommand{\labelsmall}[1]{{\color{espegreen}\fontsize{15}{18}\selectfont\bfseries #1}}
+\begin{document}
+\pagecolor{espegreen}\color{white}
+\vspace*{0.45in}
+{\color{espegold}\fontsize{16}{20}\selectfont\bfseries UNIVERSIDAD DE LAS FUERZAS ARMADAS ESPE}\par\vspace{0.55in}
+{\fontsize{52}{58}\selectfont\bfseries ISO-Guía 29110}\par\vspace{0.28in}
+{\fontsize{27}{32}\selectfont Biblioteca, autoevaluación y seguimiento}\par\vfill
+{\fontsize{17}{23}\selectfont Leidy Saraguro \quad Ariel Llumiquinga\par Alexander Ñacato \quad Jerson Llumiquinga}
+
+\slide{01 / PROPÓSITO}{De la consulta a la mejora}
+\vspace{0.35in}
+\begin{minipage}[t]{0.30\textwidth}\raggedright\labelsmall{01  CONSULTAR}\par\vspace{0.15in}{\fontsize{24}{29}\selectfont Explorar partes y fuentes oficiales.\par}\end{minipage}\hfill
+\begin{minipage}[t]{0.30\textwidth}\raggedright\labelsmall{02  EVALUAR}\par\vspace{0.15in}{\fontsize{24}{29}\selectfont Guardar respuestas y evidencias.\par}\end{minipage}\hfill
+\begin{minipage}[t]{0.30\textwidth}\raggedright\labelsmall{03  MEJORAR}\par\vspace{0.15in}{\fontsize{24}{29}\selectfont Identificar brechas y acciones.\par}\end{minipage}
+\vfill{\fontsize{17}{22}\selectfont Herramienta de autoevaluación académica; no emite certificaciones.}
+
+\slide{02 / FAMILIA ISO/IEC 29110}{¿Qué consulta el usuario?}
+\vspace{0.25in}
+{\fontsize{28}{37}\selectfont Visión y vocabulario \quad · \quad Perfiles\par\vspace{0.25in}Evaluación y certificación \quad · \quad Guías}\par
+\vspace{0.6in}
+\colorbox{softgreen}{\parbox{0.90\textwidth}{\vspace{0.12in}\hspace{0.16in}{\fontsize{21}{27}\selectfont\textbf{Perfil Básico 5-1-2:} gestión e implementación.}\vspace{0.12in}}}\par
+\vfill{\fontsize{12}{15}\selectfont Fuente: \url{https://www.iso.org/standard/82669.html}}
+
+\slide{03 / CÁLCULO}{¿Cómo obtenemos el porcentaje?}
+\vspace{0.1in}
+\begin{center}
+\scalebox{2.7}{$\displaystyle \frac{C+0{,}5P}{T-NA}\times100$}
+\end{center}
+\vspace{0.05in}
+{\fontsize{20}{28}\selectfont C = cumple \quad P = parcial \quad T = total \quad NA = no aplica}\par
+\vspace{0.35in}\par
+\colorbox{softgreen}{\parbox{0.90\textwidth}{\vspace{0.12in}\hspace{0.16in}{\fontsize{21}{26}\selectfont\textbf{Ejemplo:} 2 C, 1 P, 1 NC, 1 NA \quad $\rightarrow$ \quad \textbf{62,5 \%}}\vspace{0.12in}}}\par
+\vfill{\fontsize{15}{19}\selectfont Los pendientes cuentan en el total. La evidencia afecta al estado mostrado.}
+
+\slide{04 / ARQUITECTURA}{Un recorrido conectado}
+\vspace{0.6in}
+\begin{center}
+\colorbox{softgreen}{\parbox[c][0.8in][c]{0.24\textwidth}{\centering\fontsize{20}{25}\selectfont\textbf{Navegador}\\Flutter Web}}
+\quad $\longrightarrow$ \quad
+\colorbox{softgreen}{\parbox[c][0.8in][c]{0.24\textwidth}{\centering\fontsize{20}{25}\selectfont\textbf{Servicio}\\Dart / Shelf}}
+\quad $\longrightarrow$ \quad
+\colorbox{softgreen}{\parbox[c][0.8in][c]{0.24\textwidth}{\centering\fontsize{20}{25}\selectfont\textbf{Datos}\\SQLite}}
+\end{center}
+\vfill{\fontsize{18}{24}\selectfont Sesiones y permisos · respuestas y evidencia · cálculo y reportes PDF / CSV}
+
+\slide{05 / DEMOSTRACIÓN}{Ahora, veámoslo en la aplicación}
+\vspace{0.35in}
+{\fontsize{25}{36}\selectfont 01 \quad Biblioteca y fuente oficial\par\vspace{0.12in}
+02 \quad Organización, lista y evidencia\par\vspace{0.12in}
+03 \quad Resultado, brechas y reporte\par}
+\vfill{\color{espegreen}\fontsize{18}{24}\selectfont La demostración utiliza datos de prueba.}
+
+\slide{06 / CIERRE}{Lo que demuestra el proyecto}
+\vspace{0.3in}
+{\fontsize{25}{35}\selectfont Consulta guiada \quad · \quad Resultados explicables\par\vspace{0.2in}Evidencia guardada \quad · \quad Acciones de mejora}\par
+\vspace{0.45in}
+{\fontsize{19}{26}\selectfont Las listas tienen distintos estados de revisión; el resultado no constituye una certificación.}
+\vfill{\color{espegreen}\fontsize{21}{26}\selectfont\bfseries Gracias. Preguntas y demostración.}
+\end{document}

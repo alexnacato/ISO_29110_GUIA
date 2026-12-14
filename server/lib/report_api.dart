@@ -12,6 +12,7 @@ import 'request_security.dart';
 import 'score_api.dart';
 import 'score.dart';
 import 'score_service.dart';
+import 'xlsx_report.dart';
 
 /// Exporta una evaluación persistida como CSV compatible con hojas de cálculo.
 class ReportApi {
@@ -23,6 +24,10 @@ class ReportApi {
   Handler get handler =>
       (Router()
             ..get('/api/evaluations/<id>/report.csv', _report)
+            ..get(
+              '/api/evaluations/<id>/report.xlsx',
+              (request, String id) => _report(request, id, spreadsheet: true),
+            )
             ..get('/api/evaluations/<id>/report.pdf', _reportPdf)
             ..get('/api/organizations/<id>/report.pdf', _organizationReport))
           .call;
@@ -51,7 +56,12 @@ class ReportApi {
     if (session == null) return Response(401);
     final parsed = int.tryParse(id);
     if (parsed == null || parsed < 1) return Response(400);
-    final result = ScoreService(store).forOrganization(parsed);
+    final access = store.teams.access(session.user, parsed);
+    final result = ScoreService(store).forOrganization(
+      parsed,
+      publishedOnly: access.publishedOnly,
+      access: access,
+    );
     if (result == null) return Response(404);
     final now = DateTime.now().toUtc();
     final document = pw.Document(theme: await _reportTheme());
@@ -271,7 +281,7 @@ class ReportApi {
     );
   }
 
-  Response _report(Request request, String id) {
+  Response _report(Request request, String id, {bool spreadsheet = false}) {
     final session = security.session(request);
     if (session == null) return Response(401);
     final parsed = int.tryParse(id);
@@ -290,7 +300,7 @@ class ReportApi {
       '-',
     );
     final filename =
-        '${safeOrganization.isEmpty ? 'organizacion' : safeOrganization}-$safePart-${generatedAt.toIso8601String().substring(0, 10)}.csv';
+        '${safeOrganization.isEmpty ? 'organizacion' : safeOrganization}-$safePart-${generatedAt.toIso8601String().substring(0, 10)}.${spreadsheet ? 'xlsx' : 'csv'}';
     final answers = {
       for (final answer in store.answers.answersForEvaluation(parsed))
         answer.itemId: answer,
@@ -306,7 +316,9 @@ class ReportApi {
       ['Fecha de generación (UTC)', generatedAt.toIso8601String()],
       [
         'Porcentaje',
-        result.summary.percent?.toStringAsFixed(1).replaceAll('.', ','),
+        spreadsheet
+            ? result.summary.percent
+            : result.summary.percent?.toStringAsFixed(1).replaceAll('.', ','),
       ],
       ['Estado', _stateLabel(result.summary.state)],
       ['Aviso', academicStateNotice],
@@ -316,7 +328,9 @@ class ReportApi {
         'Proceso',
         'Pregunta',
         'Respuesta',
+        'Criterio específico aplicado',
         'Responsable',
+        'Rol aportante',
         'Fecha',
         'Observación',
         'Acción de mejora',
@@ -334,7 +348,9 @@ class ReportApi {
           item.process,
           item.question,
           answers[item.id]?.value.name.toUpperCase(),
+          item.criteria[answers[item.id]?.value],
           answers[item.id]?.responsible,
+          answers[item.id]?.contributorRole,
           answers[item.id]?.observedAt.toIso8601String(),
           answers[item.id]?.observation,
           answers[item.id]?.improvementAction,
@@ -351,12 +367,15 @@ class ReportApi {
           item.source,
         ],
     ];
-    final csv =
-        '\uFEFF${rows.map((row) => row.map(_cell).join(';')).join('\r\n')}\r\n';
+    final output = spreadsheet
+        ? xlsxReport(rows)
+        : '\uFEFF${rows.map((row) => row.map(_cell).join(';')).join('\r\n')}\r\n';
     return Response.ok(
-      csv,
+      output,
       headers: {
-        'content-type': 'text/csv; charset=utf-8',
+        'content-type': spreadsheet
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'text/csv; charset=utf-8',
         'content-disposition': 'attachment; filename="$filename"',
         'cache-control': 'no-store',
       },

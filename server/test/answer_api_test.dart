@@ -163,6 +163,7 @@ void main() {
 
 Map<String, Object> _body(String value) => {
   'value': value,
+  'contributorRole': 'GP',
   'responsible': 'Alexander',
   'observedAt': '2026-12-06T12:00:00Z',
   'observation': 'Prueba de API',

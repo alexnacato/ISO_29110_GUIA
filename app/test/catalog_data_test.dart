@@ -47,17 +47,25 @@ void main() {
       expect(entry.details?.edition, contains('TR 2015'));
       expect(
         entry.details?.sourceUrl.toString(),
-        'https://www.iso.org/standard/86341.html',
+        'https://www.iso.org/standard/66342.html',
       );
       expect(entry.details?.consultedOn, '2026-12-05');
       expect(entry.details?.access, CatalogAccess.free);
       expect(basic.details?.edition, contains('TR 2014'));
       expect(
         basic.details?.sourceUrl.toString(),
-        'https://www.iso.org/standard/86342.html',
+        'https://www.iso.org/standard/63371.html',
       );
       expect(basic.details?.consultedOn, '2026-12-05');
       expect(basic.details?.access, CatalogAccess.free);
+      expect(
+        basic.details?.updates.single.sourceUrl.path,
+        '/standard/86342.html',
+      );
+      expect(
+        basic.details?.updates.single.status,
+        CatalogUpdateStatus.replacementInPublication,
+      );
       expect(
         catalog.parts.where((part) => part.details != null),
         hasLength(14),
@@ -82,7 +90,7 @@ void main() {
     expect(assessment.details?.access, CatalogAccess.paid);
     expect(
       services.details?.sourceUrl.toString(),
-      'https://www.iso.org/standard/86302.html',
+      'https://www.iso.org/standard/69049.html',
     );
     expect(services.details?.access, CatalogAccess.paid);
     expect(catalog.search('Gobernanza'), contains(services));
@@ -107,6 +115,8 @@ void main() {
         'https://www.iso.org/standard/85338.html',
       );
       expect(vocabulary.details?.reviewStatus, CatalogReviewStatus.pending);
+      expect(vocabulary.details?.access, CatalogAccess.free);
+      expect(vocabulary.details?.verifiedOn, '2026-12-14');
     },
   );
 

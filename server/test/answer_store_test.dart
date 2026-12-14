@@ -71,18 +71,22 @@ void main() {
     expect(history.last.naReason, 'No corresponde');
   });
 
-  test('acepta NA sin motivo y enlaces HTTP(S), rechaza otros esquemas', () {
+  test('exige justificar NA y las brechas, y valida enlaces HTTP(S)', () {
     final observedAt = DateTime.utc(2026, 12, 6);
-    final na = store.answers.saveAnswer(
-      evaluationId: evaluationId,
-      itemId: itemId,
-      value: AnswerValue.na,
-      responsible: 'Alexander',
-      observedAt: observedAt,
-      observation: '',
-      changedBy: 'Alexander',
-    );
-    expect(na.naReason, isNull);
+    for (final outcome in [AnswerValue.na, AnswerValue.p, AnswerValue.nc]) {
+      expect(
+        () => store.answers.saveAnswer(
+          evaluationId: evaluationId,
+          itemId: itemId,
+          value: outcome,
+          responsible: 'Alexander',
+          observedAt: observedAt,
+          observation: '',
+          changedBy: 'Alexander',
+        ),
+        throwsArgumentError,
+      );
+    }
     final withHttp = store.answers.saveAnswer(
       evaluationId: evaluationId,
       itemId: itemId,

@@ -5,7 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../design/app_theme.dart';
 import '../design/ui.dart';
 import '../session/session_client.dart';
+import 'basic_profile_roles.dart';
 import 'evaluation_client.dart';
+import 'evaluation_parameters.dart';
 
 class EvaluationChecklistPage extends StatefulWidget {
   const EvaluationChecklistPage({
@@ -34,8 +36,12 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   String? error;
   bool finalizedHere = false;
   String itemFilter = 'all';
+  String? roleFilter;
 
   List<ChecklistItemRecord> get visibleItems => items.where((item) {
+    if (roleFilter != null && !item.projectRoles.contains(roleFilter)) {
+      return false;
+    }
     final value = answers[item.id]?.value;
     return switch (itemFilter) {
       'pending' => value == null,
@@ -63,12 +69,14 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   }
 
   Future<void> _finalize() async {
+    final current = score;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Finalizar evaluación'),
-        content: const Text(
-          'Después de finalizar no se podrán modificar las respuestas. ¿Deseas continuar?',
+        content: Text(
+          'Este corte quedará disponible para consulta y sus respuestas ya no se podrán modificar.'
+          '${current != null && (current.pending > 0 || current.missingEvidence > 0) ? '\n\nQuedan ${current.pending} preguntas sin responder y ${current.missingEvidence} respuestas «Cumple» sin evidencia.' : ''}',
         ),
         actions: [
           TextButton(
@@ -134,13 +142,13 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
     }
   }
 
-  Future<void> _edit(ChecklistItemRecord item) async {
+  Future<void> _edit(ChecklistItemRecord item, {String? selectedResult}) async {
     final draft = await showDialog<_AnswerDraft>(
       context: context,
       builder: (_) => _AnswerDialog(
         item: item,
         current: answers[item.id],
-        defaultResponsible: widget.session.displayName,
+        selectedResult: selectedResult,
       ),
     );
     if (draft == null || !mounted) return;
@@ -155,27 +163,12 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         evaluationId: widget.evaluation.id,
         item: item,
         csrfToken: widget.session.csrfToken,
-        canEdit: canEdit,
+        canEdit: canEdit && item.canEdit,
       ),
     );
     if (!mounted) return;
     await _load();
   }
-
-  Future<void> _quickAnswer(ChecklistItemRecord item, String value) =>
-      _saveAnswer(
-        item,
-        _AnswerDraft(
-          value: value,
-          responsible:
-              answers[item.id]?.responsible ?? widget.session.displayName,
-          observation: answers[item.id]?.observation ?? '',
-          evidenceUrl: answers[item.id]?.evidenceUrl,
-          naReason: value == 'NA' ? answers[item.id]?.naReason : null,
-          improvementAction: answers[item.id]?.improvementAction ?? '',
-          observedAt: answers[item.id]?.observedAt ?? DateTime.now(),
-        ),
-      );
 
   Future<void> _saveAnswer(ChecklistItemRecord item, _AnswerDraft draft) async {
     setState(() => saving = true);
@@ -190,6 +183,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         evidenceUrl: draft.evidenceUrl,
         naReason: draft.naReason,
         improvementAction: draft.improvementAction,
+        contributorRole: draft.contributorRole,
         csrfToken: widget.session.csrfToken,
       );
       final updatedScore = await client.score(widget.evaluation.id);
@@ -337,7 +331,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
-      onPressed: saving ? null : () => _quickAnswer(item, value),
+      onPressed: saving ? null : () => _edit(item, selectedResult: value),
       child: Text(label),
     );
   }
@@ -431,6 +425,11 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                       'Responsable: ${answer.responsible}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (answer.contributorRole case final role?)
+                      Text(
+                        'Aporte registrado como ${basicProfileRoles[role] ?? role}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     Text(
                       'Fecha: ${answer.observedAt.toLocal().toString().substring(0, 16)}',
                       style: Theme.of(context).textTheme.bodySmall,
@@ -461,7 +460,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                       label: const Text('Archivos de evidencia'),
                     ),
                   ],
-                  if (canEdit) ...[
+                  if (canEdit && item.canEdit) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -518,7 +517,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                   icon: Icons.science_outlined,
                 ),
               ],
-              if (canEdit) ...[
+              if (canEdit && widget.evaluation.canFinalize) ...[
                 const SizedBox(height: 14),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -553,6 +552,14 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
               const SizedBox(height: 16),
               if (current != null) ...[
                 _scoreBand(),
+                const SizedBox(height: 10),
+                const SurfacePanel(
+                  padding: EdgeInsets.zero,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: _EvaluationRubric(),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   current.notice,
@@ -572,9 +579,34 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Selecciona una respuesta. Después puedes añadir evidencia y detalles.',
+              Text(
+                canEdit
+                    ? 'Responde las preguntas habilitadas y añade la evidencia correspondiente.'
+                    : 'Consulta las respuestas y sus evidencias.',
               ),
+              if (items.any((item) => item.projectRoles.isNotEmpty)) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: roleFilter ?? '',
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Rol del Perfil Básico',
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text('Todos los roles'),
+                    ),
+                    for (final role in basicProfileRoles.entries)
+                      DropdownMenuItem(
+                        value: role.key,
+                        child: Text('${role.key} · ${role.value}'),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => roleFilter = value == '' ? null : value),
+                ),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -606,7 +638,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
               else if (visibleItems.isEmpty)
                 const EmptyState(
                   icon: Icons.filter_alt_off_outlined,
-                  title: 'No hay preguntas en este filtro. Elige “Todas” para ver la lista completa.',
+                  title: 'No hay preguntas que coincidan con los filtros.',
                 )
               else
                 for (final item in visibleItems) _itemCard(item),
@@ -624,38 +656,28 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       title: 'ISO/IEC ${widget.evaluation.partCode}',
       kicker: 'Protocolo de evaluación',
       actions: [
-        IconButton(
-          tooltip: 'Descargar reporte PDF',
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          onPressed: () async {
-            final uri = Uri.base.resolve(
-              '/api/evaluations/${widget.evaluation.id}/report.pdf',
-            );
-            if (!await launchUrl(uri) && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('No se pudo descargar el reporte PDF.'),
-                ),
+        if (widget.evaluation.canExport || finalizedHere)
+          PopupMenuButton<String>(
+            tooltip: 'Descargar reporte',
+            icon: const Icon(Icons.download_outlined),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'pdf', child: Text('PDF')),
+              PopupMenuItem(value: 'xlsx', child: Text('Excel (XLSX)')),
+              PopupMenuItem(value: 'csv', child: Text('CSV')),
+            ],
+            onSelected: (format) async {
+              final uri = Uri.base.resolve(
+                '/api/evaluations/${widget.evaluation.id}/report.$format',
               );
-            }
-          },
-        ),
-        IconButton(
-          tooltip: 'Descargar CSV (separado por punto y coma)',
-          icon: const Icon(Icons.download_outlined),
-          onPressed: () async {
-            final uri = Uri.base.resolve(
-              '/api/evaluations/${widget.evaluation.id}/report.csv',
-            );
-            if (!await launchUrl(uri) && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('No se pudo descargar el reporte.'),
-                ),
-              );
-            }
-          },
-        ),
+              if (!await launchUrl(uri) && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('No se pudo descargar el reporte.'),
+                  ),
+                );
+              }
+            },
+          ),
       ],
     ),
     body: loading
@@ -1017,6 +1039,7 @@ class _AnswerDraft {
     required this.naReason,
     required this.improvementAction,
     required this.observedAt,
+    this.contributorRole,
   });
 
   final String value;
@@ -1026,18 +1049,19 @@ class _AnswerDraft {
   final String? naReason;
   final String improvementAction;
   final DateTime observedAt;
+  final String? contributorRole;
 }
 
 class _AnswerDialog extends StatefulWidget {
   const _AnswerDialog({
     required this.item,
     required this.current,
-    required this.defaultResponsible,
+    this.selectedResult,
   });
 
   final ChecklistItemRecord item;
   final AnswerRecord? current;
-  final String defaultResponsible;
+  final String? selectedResult;
 
   @override
   State<_AnswerDialog> createState() => _AnswerDialogState();
@@ -1047,9 +1071,10 @@ class _AnswerDialogState extends State<_AnswerDialog> {
   final key = GlobalKey<FormState>();
   late DateTime observedAt =
       widget.current?.observedAt.toLocal() ?? DateTime.now();
-  late String? value = widget.current?.value;
+  late String? value = widget.selectedResult ?? widget.current?.value;
+  String? contributorRole;
   late final responsible = TextEditingController(
-    text: widget.current?.responsible ?? widget.defaultResponsible,
+    text: widget.current?.responsible ?? '',
   );
   late final observation = TextEditingController(
     text: widget.current?.observation ?? '',
@@ -1092,6 +1117,31 @@ class _AnswerDialogState extends State<_AnswerDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.item.contributorRoles.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('answer-contributor-role'),
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Rol que evalúa esta pregunta *',
+                  ),
+                  hint: const Text('Selecciona el rol que aporta'),
+                  validator: (selected) => selected == null
+                      ? 'Selecciona un rol antes de guardar.'
+                      : null,
+                  items: [
+                    for (final role in widget.item.contributorRoles)
+                      DropdownMenuItem(
+                        value: role,
+                        child: Text(
+                          '$role · ${basicProfileRoles[role] ?? role}',
+                        ),
+                      ),
+                  ],
+                  onChanged: (selected) =>
+                      setState(() => contributorRole = selected),
+                ),
+                const SizedBox(height: 10),
+              ],
               DropdownButtonFormField<String>(
                 initialValue: value,
                 decoration: const InputDecoration(labelText: 'Resultado *'),
@@ -1099,20 +1149,40 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                 validator: (selected) => selected == null
                     ? 'Selecciona un resultado antes de guardar.'
                     : null,
-                items: const [
-                  DropdownMenuItem(value: 'C', child: Text('Cumple (C)')),
-                  DropdownMenuItem(value: 'P', child: Text('Parcial (P)')),
-                  DropdownMenuItem(value: 'NC', child: Text('No cumple (NC)')),
-                  DropdownMenuItem(value: 'NA', child: Text('No aplica (NA)')),
+                isExpanded: true,
+                items: [
+                  for (final entry in evaluationParameters.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text('${entry.value.$1} (${entry.key})'),
+                    ),
                 ],
                 onChanged: (selected) {
                   if (selected != null) setState(() => value = selected);
                 },
               ),
               const SizedBox(height: 10),
+              if (evaluationParameters[value] case final parameter?) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${parameter.$2}. ${widget.item.criteria[value] ?? parameter.$3}',
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Evidencia esperada: ${widget.item.expectedEvidence}',
+                ),
+              ),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: responsible,
-                decoration: const InputDecoration(labelText: 'Responsable *'),
+                decoration: const InputDecoration(
+                  labelText: 'Responsable de la práctica *',
+                ),
                 validator: (text) => text == null || text.trim().isEmpty
                     ? 'Escribe el responsable.'
                     : null,
@@ -1140,7 +1210,16 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: observation,
-                decoration: const InputDecoration(labelText: 'Observación'),
+                decoration: InputDecoration(
+                  labelText: value == 'P' || value == 'NC'
+                      ? 'Observación de la brecha *'
+                      : 'Observación',
+                ),
+                validator: (text) =>
+                    (value == 'P' || value == 'NC') &&
+                        (text == null || text.trim().isEmpty)
+                    ? 'Describe qué falta para cumplir la pregunta.'
+                    : null,
                 maxLines: 2,
               ),
               const SizedBox(height: 10),
@@ -1171,7 +1250,12 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: naReason,
-                  decoration: const InputDecoration(labelText: 'Motivo de NA'),
+                  decoration: const InputDecoration(
+                    labelText: 'Motivo de no aplicación *',
+                  ),
+                  validator: (text) => text == null || text.trim().isEmpty
+                      ? 'Explica por qué la pregunta no aplica.'
+                      : null,
                 ),
               ],
             ],
@@ -1197,10 +1281,40 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               naReason: value == 'NA' ? naReason.text.trim() : null,
               improvementAction: improvementAction.text.trim(),
               observedAt: observedAt,
+              contributorRole: contributorRole,
             ),
           );
         },
         child: const Text('Guardar respuesta'),
+      ),
+    ],
+  );
+}
+
+class _EvaluationRubric extends StatelessWidget {
+  const _EvaluationRubric();
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    leading: const Icon(Icons.rule_outlined),
+    title: const Text('Parámetros de evaluación'),
+    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final entry in evaluationParameters.entries)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            '${entry.key} · ${entry.value.$1} (${entry.value.$2}). ${entry.value.$3}',
+          ),
+        ),
+      const Divider(),
+      const Text(
+        'Cumplimiento = (C + 0,5 × P) ÷ (total − NA) × 100. Las preguntas sin responder siguen pendientes y permanecen en el total.',
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Puedes guardar «Cumple» y adjuntar la evidencia después. Para alcanzar el estado «Conforme», todos los ítems que cumplen deben tener evidencia.',
       ),
     ],
   );

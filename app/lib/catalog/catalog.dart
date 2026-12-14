@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 class CatalogPart {
   const CatalogPart({
@@ -8,6 +9,7 @@ class CatalogPart {
     required this.title,
     required this.group,
     this.details,
+    this.familyName = 'ISO/IEC 29110',
   });
 
   final String code;
@@ -15,8 +17,9 @@ class CatalogPart {
   final String group;
   final CatalogPartDetails? details;
 
-  String get familyName => 'ISO/IEC 29110';
-  String get displayCode => 'ISO/IEC $code';
+  final String familyName;
+  String get displayCode =>
+      familyName == 'ISO/IEC 29110' ? 'ISO/IEC $code' : code;
 
   factory CatalogPart.fromJson(
     Map<String, dynamic> json, {
@@ -26,12 +29,66 @@ class CatalogPart {
     title: json['title'] as String,
     group: json['group'] as String,
     details: details,
+    familyName: json['familyName'] as String? ?? 'ISO/IEC 29110',
   );
 }
 
 enum CatalogAccess { free, paid, institutional }
 
 enum CatalogReviewStatus { approved, pending }
+
+enum CatalogUpdateStatus {
+  replacementInPublication('Reemplazo en publicación'),
+  amendmentInDevelopment('Enmienda en desarrollo'),
+  publishedAmendment('Enmienda publicada');
+
+  const CatalogUpdateStatus(this.label);
+  final String label;
+}
+
+class CatalogEditionUpdate {
+  const CatalogEditionUpdate({
+    required this.status,
+    required this.title,
+    required this.note,
+    required this.sourceUrl,
+  });
+
+  final CatalogUpdateStatus status;
+  final String title;
+  final String note;
+  final Uri sourceUrl;
+
+  factory CatalogEditionUpdate.fromJson(Map<String, dynamic> json) {
+    final status = CatalogUpdateStatus.values
+        .where((value) => value.name == json['status'])
+        .firstOrNull;
+    final title = json['title'];
+    final note = json['note'];
+    final url = _officialUrl(json['sourceUrl']);
+    if (status == null ||
+        title is! String ||
+        title.trim().isEmpty ||
+        note is! String ||
+        note.trim().isEmpty) {
+      throw const FormatException('Actualización de edición inválida.');
+    }
+    return CatalogEditionUpdate(
+      status: status,
+      title: title.trim(),
+      note: note.trim(),
+      sourceUrl: url,
+    );
+  }
+}
+
+Uri _officialUrl(Object? raw) {
+  final uri = raw is String ? Uri.tryParse(raw.trim()) : null;
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    throw const FormatException('La fuente debe tener una URL HTTPS.');
+  }
+  return uri;
+}
 
 class CatalogPartDetails {
   const CatalogPartDetails({
@@ -47,6 +104,8 @@ class CatalogPartDetails {
     required this.consultedOn,
     required this.access,
     this.reviewStatus = CatalogReviewStatus.approved,
+    this.verifiedOn,
+    this.updates = const [],
   });
 
   final String edition;
@@ -61,6 +120,8 @@ class CatalogPartDetails {
   final String consultedOn;
   final CatalogAccess access;
   final CatalogReviewStatus reviewStatus;
+  final String? verifiedOn;
+  final List<CatalogEditionUpdate> updates;
 
   factory CatalogPartDetails.fromJson(Map<String, dynamic> json) {
     final reviewStatus = switch (json['reviewStatus']) {
@@ -82,11 +143,11 @@ class CatalogPartDetails {
       return value.trim();
     }
 
-    final sourceUrl = Uri.tryParse(requiredText('sourceUrl'));
-    if (sourceUrl == null ||
-        sourceUrl.scheme != 'https' ||
-        sourceUrl.host.isEmpty) {
-      throw const FormatException('La fuente debe tener una URL HTTPS.');
+    final sourceUrl = _officialUrl(requiredText('sourceUrl'));
+    final rawUpdates = json['updates'] ?? const [];
+    if (rawUpdates is! List ||
+        rawUpdates.any((value) => value is! Map<String, dynamic>)) {
+      throw const FormatException('La lista de actualizaciones no es válida.');
     }
     final access = CatalogAccess.values
         .where((value) => value.name == json['access'])
@@ -108,6 +169,14 @@ class CatalogPartDetails {
       consultedOn: requiredText('consultedOn'),
       access: access,
       reviewStatus: reviewStatus,
+      verifiedOn: json['verifiedOn'] == null
+          ? null
+          : requiredText('verifiedOn'),
+      updates: List.unmodifiable(
+        rawUpdates.cast<Map<String, dynamic>>().map(
+          CatalogEditionUpdate.fromJson,
+        ),
+      ),
     );
   }
 }
@@ -116,6 +185,36 @@ class Catalog {
   Catalog._(this.parts);
 
   final List<CatalogPart> parts;
+
+  Future<Catalog> withPublicLibrary() async {
+    try {
+      final response = await http
+          .get(Uri.base.resolve('/api/library'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode != 200) return this;
+      final data =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      return mergeLibrary((data['parts'] as List).cast<Map<String, dynamic>>());
+    } on Exception {
+      return this;
+    }
+  }
+
+  Catalog mergeLibrary(List<Map<String, dynamic>> additions) {
+    final byCode = {for (final part in parts) part.code.toLowerCase(): part};
+    for (final data in additions) {
+      final code = (data['code'] as String).toLowerCase();
+      if (data['archived'] == true) {
+        byCode.remove(code);
+      } else {
+        byCode[code] = CatalogPart.fromJson(
+          data,
+          details: CatalogPartDetails.fromJson(data),
+        );
+      }
+    }
+    return Catalog._(List.unmodifiable(byCode.values));
+  }
 
   factory Catalog.fromJson(
     String source, {
@@ -189,6 +288,7 @@ class Catalog {
         part.code,
         part.title,
         part.group,
+        part.familyName,
         if (details != null) ...[
           details.edition,
           details.introduction,

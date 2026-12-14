@@ -65,10 +65,62 @@ void main() {
         'consulta@ejemplo.org',
         'otra-clave-de-prueba',
       ))!;
+      final resetPath = '/api/users/${data['id']}/password';
+      final resetBody = {'password': 'nueva-clave-segura'};
+      expect(
+        (await app(
+          _request(
+            'POST',
+            resetPath,
+            login: consultant,
+            csrf: true,
+            body: resetBody,
+          ),
+        )).statusCode,
+        403,
+      );
+      expect(
+        (await app(_request('POST', resetPath, login: admin, body: resetBody)))
+            .statusCode,
+        403,
+      );
+      expect(
+        (await app(
+          _request(
+            'POST',
+            resetPath,
+            login: admin,
+            csrf: true,
+            body: {'password': 'corta'},
+          ),
+        )).statusCode,
+        400,
+      );
+      expect(
+        (await app(
+          _request(
+            'POST',
+            resetPath,
+            login: admin,
+            csrf: true,
+            body: resetBody,
+          ),
+        )).statusCode,
+        200,
+      );
+      expect(store.auth.authenticate(consultant.token), isNull);
+      expect(
+        await store.auth.login('consulta@ejemplo.org', 'otra-clave-de-prueba'),
+        isNull,
+      );
+      expect(
+        await store.auth.login('consulta@ejemplo.org', 'nueva-clave-segura'),
+        isNotNull,
+      );
       expect(
         (await app(_request('GET', '/api/users', login: consultant)))
             .statusCode,
-        403,
+        401,
       );
 
       final emailChanged = await app(
@@ -91,7 +143,7 @@ void main() {
         isNull,
       );
       expect(
-        await store.auth.login('NUEVO@EJEMPLO.ORG', 'otra-clave-de-prueba'),
+        await store.auth.login('NUEVO@EJEMPLO.ORG', 'nueva-clave-segura'),
         isNotNull,
       );
 

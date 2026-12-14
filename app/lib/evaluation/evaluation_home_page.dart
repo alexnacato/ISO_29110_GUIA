@@ -6,6 +6,7 @@ import '../design/ui.dart';
 import '../session/session_client.dart';
 import 'evaluation_checklist_page.dart';
 import 'evaluation_client.dart';
+import 'work_statement_page.dart';
 
 class EvaluationHomePage extends StatefulWidget {
   const EvaluationHomePage({
@@ -222,7 +223,10 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
       );
       if (!mounted) return;
       setState(() {
-        evaluations = [evaluation, ...evaluations];
+        evaluations = [
+          evaluation,
+          ...evaluations.where((value) => value.id != evaluation.id),
+        ];
         loading = false;
         error = null;
       });
@@ -238,9 +242,14 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   }
 
   EvaluationRecord? _inProgressFor(ReviewedChecklistRecord checklist) {
+    final sharedBasicDraft =
+        checklist.partCode == '29110-5-1-2' &&
+        organizations.any(
+          (org) => org.id == selectedOrganization && org.managedTeam,
+        );
     for (final evaluation in evaluations) {
       if (evaluation.partCode == checklist.partCode &&
-          evaluation.listVersion == checklist.version &&
+          (sharedBasicDraft || evaluation.listVersion == checklist.version) &&
           evaluation.status == 'in_progress') {
         return evaluation;
       }
@@ -253,25 +262,26 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
       _showNotice('Primero registra una organización para evaluar esta norma.');
       return;
     }
+    if (!canWrite) {
+      final published = evaluations
+          .where(
+            (value) =>
+                value.partCode == partCode && value.status == 'finalized',
+          )
+          .firstOrNull;
+      if (published != null) {
+        await _openEvaluation(published);
+      } else {
+        _showNotice('Todavía no hay evaluaciones finalizadas para esta norma.');
+      }
+      return;
+    }
     final current = checklists.where((list) => list.partCode == partCode);
     if (current.isEmpty) {
       _showNotice('No hay una lista disponible para esta norma.');
       return;
     }
-    final checklist = current.first;
-    for (final evaluation in evaluations) {
-      if (evaluation.partCode == partCode &&
-          evaluation.status == 'in_progress' &&
-          evaluation.listVersion == checklist.version) {
-        await _openEvaluation(evaluation);
-        return;
-      }
-    }
-    if (canWrite) {
-      await _startEvaluation(checklist);
-      return;
-    }
-    _showNotice('Tu cuenta permite consultar evaluaciones existentes.');
+    await _startEvaluation(current.first);
   }
 
   void _showNotice(String message) {
@@ -454,6 +464,25 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
                       onPressed: _openDashboard,
                       icon: const Icon(Icons.bar_chart, size: 18),
                       label: const Text('Ver tablero'),
+                    ),
+                  if (selectedOrganization != null)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.description_outlined, size: 18),
+                      label: const Text('Enunciado del trabajo'),
+                      onPressed: () {
+                        final org = organizations.firstWhere(
+                          (org) => org.id == selectedOrganization,
+                        );
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WorkStatementPage(
+                              organizationId: org.id,
+                              organizationName: org.name,
+                              csrfToken: widget.session.csrfToken,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   if (canWrite)
                     OutlinedButton.icon(

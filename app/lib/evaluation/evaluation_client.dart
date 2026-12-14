@@ -9,12 +9,14 @@ class OrganizationRecord {
     required this.name,
     required this.peopleCount,
     required this.targetProfile,
+    this.managedTeam = false,
   });
 
   final int id;
   final String name;
   final int peopleCount;
   final String targetProfile;
+  final bool managedTeam;
 
   factory OrganizationRecord.fromJson(Map<String, dynamic> json) =>
       OrganizationRecord(
@@ -22,6 +24,7 @@ class OrganizationRecord {
         name: json['name'] as String,
         peopleCount: json['peopleCount'] as int,
         targetProfile: json['targetProfile'] as String,
+        managedTeam: json['managedTeam'] == true,
       );
 }
 
@@ -59,6 +62,8 @@ class EvaluationRecord {
     this.listVersion = '',
     this.evaluator = '',
     this.scorePercent,
+    this.canFinalize = true,
+    this.canExport = true,
   });
 
   final int id;
@@ -68,6 +73,8 @@ class EvaluationRecord {
   final String listVersion;
   final String evaluator;
   final double? scorePercent;
+  final bool canFinalize;
+  final bool canExport;
 
   factory EvaluationRecord.fromJson(Map<String, dynamic> json) =>
       EvaluationRecord(
@@ -78,6 +85,8 @@ class EvaluationRecord {
         listVersion: json['listVersion'] as String? ?? '',
         evaluator: json['evaluator'] as String? ?? '',
         scorePercent: (json['scorePercent'] as num?)?.toDouble(),
+        canFinalize: json['canFinalize'] as bool? ?? true,
+        canExport: json['canExport'] as bool? ?? true,
       );
 }
 
@@ -91,6 +100,10 @@ class ChecklistItemRecord {
     required this.responsibleRole,
     required this.source,
     this.sourceUrl,
+    this.canEdit = true,
+    this.projectRoles = const [],
+    this.contributorRoles = const [],
+    this.criteria = const {},
   });
 
   final int id;
@@ -101,18 +114,28 @@ class ChecklistItemRecord {
   final String responsibleRole;
   final String source;
   final String? sourceUrl;
+  final bool canEdit;
+  final List<String> projectRoles;
+  final List<String> contributorRoles;
+  final Map<String, String> criteria;
 
-  factory ChecklistItemRecord.fromJson(Map<String, dynamic> json) =>
-      ChecklistItemRecord(
-        id: json['id'] as int,
-        code: json['code'] as String,
-        process: json['process'] as String,
-        question: json['question'] as String,
-        expectedEvidence: json['expectedEvidence'] as String,
-        responsibleRole: json['responsibleRole'] as String,
-        source: json['source'] as String,
-        sourceUrl: json['sourceUrl'] as String?,
-      );
+  factory ChecklistItemRecord.fromJson(
+    Map<String, dynamic> json,
+  ) => ChecklistItemRecord(
+    id: json['id'] as int,
+    code: json['code'] as String,
+    process: json['process'] as String,
+    question: json['question'] as String,
+    expectedEvidence: json['expectedEvidence'] as String,
+    responsibleRole: json['responsibleRole'] as String,
+    source: json['source'] as String,
+    sourceUrl: json['sourceUrl'] as String?,
+    canEdit: json['canEdit'] as bool? ?? true,
+    projectRoles: (json['projectRoles'] as List?)?.cast<String>() ?? const [],
+    contributorRoles:
+        (json['contributorRoles'] as List?)?.cast<String>() ?? const [],
+    criteria: (json['criteria'] as Map?)?.cast<String, String>() ?? const {},
+  );
 }
 
 class AnswerRecord {
@@ -125,6 +148,7 @@ class AnswerRecord {
     this.evidenceUrl,
     this.naReason,
     this.improvementAction = '',
+    this.contributorRole,
   });
 
   final int itemId;
@@ -135,6 +159,7 @@ class AnswerRecord {
   final String? evidenceUrl;
   final String? naReason;
   final String improvementAction;
+  final String? contributorRole;
 
   factory AnswerRecord.fromJson(Map<String, dynamic> json) => AnswerRecord(
     itemId: json['itemId'] as int,
@@ -145,6 +170,7 @@ class AnswerRecord {
     evidenceUrl: json['evidenceUrl'] as String?,
     naReason: json['naReason'] as String?,
     improvementAction: json['improvementAction'] as String? ?? '',
+    contributorRole: json['contributorRole'] as String?,
   );
 }
 
@@ -242,6 +268,10 @@ class OrganizationScoreRecord {
     required this.latest,
     required this.notice,
     this.gapDetails = const [],
+    this.roleScores = const {},
+    this.history = const [],
+    this.contributions = const {},
+    this.distribution = const {},
   });
 
   final double? averagePercent;
@@ -250,6 +280,10 @@ class OrganizationScoreRecord {
   final List<PartScoreRecord> latest;
   final String notice;
   final List<GapRecord> gapDetails;
+  final Map<String, ({double? percent, int pending, int total})> roleScores;
+  final List<({String partCode, DateTime date, double? percent})> history;
+  final Map<String, int> contributions;
+  final Map<String, int> distribution;
 
   factory OrganizationScoreRecord.fromJson(Map<String, dynamic> json) =>
       OrganizationScoreRecord(
@@ -263,6 +297,27 @@ class OrganizationScoreRecord {
             )
             .toList(growable: false),
         notice: json['notice'] as String,
+        contributions:
+            (json['contributions'] as Map?)?.cast<String, int>() ?? const {},
+        distribution:
+            (json['distribution'] as Map?)?.cast<String, int>() ?? const {},
+        roleScores: {
+          for (final entry
+              in (json['roleScores'] as Map<String, dynamic>? ?? {}).entries)
+            entry.key: (
+              percent: (entry.value['percent'] as num?)?.toDouble(),
+              pending: entry.value['pending'] as int,
+              total: entry.value['total'] as int,
+            ),
+        },
+        history: [
+          for (final cut in (json['history'] as List? ?? []))
+            (
+              partCode: cut['partCode'] as String,
+              date: DateTime.parse(cut['finalizedAt'] as String),
+              percent: (cut['percent'] as num?)?.toDouble(),
+            ),
+        ],
         gapDetails: (json['gapDetails'] as List<dynamic>? ?? [])
             .map((entry) => GapRecord.fromJson(entry as Map<String, dynamic>))
             .toList(growable: false),
@@ -463,7 +518,9 @@ class EvaluationClient {
       headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
       body: jsonEncode({'checklistVersionId': checklistVersionId}),
     );
-    if (response.statusCode != 201) throw _error(response.statusCode);
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw _error(response.statusCode);
+    }
     return EvaluationRecord.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
@@ -515,6 +572,7 @@ class EvaluationClient {
     String? evidenceUrl,
     String? naReason,
     String improvementAction = '',
+    String? contributorRole,
   }) async {
     final response = await _client.put(
       _baseUri.resolve('/api/evaluations/$evaluationId/answers/$itemId'),
@@ -525,6 +583,7 @@ class EvaluationClient {
         'observedAt': observedAt.toUtc().toIso8601String(),
         'observation': observation,
         'improvementAction': improvementAction,
+        if (contributorRole != null) 'contributorRole': contributorRole,
         if (evidenceUrl != null && evidenceUrl.trim().isNotEmpty)
           'evidenceUrl': evidenceUrl.trim(),
         if (naReason != null && naReason.trim().isNotEmpty)

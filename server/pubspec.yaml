@@ -6,6 +6,7 @@ environment:
   sdk: ^3.13.7
 
 dependencies:
+  archive: 4.7.1
   crypto: ^3.0.8
   password_guard: ^1.0.5
   pdf: 3.13.1

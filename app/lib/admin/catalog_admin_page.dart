@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../design/app_theme.dart';
 import '../design/ui.dart';
+import '../evaluation/basic_profile_roles.dart';
+import '../evaluation/evaluation_parameters.dart';
 import '../session/session_client.dart';
 
 class CatalogAdminPage extends StatefulWidget {
@@ -12,11 +14,13 @@ class CatalogAdminPage extends StatefulWidget {
     required this.session,
     this.client,
     this.baseUri,
+    this.partCode,
     super.key,
   });
   final SessionData session;
   final http.Client? client;
   final Uri? baseUri;
+  final String? partCode;
 
   @override
   State<CatalogAdminPage> createState() => _CatalogAdminPageState();
@@ -70,7 +74,8 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
   Future<void> _edit([Map<String, dynamic>? original]) async {
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _VersionEditor(original: original),
+      builder: (_) =>
+          _VersionEditor(original: original, partCode: widget.partCode),
     );
     if (data == null || !mounted) return;
     setState(() {
@@ -108,6 +113,51 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
     }
   }
 
+  Future<void> _activate(Map<String, dynamic> version) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Activar lista de verificación'),
+        content: Text(
+          'Las nuevas evaluaciones de ${version['partCode']} usarán esta versión. Las evaluaciones existentes conservan su versión original.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Activar'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    setState(() => loading = true);
+    try {
+      final response = await client.post(
+        uri.replace(path: '${uri.path}/${version['id']}/activate'),
+        headers: {'x-csrf-token': widget.session.csrfToken},
+      );
+      if (response.statusCode != 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        throw StateError(
+          body['error'] as String? ?? 'La versión no se pudo activar.',
+        );
+      }
+      if (mounted) await _load();
+    } catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = failure is StateError
+            ? failure.message
+            : 'La versión no se pudo activar.';
+      });
+    }
+  }
+
   Widget _versionCard(Map<String, dynamic> value) {
     final isReviewed = value['reviewedAt'] != null;
     final sections = (value['sections'] as List? ?? const [])
@@ -137,6 +187,16 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
             ),
             children: [
               const TechRule(),
+              if (value['active'] == true)
+                const ListTile(title: Text('Activa para nuevas evaluaciones'))
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => _activate(value),
+                    child: const Text('Activar para nuevas evaluaciones'),
+                  ),
+                ),
               for (final item in sections)
                 Container(
                   width: double.infinity,
@@ -261,7 +321,10 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
                       child: Text('No hay versiones cargadas.'),
                     )
                   else
-                    for (final value in versions) _versionCard(value),
+                    for (final value in versions)
+                      if (widget.partCode == null ||
+                          value['partCode'] == widget.partCode)
+                        _versionCard(value),
                 ],
               ),
             ),
@@ -287,7 +350,13 @@ class _FieldSet {
       source = TextEditingController(text: source?['source'] as String? ?? ''),
       sourceUrl = TextEditingController(
         text: source?['sourceUrl'] as String? ?? '',
-      );
+      ),
+      criteria = {
+        for (final key in evaluationParameters.keys)
+          key: TextEditingController(
+            text: (source?['criteria'] as Map?)?[key] as String? ?? '',
+          ),
+      };
   final TextEditingController code,
       section,
       question,
@@ -295,7 +364,8 @@ class _FieldSet {
       role,
       source,
       sourceUrl;
-  Map<String, String> toJson() => {
+  final Map<String, TextEditingController> criteria;
+  Map<String, Object> toJson() => {
     'code': code.text.trim(),
     'section': section.text.trim(),
     'question': question.text.trim(),
@@ -303,6 +373,11 @@ class _FieldSet {
     'responsibleRole': role.text.trim(),
     'source': source.text.trim(),
     'sourceUrl': sourceUrl.text.trim(),
+    'criteria': {
+      for (final entry in criteria.entries)
+        if (entry.value.text.trim().isNotEmpty)
+          entry.key: entry.value.text.trim(),
+    },
   };
   void dispose() {
     code.dispose();
@@ -312,12 +387,16 @@ class _FieldSet {
     role.dispose();
     source.dispose();
     sourceUrl.dispose();
+    for (final controller in criteria.values) {
+      controller.dispose();
+    }
   }
 }
 
 class _VersionEditor extends StatefulWidget {
-  const _VersionEditor({this.original});
+  const _VersionEditor({this.original, this.partCode});
   final Map<String, dynamic>? original;
+  final String? partCode;
   @override
   State<_VersionEditor> createState() => _VersionEditorState();
 }
@@ -325,7 +404,8 @@ class _VersionEditor extends StatefulWidget {
 class _VersionEditorState extends State<_VersionEditor> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController part = TextEditingController(
-    text: widget.original?['partCode'] as String? ?? '29110-',
+    text:
+        widget.original?['partCode'] as String? ?? widget.partCode ?? '29110-',
   );
   late final List<_FieldSet> items = [
     for (final item
@@ -356,7 +436,9 @@ class _VersionEditorState extends State<_VersionEditor> {
     padding: const EdgeInsets.only(bottom: 10),
     child: TextFormField(
       controller: controller,
+      readOnly: partCode && widget.partCode != null,
       maxLines: lines,
+      onChanged: partCode ? (_) => setState(() {}) : null,
       decoration: InputDecoration(
         labelText: requiredField ? '$label *' : label,
         hintText: hint,
@@ -383,6 +465,61 @@ class _VersionEditorState extends State<_VersionEditor> {
         return null;
       },
     ),
+  );
+
+  Widget _basicRoles(_FieldSet item) => FormField<Set<String>>(
+    key: ObjectKey(item),
+    initialValue: item.role.text
+        .toUpperCase()
+        .split(RegExp(r'[,/\s]+'))
+        .where(basicProfileRoles.containsKey)
+        .toSet(),
+    validator: (roles) => roles?.any((code) => code != 'CL') == true
+        ? null
+        : 'Selecciona al menos un rol evaluador para esta pregunta.',
+    builder: (field) {
+      final selected = field.value ?? {};
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Roles del Perfil Básico para esta pregunta'),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final role in basicProfileRoles.entries)
+                  FilterChip(
+                    label: Text(
+                      '${role.key} · ${role.value}${role.key == 'CL' ? ' (consulta)' : ''}',
+                    ),
+                    selected: selected.contains(role.key),
+                    onSelected: (enabled) {
+                      final next = {...selected};
+                      if (enabled) {
+                        next.add(role.key);
+                      } else {
+                        next.remove(role.key);
+                      }
+                      item.role.text = basicProfileRoles.keys
+                          .where(next.contains)
+                          .join(', ');
+                      field.didChange(next);
+                    },
+                  ),
+              ],
+            ),
+            if (field.errorText case final message?)
+              Text(
+                message,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
+      );
+    },
   );
 
   void _submit() {
@@ -477,7 +614,34 @@ class _VersionEditorState extends State<_VersionEditor> {
                         items[index].evidence,
                         lines: 2,
                       ),
-                      _input('Rol responsable', items[index].role),
+                      Material(
+                        type: MaterialType.transparency,
+                        child: ExpansionTile(
+                          key: ObjectKey(items[index].criteria),
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Parámetros específicos de la pregunta',
+                          ),
+                          subtitle: const Text(
+                            'Opcionales. Los campos vacíos usan la guía general.',
+                          ),
+                          children: [
+                            for (final entry in evaluationParameters.entries)
+                              TextFormField(
+                                controller: items[index].criteria[entry.key],
+                                decoration: InputDecoration(
+                                  labelText: '${entry.key} · ${entry.value.$1}',
+                                ),
+                                maxLength: 500,
+                                maxLines: 2,
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (part.text.trim() == '29110-5-1-2')
+                        _basicRoles(items[index])
+                      else
+                        _input('Rol responsable', items[index].role),
                       _input(
                         'Referencia de fuente y cláusula',
                         items[index].source,

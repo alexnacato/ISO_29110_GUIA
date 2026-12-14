@@ -11,7 +11,7 @@ import 'package:iso_29110_guia/evaluation/evaluation_home_page.dart';
 import 'package:iso_29110_guia/session/session_client.dart';
 
 void main() {
-  testWidgets('de la ficha a NA guardada en dos clics y sin motivo', (
+  testWidgets('desde la ficha retoma el borrador y exige justificar NA', (
     tester,
   ) async {
     var saved = false;
@@ -43,7 +43,7 @@ void main() {
       }
       if (path == '/api/evaluations/7/items') {
         return http.Response(
-          '{"items":[{"id":9,"code":"GP.1","process":"GP","question":"¿Existe un plan?","expectedEvidence":"Plan","responsibleRole":"Gestor","source":"Lista revisada"}]}',
+          '{"items":[{"id":9,"code":"GP.1","process":"GP","question":"¿Existe un plan?","expectedEvidence":"Plan","responsibleRole":"GP","projectRoles":["GP"],"contributorRoles":["GP"],"source":"Lista revisada"}]}',
           200,
         );
       }
@@ -60,10 +60,14 @@ void main() {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['value'], 'NA');
         expect(body['responsible'], 'Alexander');
-        expect(body.containsKey('naReason'), isFalse);
+        expect(
+          body['naReason'],
+          'La práctica no forma parte del alcance acordado.',
+        );
+        expect(body['contributorRole'], 'GP');
         saved = true;
         return http.Response(
-          '{"itemId":9,"value":"NA","responsible":"Alexander","observation":"","observedAt":"2026-12-06T12:00:00Z","evidenceUrl":null,"naReason":null}',
+          '{"itemId":9,"value":"NA","responsible":"Alexander","observation":"","observedAt":"2026-12-06T12:00:00Z","contributorRole":"GP","naReason":"La práctica no forma parte del alcance acordado."}',
           200,
         );
       }
@@ -104,10 +108,32 @@ void main() {
     await tester.tap(find.text('Evaluar esta norma'));
     await tester.pumpAndSettle();
     expect(find.text('¿Existe un plan?'), findsOneWidget);
-    expect(find.text('Rol responsable: Gestor'), findsOneWidget);
+    expect(find.text('Rol responsable: GP'), findsOneWidget);
     await tester.ensureVisible(find.text('No aplica'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('No aplica'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar respuesta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explica por qué la pregunta no aplica.'), findsOneWidget);
+    expect(saved, isFalse);
+    final role = find.byKey(const ValueKey('answer-contributor-role'));
+    await tester.ensureVisible(role);
+    await tester.pumpAndSettle();
+    await tester.tap(role);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GP · Gestor del proyecto').last);
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(fields.first, 'Alexander');
+    await tester.enterText(
+      fields.last,
+      'La práctica no forma parte del alcance acordado.',
+    );
+    await tester.tap(find.text('Guardar respuesta'));
     await tester.pumpAndSettle();
     expect(saved, isTrue);
     expect(starts, 0);

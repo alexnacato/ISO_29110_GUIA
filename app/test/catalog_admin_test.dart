@@ -8,7 +8,7 @@ import 'package:iso_29110_guia/admin/catalog_admin_page.dart';
 import 'package:iso_29110_guia/session/session_client.dart';
 
 void main() {
-  testWidgets('crea una norma y un ítem; la versión queda preliminar', (
+  testWidgets('crea un ítem del Perfil Básico solo con roles explícitos', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 1200);
@@ -18,9 +18,10 @@ void main() {
       if (request.method == 'POST') {
         expect(request.headers['x-csrf-token'], 'token');
         final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['partCode'], 'ISO/IEC 29110-99');
+        expect(body['partCode'], '29110-5-1-2');
         expect(body['version'], startsWith('preliminar-admin-'));
         expect((body['items'] as List).single['section'], 'Planificación');
+        expect((body['items'] as List).single['responsibleRole'], 'GP');
         expect(
           (body['items'] as List).single['sourceUrl'],
           'https://www.iso.org/standard/82669.html',
@@ -51,17 +52,26 @@ void main() {
     expect(find.text('Este campo es obligatorio.'), findsWidgets);
     expect(posted, isFalse);
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'ISO/IEC 29110-99');
+    await tester.enterText(fields.at(0), '29110-5-1-2');
+    await tester.pumpAndSettle();
     await tester.enterText(fields.at(1), '99-1');
     await tester.enterText(fields.at(2), 'Planificación');
     await tester.enterText(fields.at(3), '¿Existe un plan?');
     await tester.enterText(fields.at(4), 'Plan aprobado');
-    await tester.enterText(fields.at(5), 'GP');
-    await tester.enterText(fields.at(6), 'Fuente propia');
+    await tester.enterText(fields.at(5), 'Fuente propia');
     await tester.enterText(
-      fields.at(7),
+      fields.at(6),
       'https://www.iso.org/standard/82669.html',
     );
+    await tester.tap(find.text('Guardar versión'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Selecciona al menos un rol evaluador para esta pregunta.'),
+      findsOneWidget,
+    );
+    expect(posted, isFalse);
+    await tester.ensureVisible(find.text('GP · Gestor del proyecto'));
+    await tester.tap(find.text('GP · Gestor del proyecto'));
     await tester.tap(find.text('Guardar versión'));
     await tester.pumpAndSettle();
     expect(posted, isTrue);

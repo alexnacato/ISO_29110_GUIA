@@ -46,21 +46,10 @@ void main() {
     expect(find.text('2020'), findsOneWidget);
     expect(find.text('Introducción sustentada en la fuente.'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Descargar o consultar norma'),
+      find.text('Consultar edición de pago'),
       250,
     );
-    final accessGroup = find.ancestor(
-      of: find.text('De pago'),
-      matching: find.byType(Wrap),
-    );
-    expect(
-      find.descendant(
-        of: accessGroup,
-        matching: find.text('Descargar o consultar norma'),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Descargar o consultar norma'));
+    await tester.tap(find.text('Consultar edición de pago'));
     await tester.pump();
     expect(openedUrl, Uri.parse('https://www.iso.org/standard/71951.html'));
   });
@@ -78,7 +67,7 @@ void main() {
     );
 
     expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
-    expect(find.text('Descargar o consultar norma'), findsNothing);
+    expect(find.text('Consultar edición de pago'), findsNothing);
   });
 
   testWidgets('distingue el reemplazo anunciado de la edición publicada', (
@@ -86,8 +75,16 @@ void main() {
   ) async {
     final details = CatalogPartDetails.fromJson({
       ...detailsJson,
-      'edition': 'TR 2018; reemplazo en publicación (2026-12)',
-      'sourceUrl': 'https://www.iso.org/standard/86299.html',
+      'edition': 'TR 2018',
+      'sourceUrl': 'https://www.iso.org/standard/72898.html',
+      'updates': [
+        {
+          'status': 'replacementInPublication',
+          'title': 'Proyecto ISO/IEC 29110-5-1-4',
+          'note': 'El acceso del reemplazo todavía no está confirmado.',
+          'sourceUrl': 'https://www.iso.org/standard/86299.html',
+        },
+      ],
     });
     Uri? opened;
     await tester.pumpWidget(
@@ -107,15 +104,19 @@ void main() {
       ),
     );
     await tester.scrollUntilVisible(
-      find.text('Consultar reemplazo en publicación'),
+      find.text('Consultar edición de pago'),
       250,
     );
-    await tester.tap(find.text('Consultar reemplazo en publicación'));
-    await tester.pump();
-    expect(opened.toString(), 'https://www.iso.org/standard/86299.html');
-    await tester.tap(find.text('Consultar edición publicada TR 2018'));
+    await tester.tap(find.text('Consultar edición de pago'));
     await tester.pump();
     expect(opened.toString(), 'https://www.iso.org/standard/72898.html');
+    await tester.scrollUntilVisible(
+      find.text('Consultar proyecto en ISO'),
+      250,
+    );
+    await tester.tap(find.text('Consultar proyecto en ISO'));
+    await tester.pump();
+    expect(opened.toString(), 'https://www.iso.org/standard/86299.html');
   });
 
   testWidgets('una ficha cargada pendiente muestra su aviso de revisión', (
@@ -135,7 +136,8 @@ void main() {
       MaterialApp(home: CatalogPartPage(part: catalog.parts.single)),
     );
 
-    expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
+    expect(find.textContaining('Ficha en revisión editorial.'), findsOneWidget);
+    expect(find.text('De pago'), findsOneWidget);
     expect(find.text('Introducción sustentada en la fuente.'), findsOneWidget);
     expect(find.text('Audiencia'), findsNothing);
   });

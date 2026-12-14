@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:sqlite3/sqlite3.dart';
@@ -16,6 +17,7 @@ class ChecklistItemDraft {
     required this.responsibleRole,
     required this.source,
     this.sourceUrl,
+    this.criteria = const {},
   });
 
   final String code;
@@ -25,6 +27,7 @@ class ChecklistItemDraft {
   final String responsibleRole;
   final String source;
   final String? sourceUrl;
+  final Map<AnswerValue, String> criteria;
 }
 
 class ChecklistAnswerStore {
@@ -40,13 +43,18 @@ class ChecklistAnswerStore {
         responsible_role TEXT NOT NULL,
         source TEXT NOT NULL,
         source_url TEXT,
+        criteria_json TEXT NOT NULL DEFAULT '{}',
         UNIQUE (checklist_version_id, code)
       )
     ''');
-    if (!_db
-        .select('PRAGMA table_info(checklist_items)')
-        .any((column) => column['name'] == 'source_url')) {
+    final itemColumns = _db.select('PRAGMA table_info(checklist_items)');
+    if (!itemColumns.any((column) => column['name'] == 'source_url')) {
       _db.execute('ALTER TABLE checklist_items ADD COLUMN source_url TEXT');
+    }
+    if (!itemColumns.any((column) => column['name'] == 'criteria_json')) {
+      _db.execute(
+        "ALTER TABLE checklist_items ADD COLUMN criteria_json TEXT NOT NULL DEFAULT '{}'",
+      );
     }
     _db.execute('''
       CREATE TABLE IF NOT EXISTS answers (
@@ -83,6 +91,9 @@ class ChecklistAnswerStore {
         _db.execute(
           "ALTER TABLE $table ADD COLUMN improvement_action TEXT NOT NULL DEFAULT ''",
         );
+      }
+      if (!columns.any((column) => column['name'] == 'contributor_role')) {
+        _db.execute('ALTER TABLE $table ADD COLUMN contributor_role TEXT');
       }
     }
     _db.execute('''CREATE TABLE IF NOT EXISTS answer_attachments (
@@ -311,7 +322,7 @@ class ChecklistAnswerStore {
   List<ChecklistItem> itemsForVersion(int versionId) => _db
       .select(
         'SELECT id, checklist_version_id, code, process, question, '
-        'expected_evidence, responsible_role, source, source_url '
+        'expected_evidence, responsible_role, source, source_url, criteria_json '
         'FROM checklist_items WHERE checklist_version_id = ? ORDER BY id',
         [versionId],
       )
@@ -329,6 +340,7 @@ class ChecklistAnswerStore {
     String? evidenceUrl,
     String? naReason,
     String improvementAction = '',
+    String? contributorRole,
   }) {
     final cleanResponsible = responsible.trim();
     final cleanChangedBy = changedBy.trim();
@@ -336,6 +348,14 @@ class ChecklistAnswerStore {
     final cleanEvidence = evidenceUrl?.trim();
     if (cleanResponsible.isEmpty || cleanChangedBy.isEmpty) {
       throw ArgumentError('Responsable y autor del cambio son obligatorios.');
+    }
+    if (value == AnswerValue.na &&
+        (cleanReason == null || cleanReason.isEmpty)) {
+      throw ArgumentError('Explica por qué la pregunta no aplica.');
+    }
+    if ((value == AnswerValue.p || value == AnswerValue.nc) &&
+        observation.trim().isEmpty) {
+      throw ArgumentError('Describe qué falta para cumplir la pregunta.');
     }
     if (cleanEvidence != null && cleanEvidence.isNotEmpty) {
       final url = Uri.tryParse(cleanEvidence);
@@ -379,8 +399,8 @@ class ChecklistAnswerStore {
         _db.execute(
           '''
           INSERT INTO answers (evaluation_id, item_id, value, responsible,
-            observed_at, observation, evidence_url, na_reason, updated_at, improvement_action)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            observed_at, observation, evidence_url, na_reason, updated_at, improvement_action, contributor_role)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''',
           [
             evaluationId,
@@ -393,6 +413,7 @@ class ChecklistAnswerStore {
             reason,
             now,
             improvementAction.trim(),
+            contributorRole,
           ],
         );
         answerId =
@@ -402,7 +423,7 @@ class ChecklistAnswerStore {
         _db.execute(
           '''
           UPDATE answers SET value = ?, responsible = ?, observed_at = ?,
-            observation = ?, evidence_url = ?, na_reason = ?, updated_at = ?, improvement_action = ?
+            observation = ?, evidence_url = ?, na_reason = ?, updated_at = ?, improvement_action = ?, contributor_role = ?
           WHERE id = ?
         ''',
           [
@@ -414,6 +435,7 @@ class ChecklistAnswerStore {
             reason,
             now,
             improvementAction.trim(),
+            contributorRole,
             answerId,
           ],
         );
@@ -422,8 +444,8 @@ class ChecklistAnswerStore {
         '''
         INSERT INTO answer_history (answer_id, value, responsible,
           observed_at, observation, evidence_url, na_reason,
-          changed_by, changed_at, improvement_action)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          changed_by, changed_at, improvement_action, contributor_role)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
         [
           answerId,
@@ -436,6 +458,7 @@ class ChecklistAnswerStore {
           cleanChangedBy,
           now,
           improvementAction.trim(),
+          contributorRole,
         ],
       );
       final score = calculateStoredScore(_db, evaluationId);
@@ -456,7 +479,7 @@ class ChecklistAnswerStore {
     final rows = _db.select(
       '''
       SELECT id, evaluation_id, item_id, value, responsible, observed_at,
-             observation, evidence_url, na_reason, updated_at, improvement_action
+             observation, evidence_url, na_reason, updated_at, improvement_action, contributor_role
       FROM answers WHERE evaluation_id = ? AND item_id = ?
     ''',
       [evaluationId, itemId],
@@ -468,7 +491,7 @@ class ChecklistAnswerStore {
       .select(
         '''
         SELECT id, evaluation_id, item_id, value, responsible, observed_at,
-               observation, evidence_url, na_reason, updated_at, improvement_action
+               observation, evidence_url, na_reason, updated_at, improvement_action, contributor_role
         FROM answers WHERE evaluation_id = ? ORDER BY item_id
       ''',
         [evaluationId],
@@ -480,7 +503,7 @@ class ChecklistAnswerStore {
       .select(
         '''
         SELECT id, answer_id, value, responsible, observed_at, observation,
-               evidence_url, na_reason, changed_by, changed_at, improvement_action
+               evidence_url, na_reason, changed_by, changed_at, improvement_action, contributor_role
         FROM answer_history WHERE answer_id = ? ORDER BY id
       ''',
         [answerId],
@@ -500,6 +523,7 @@ class ChecklistItem {
     required this.responsibleRole,
     required this.source,
     required this.sourceUrl,
+    this.criteria = const {},
   });
 
   final int id;
@@ -511,6 +535,7 @@ class ChecklistItem {
   final String responsibleRole;
   final String source;
   final String? sourceUrl;
+  final Map<AnswerValue, String> criteria;
 
   factory ChecklistItem.fromRow(Row row) => ChecklistItem(
     id: row['id'] as int,
@@ -522,6 +547,12 @@ class ChecklistItem {
     responsibleRole: row['responsible_role'] as String,
     source: row['source'] as String,
     sourceUrl: row['source_url'] as String?,
+    criteria:
+        (jsonDecode(row['criteria_json'] as String) as Map<String, dynamic>)
+            .map(
+              (key, value) =>
+                  MapEntry(AnswerValue.values.byName(key), value as String),
+            ),
   );
 }
 
@@ -538,6 +569,7 @@ class Answer {
     required this.naReason,
     required this.updatedAt,
     required this.improvementAction,
+    this.contributorRole,
   });
 
   final int id;
@@ -551,6 +583,7 @@ class Answer {
   final String? naReason;
   final DateTime updatedAt;
   final String improvementAction;
+  final String? contributorRole;
 
   factory Answer.fromRow(Row row) => Answer(
     id: row['id'] as int,
@@ -564,6 +597,7 @@ class Answer {
     naReason: row['na_reason'] as String?,
     updatedAt: DateTime.parse(row['updated_at'] as String),
     improvementAction: row['improvement_action'] as String,
+    contributorRole: row['contributor_role'] as String?,
   );
 }
 
@@ -580,6 +614,7 @@ class AnswerEvent {
     required this.changedBy,
     required this.changedAt,
     required this.improvementAction,
+    this.contributorRole,
   });
 
   final int id;
@@ -593,6 +628,7 @@ class AnswerEvent {
   final String changedBy;
   final DateTime changedAt;
   final String improvementAction;
+  final String? contributorRole;
 
   factory AnswerEvent.fromRow(Row row) => AnswerEvent(
     id: row['id'] as int,
@@ -606,5 +642,6 @@ class AnswerEvent {
     changedBy: row['changed_by'] as String,
     changedAt: DateTime.parse(row['changed_at'] as String),
     improvementAction: row['improvement_action'] as String,
+    contributorRole: row['contributor_role'] as String?,
   );
 }

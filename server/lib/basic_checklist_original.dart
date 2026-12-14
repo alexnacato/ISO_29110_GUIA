@@ -1,8 +1,12 @@
 import 'answer_store.dart';
 
+const legacyBasicDraftVersion = 'preliminar-original-2026-12-12-v2';
+const currentBasicDraftVersion = 'preliminar-original-2026-12-14-v3';
+
 /// Preguntas orientativas originales para el contexto académico del Perfil Básico.
 /// No se presentan como una transcripción ni como cobertura normativa exhaustiva.
-List<ChecklistItemDraft> basicChecklistOriginal() {
+List<ChecklistItemDraft> basicChecklistOriginal({bool legacy = false}) {
+  const acceptanceIndex = 43; // BAS-44
   const rows = <(String, String, String, String)>[
     ('Planificación', '¿Se describió el resultado que el proyecto debe entregar?', 'Descripción acordada del producto y su alcance', 'GP'),
     ('Planificación', '¿Se identificaron las personas que necesitan participar en el proyecto?', 'Lista de participantes y funciones', 'GP'),
@@ -59,9 +63,18 @@ List<ChecklistItemDraft> basicChecklistOriginal() {
         process: rows[i].$1,
         question: rows[i].$2,
         expectedEvidence: rows[i].$3,
-        responsibleRole: rows[i].$4,
+        responsibleRole: !legacy && i == acceptanceIndex
+            ? 'GP, CL'
+            : rows[i].$4,
         source: 'Elaboración propia orientativa; alcance público ISO/IEC 29110-5-1-2:2025',
         sourceUrl: 'https://www.iso.org/standard/82669.html',
+        criteria: !legacy && i == acceptanceIndex
+            ? const {
+                AnswerValue.c: 'El cliente aceptó formalmente la entrega. GP verifica que el acta o mensaje identifique la entrega y su aceptación.',
+                AnswerValue.p: 'Hay constancia de revisión o recepción, pero aún falta la aceptación formal o identificar la entrega en el registro.',
+                AnswerValue.nc: 'La aceptación aplica al corte y no hay constancia de que el cliente la haya realizado.',
+              }
+            : const {},
       ),
   ];
 }

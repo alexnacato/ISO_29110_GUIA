@@ -145,52 +145,6 @@ class _CatalogPageState extends State<CatalogPage> {
     required int groups,
     required int freeCount,
   }) {
-    final first = _heroCell(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const MonoLabel('Archivo técnico · VSE', color: AppTheme.green),
-          const SizedBox(height: 18),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Guía ISO/IEC',
-                style: TextStyle(
-                  color: AppTheme.muted,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                ),
-              ),
-              Text(
-                '29110',
-                style: TextStyle(
-                  color: AppTheme.greenDark,
-                  fontSize: compact ? 46 : 58,
-                  fontWeight: FontWeight.w800,
-                  height: .98,
-                  letterSpacing: -2.6,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(height: 1, color: AppTheme.hairline),
-              const SizedBox(height: 10),
-              const Text(
-                'Perfiles de ciclo de vida para entidades muy pequeñas',
-                style: TextStyle(
-                  color: AppTheme.body,
-                  fontSize: 12.5,
-                  height: 1.45,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
     final second = _heroCell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,7 +232,7 @@ class _CatalogPageState extends State<CatalogPage> {
       ),
     );
 
-    final cells = [first, second, third];
+    final cells = [second, third];
     final content = narrow
         ? Column(
             children: [
@@ -436,10 +390,9 @@ class _CatalogPageState extends State<CatalogPage> {
   );
 
   Widget _statusTag(CatalogPart part) {
-    final pending = part.details?.reviewStatus != CatalogReviewStatus.approved;
-    if (pending) return const StatusTag('En revisión', tone: TagTone.warn);
-    return switch (part.details!.access) {
-      CatalogAccess.free => const StatusTag('Libre', tone: TagTone.ok),
+    return switch (part.details?.access) {
+      null => const StatusTag('Sin verificar', tone: TagTone.warn),
+      CatalogAccess.free => const StatusTag('Gratuito', tone: TagTone.ok),
       CatalogAccess.paid => const StatusTag('De pago', tone: TagTone.neutral),
       CatalogAccess.institutional => const StatusTag(
         'Institucional',
@@ -606,17 +559,16 @@ class _CatalogPageState extends State<CatalogPage> {
                     runSpacing: 8,
                     children: [
                       Text(
-                        'Edición: ${details.edition}',
+                        'Edición publicada: ${details.edition}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      Text(
-                        'Acceso: ${switch (details.access) {
-                          CatalogAccess.free => 'gratuito',
-                          CatalogAccess.paid => 'de pago',
-                          CatalogAccess.institutional => 'institucional',
-                        }}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      if (details.reviewStatus == CatalogReviewStatus.pending)
+                        const StatusTag(
+                          'Ficha en revisión',
+                          tone: TagTone.warn,
+                        ),
+                      for (final update in details.updates)
+                        StatusTag(update.status.label, tone: TagTone.neutral),
                     ],
                   ),
                 ],

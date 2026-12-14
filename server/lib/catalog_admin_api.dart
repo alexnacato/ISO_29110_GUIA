@@ -6,6 +6,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'auth_store.dart';
 import 'answer_store.dart';
 import 'evaluation_store.dart';
+import 'project_team.dart';
 import 'request_security.dart';
 
 /// Administración del catálogo mediante versiones inmutables y preliminares.
@@ -18,14 +19,32 @@ class CatalogAdminApi {
   Handler get handler {
     final router = Router()
       ..get('/api/admin/catalog', _list)
-      ..post('/api/admin/catalog', _createVersion);
+      ..post('/api/admin/catalog', _createVersion)
+      ..post('/api/admin/catalog/<id>/activate', _activate);
     return router.call;
   }
 
   Response _list(Request request) {
     final denied = _guard(request);
     if (denied != null) return denied;
-    return _json(200, {'versions': store.catalogForAdministration()});
+    final active = store.currentChecklists().map((list) => list.id).toSet();
+    return _json(200, {
+      'versions': [
+        for (final row in store.catalogForAdministration())
+          {...row, 'active': active.contains(row['id'])},
+      ],
+    });
+  }
+
+  Response _activate(Request request, String id) {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final versionId = int.tryParse(id);
+    return versionId != null && store.activateChecklist(versionId)
+        ? _json(200, {'active': true})
+        : _json(400, {
+            'error': 'La versión no está disponible para nuevas evaluaciones.',
+          });
   }
 
   Future<Response> _createVersion(Request request) async {
@@ -39,6 +58,8 @@ class CatalogAdminApi {
     } on FormatException {
       return _json(400, {'error': 'Solicitud JSON inválida.'});
     }
+    final recheck = _guard(request, write: true);
+    if (recheck != null) return recheck;
     final partCode = body['partCode'];
     final version = body['version'];
     final rawItems = body['items'];
@@ -73,6 +94,19 @@ class CatalogAdminApi {
         });
       }
       final sourceUrl = value['sourceUrl'];
+      if (partCode == basicProfileCode) {
+        final codes = (value['responsibleRole'] as String).trim().split(
+          RegExp(r'[,/\s]+'),
+        );
+        if (codes.every((code) => code == 'CL') ||
+            codes.any(
+              (code) => !ProjectRole.values.any((role) => role.name == code),
+            )) {
+          return _json(400, {
+            'error': 'Cada ítem del Perfil Básico necesita un rol interno válido: GP, LT, AN, DIS, PR o ET.',
+          });
+        }
+      }
       if (sourceUrl != null &&
           (sourceUrl is! String || sourceUrl.length > 2048)) {
         return _json(400, {'error': 'La URL de fuente debe ser HTTPS válida.'});
@@ -85,6 +119,21 @@ class CatalogAdminApi {
           });
         }
       }
+      final rawCriteria = value['criteria'] ?? const <String, dynamic>{};
+      if (rawCriteria is! Map<String, dynamic> ||
+          rawCriteria.entries.any(
+            (entry) =>
+                !AnswerValue.values.any(
+                  (value) => value.name.toUpperCase() == entry.key,
+                ) ||
+                entry.value is! String ||
+                (entry.value as String).trim().isEmpty ||
+                (entry.value as String).length > 500,
+          )) {
+        return _json(400, {
+          'error': 'Los criterios deben corresponder a C, P, NC o NA y tener hasta 500 caracteres.',
+        });
+      }
       items.add(
         ChecklistItemDraft(
           code: value['code'] as String,
@@ -94,6 +143,12 @@ class CatalogAdminApi {
           responsibleRole: value['responsibleRole'] as String,
           source: value['source'] as String,
           sourceUrl: sourceUrl is String ? sourceUrl : null,
+          criteria: rawCriteria.map(
+            (key, text) => MapEntry(
+              AnswerValue.values.byName(key.toLowerCase()),
+              (text as String).trim(),
+            ),
+          ),
         ),
       );
     }

@@ -113,7 +113,7 @@ void main() {
         value: AnswerValue.nc,
         responsible: 'Alexander',
         observedAt: DateTime.utc(2026),
-        observation: '',
+        observation: 'El equipo aún no tiene el plan del proyecto.',
         changedBy: 'Alexander',
         improvementAction: 'Preparar plan',
       );

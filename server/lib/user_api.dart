@@ -18,8 +18,31 @@ class UserApi {
     final router = Router()
       ..get('/api/users', _list)
       ..post('/api/users', _create)
+      ..post('/api/users/<id>/password', _resetPassword)
       ..patch('/api/users/<id>', _update);
     return router.call;
+  }
+
+  Future<Response> _resetPassword(Request request, String id) async {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final userId = int.tryParse(id);
+    final body = await _readObject(request);
+    if (userId == null || userId < 1 || body?['password'] is! String) {
+      return _json(400, {'error': 'Datos inválidos.'});
+    }
+    try {
+      await auth.resetPassword(
+        adminToken: security.token(request)!,
+        userId: userId,
+        password: body!['password'] as String,
+      );
+      return _json(200, {'message': 'Contraseña restablecida.'});
+    } on ArgumentError {
+      return _json(400, {'error': 'Usuario o contraseña inválidos.'});
+    } on StateError {
+      return _json(403, {'error': 'Sesión de administrador requerida.'});
+    }
   }
 
   Response _list(Request request) {

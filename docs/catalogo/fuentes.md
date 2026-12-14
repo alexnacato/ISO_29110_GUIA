@@ -1,5 +1,16 @@
 # Registro de fuentes oficiales — familia ISO/IEC 29110
 
+**Verificación de la biblioteca, 14 de diciembre de 2026.** El acceso se refiere a la edición publicada que abre el botón principal. Las fuentes de los proyectos y las enmiendas se muestran por separado en la ficha. Los reemplazos en etapa 60.00 todavía no tienen un acceso confirmado.
+
+| Ediciones publicadas | Acceso | Actualizaciones en ISO |
+|---|---|---|
+| [1-1](https://www.iso.org/standard/85337.html), [1-2](https://www.iso.org/standard/85338.html), [5-1-1](https://www.iso.org/standard/85420.html), [5-1-2](https://www.iso.org/standard/82669.html) y [5-4](https://www.iso.org/standard/82668.html) | Gratuito | |
+| [2-1:2015](https://www.iso.org/standard/62712.html) | De pago | [Enmienda 1:2022 publicada](https://www.iso.org/standard/82492.html) y [proyecto de enmienda 2](https://www.iso.org/standard/94717.html) |
+| [3-1:2020](https://www.iso.org/standard/71951.html) y [4-1:2018](https://www.iso.org/standard/67223.html) | De pago | |
+| [3-2:2018](https://www.iso.org/standard/62732.html) | De pago | [Enmienda 1:2025 publicada](https://www.iso.org/standard/91116.html) |
+| [5-1-3:2017](https://www.iso.org/standard/69603.html), [5-1-4:2018](https://www.iso.org/standard/72898.html) y [5-3:2018](https://www.iso.org/standard/69049.html) | De pago | Proyectos de reemplazo [5-1-3](https://www.iso.org/standard/86298.html), [5-1-4](https://www.iso.org/standard/86299.html) y [5-3](https://www.iso.org/standard/86302.html) |
+| [5-6-1:2015](https://www.iso.org/standard/66342.html) y [5-6-2:2014](https://www.iso.org/standard/63371.html) | Gratuito | Proyectos de reemplazo [5-6-1](https://www.iso.org/standard/86341.html) y [5-6-2](https://www.iso.org/standard/86342.html) |
+
 > **Actualización editorial al 11 de diciembre de 2026:** la consulta por parte, las ediciones y los reemplazos en etapa de publicación se consolidan en [`contraste_fuentes_normativas_2026-12-11.md`](contraste_fuentes_normativas_2026-12-11.md). La tabla de acceso que sigue conserva el corte anterior del 6 de diciembre; no debe usarse para inferir el estado actual de revisión ni cobertura de las listas.
 
 > **Propósito:** registrar, para cada una de las 14 partes del contenido mínimo, la fuente oficial, su edición, su estado y el tipo de acceso comprobado. Es la base del botón «Descargar o consultar norma» (M3) y de las fichas del catálogo.

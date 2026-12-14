@@ -15,4 +15,6 @@ Cada parte ofrece una lista en el flujo de evaluación. Las versiones anteriores
 
 Se usa la lista de 47 preguntas en el Perfil Básico porque reducirla a 16 perdería distinciones útiles para la actividad. El número por sí solo no demuestra que se cubran todas las tareas. La [trazabilidad de la tabla 7](trazabilidad_tabla7.md) registra los temas académicos relacionados. ISO identifica la [edición 2025 del Perfil Básico](https://www.iso.org/standard/82669.html) como vigente y describe su alcance; la ficha pública no permite comprobar cada tarea.
 
+La versión preliminar `preliminar-original-2026-12-14-v3` conserva las 47 preguntas e incorpora a GP en BAS-44 para que pueda verificar la aceptación formal del cliente. La versión anterior conserva esa pregunta con CL como único rol. El sistema mantiene la versión de cada corte existente y respeta las listas que el administrador haya activado explícitamente.
+
 La interfaz muestra el estado preliminar cuando corresponde y permite guardar y retomar el trabajo. El equipo debe validar el contenido con fuentes autorizadas y registrar la decisión de revisión antes de afirmar conformidad con la rúbrica o con una norma.

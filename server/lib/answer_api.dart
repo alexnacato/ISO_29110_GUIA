@@ -7,6 +7,7 @@ import 'answer_store.dart';
 import 'auth_store.dart';
 import 'evaluation_store.dart';
 import 'official_sources.dart';
+import 'project_team.dart';
 import 'request_security.dart';
 
 /// Ítems y respuestas de una evaluación revisada.
@@ -93,6 +94,8 @@ class AnswerApi {
         parsed.host.isEmpty)
       return _json(400, {'error': 'El enlace debe ser HTTP o HTTPS.'});
     try {
+      final denied = _itemWriteGuard(request, ids);
+      if (denied != null) return denied;
       final linkId = store.answers.addEvidenceLink(
         ids.$1,
         ids.$2,
@@ -121,6 +124,8 @@ class AnswerApi {
     if (ids == null || parsed == null || parsed < 1)
       return _json(400, {'error': 'ID inválido.'});
     try {
+      final denied = _itemWriteGuard(request, ids);
+      if (denied != null) return denied;
       return store.answers.deleteEvidenceLink(ids.$1, ids.$2, parsed)
           ? _json(200, {'ok': true})
           : _json(404, {'error': 'Enlace no encontrado.'});
@@ -178,6 +183,8 @@ class AnswerApi {
       final content = base64Decode(encoded);
       if (content.isEmpty || content.length > maximum)
         return _json(413, {'error': 'Archivo vacío o demasiado grande.'});
+      final denied = _itemWriteGuard(request, ids);
+      if (denied != null) return denied;
       final fileId = store.answers.addAttachment(
         evaluationId: ids.$1,
         itemId: ids.$2,
@@ -211,6 +218,8 @@ class AnswerApi {
     if (ids == null || file == null || file < 1)
       return _json(400, {'error': 'ID inválido.'});
     try {
+      final denied = _itemWriteGuard(request, ids);
+      if (denied != null) return denied;
       return store.answers.deleteAttachment(ids.$1, ids.$2, file)
           ? _json(200, {'ok': true})
           : _json(404, {'error': 'Archivo no encontrado.'});
@@ -254,9 +263,28 @@ class AnswerApi {
     if (evaluation == null) {
       return _json(404, {'error': 'Evaluación no encontrada.'});
     }
+    final access = store.teams.access(
+      security.session(request)!.user,
+      evaluation.organizationId,
+    );
+    final scopedItems =
+        access.scopesDraft(evaluation.partCode, evaluation.status)
+        ? store.answers
+              .itemsForVersion(evaluation.checklistVersionId)
+              .where(
+                (item) =>
+                    access.canAnswer(evaluation.partCode, item.responsibleRole),
+              )
+              .map((item) => item.id)
+              .toSet()
+        : null;
     return _json(200, {
       'answers': store.answers
           .answersForEvaluation(evaluation.id)
+          .where(
+            (answer) =>
+                scopedItems == null || scopedItems.contains(answer.itemId),
+          )
           .map(_answerJson)
           .toList(),
     });
@@ -269,10 +297,19 @@ class AnswerApi {
     if (evaluation == null) {
       return _json(404, {'error': 'Evaluación no encontrada.'});
     }
+    final access = store.teams.access(
+      security.session(request)!.user,
+      evaluation.organizationId,
+    );
     return _json(200, {
       'items': store.answers
           .itemsForVersion(evaluation.checklistVersionId)
-          .map((item) => _itemJson(item, evaluation.partCode))
+          .where(
+            (item) =>
+                !access.scopesDraft(evaluation.partCode, evaluation.status) ||
+                access.canAnswer(evaluation.partCode, item.responsibleRole),
+          )
+          .map((item) => _itemJson(item, evaluation, access))
           .toList(),
     });
   }
@@ -313,6 +350,8 @@ class AnswerApi {
         (body['evidenceUrl'] != null && body['evidenceUrl'] is! String) ||
         (body['improvementAction'] != null &&
             body['improvementAction'] is! String) ||
+        (body['contributorRole'] != null &&
+            body['contributorRole'] is! String) ||
         (body['naReason'] != null && body['naReason'] is! String)) {
       return _json(400, {'error': 'Datos de respuesta inválidos.'});
     }
@@ -325,6 +364,33 @@ class AnswerApi {
       return _json(400, {'error': 'Valor o fecha inválida.'});
     }
     try {
+      final denied = _itemWriteGuard(request, ids);
+      if (denied != null) return denied;
+      final evaluation = store.getEvaluation(ids.$1)!;
+      final actor = security.session(request)!.user;
+      final access = store.teams.access(actor, evaluation.organizationId);
+      final item = store.answers
+          .itemsForVersion(evaluation.checklistVersionId)
+          .where((item) => item.id == ids.$2)
+          .firstOrNull;
+      final roles = evaluation.partCode == basicProfileCode && item != null
+          ? access.contributorRoles(item.responsibleRole)
+          : const <ProjectRole>[];
+      final requestedRole = body['contributorRole'] as String?;
+      if (evaluation.partCode == basicProfileCode &&
+          item != null &&
+          (requestedRole == null || requestedRole.trim().isEmpty)) {
+        return _json(400, {
+          'error':
+              'Selecciona el rol del Perfil Básico que aporta esta respuesta.',
+        });
+      }
+      if (requestedRole != null &&
+          !roles.any((role) => role.name == requestedRole)) {
+        return _json(403, {
+          'error': 'No se puede aportar con ese rol en esta pregunta.',
+        });
+      }
       final answer = store.answers.saveAnswer(
         evaluationId: ids.$1,
         itemId: ids.$2,
@@ -335,11 +401,14 @@ class AnswerApi {
         evidenceUrl: body['evidenceUrl'] as String?,
         naReason: body['naReason'] as String?,
         improvementAction: body['improvementAction'] as String? ?? '',
-        changedBy: security.session(request)!.user.displayName,
+        changedBy: actor.displayName,
+        contributorRole: requestedRole,
       );
       return _json(200, _answerJson(answer));
-    } on ArgumentError {
-      return _json(400, {'error': 'Datos de respuesta inválidos.'});
+    } on ArgumentError catch (error) {
+      return _json(400, {
+        'error': error.message?.toString() ?? 'Datos de respuesta inválidos.',
+      });
     } on StateError {
       return _json(409, {'error': 'Ítem ajeno o evaluación cerrada.'});
     }
@@ -398,15 +467,58 @@ class AnswerApi {
     }
   }
 
-  Map<String, Object> _itemJson(ChecklistItem item, String partCode) => {
+  Response? _itemWriteGuard(Request request, (int, int) ids) {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final evaluation = store.getEvaluation(ids.$1);
+    if (evaluation == null)
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    final access = store.teams.access(
+      security.session(request)!.user,
+      evaluation.organizationId,
+    );
+    if (!access.canWrite)
+      return _json(403, {'error': 'Se requiere un rol del equipo.'});
+    if (evaluation.partCode != basicProfileCode) return null;
+    final item = store.answers
+        .itemsForVersion(evaluation.checklistVersionId)
+        .where((item) => item.id == ids.$2)
+        .firstOrNull;
+    if (item == null) return _json(404, {'error': 'Ítem no encontrado.'});
+    return access.canAnswer(evaluation.partCode, item.responsibleRole)
+        ? null
+        : _json(403, {
+            'error': 'Este ítem corresponde a otro rol del Perfil Básico.',
+          });
+  }
+
+  Map<String, Object> _itemJson(
+    ChecklistItem item,
+    Evaluation evaluation,
+    ProjectAccess access,
+  ) => {
     'id': item.id,
     'code': item.code,
     'process': item.process,
     'question': item.question,
     'expectedEvidence': item.expectedEvidence,
+    'criteria': item.criteria.map(
+      (value, text) => MapEntry(value.name.toUpperCase(), text),
+    ),
     'responsibleRole': item.responsibleRole,
+    if (evaluation.partCode == basicProfileCode)
+      'projectRoles': ProjectRole.parseResponsibility(item.responsibleRole)
+          .map((role) => role.name)
+          .toList(),
+    'canEdit': access.canAnswer(evaluation.partCode, item.responsibleRole),
+    if (evaluation.partCode == basicProfileCode)
+      'contributorRoles': access
+          .contributorRoles(item.responsibleRole)
+          .map((role) => role.name)
+          .toList(),
     'source': item.source,
-    if ((item.sourceUrl ?? officialSources[partCode]) case final sourceUrl?)
+    if ((item.sourceUrl ?? officialSources[evaluation.partCode])
+        case final sourceUrl?)
       'sourceUrl': sourceUrl,
   };
 
@@ -416,6 +528,7 @@ class AnswerApi {
     'itemId': value.itemId,
     'value': value.value.name.toUpperCase(),
     'responsible': value.responsible,
+    if (value.contributorRole != null) 'contributorRole': value.contributorRole,
     'observedAt': value.observedAt.toIso8601String(),
     'observation': value.observation,
     'evidenceUrl': value.evidenceUrl,
@@ -434,6 +547,7 @@ class AnswerApi {
     'naReason': value.naReason,
     'improvementAction': value.improvementAction,
     'changedBy': value.changedBy,
+    if (value.contributorRole != null) 'contributorRole': value.contributorRole,
     'changedAt': value.changedAt.toIso8601String(),
   };
 

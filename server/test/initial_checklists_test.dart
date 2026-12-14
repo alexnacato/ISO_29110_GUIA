@@ -1,6 +1,10 @@
+import 'package:iso_29110_server/answer_store.dart';
+import 'package:iso_29110_server/auth_store.dart';
+import 'package:iso_29110_server/basic_checklist_original.dart';
 import 'package:iso_29110_server/evaluation_store.dart';
 import 'package:iso_29110_server/initial_checklists.dart';
 import 'package:iso_29110_server/official_sources.dart';
+import 'package:iso_29110_server/project_team.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -22,7 +26,7 @@ void main() {
       });
       expect(lists, hasLength(9));
       final available = store.availableChecklists();
-      expect(available, hasLength(34));
+      expect(available, hasLength(35));
       final current = store.currentChecklists();
       expect(current, hasLength(14));
       expect(
@@ -39,7 +43,7 @@ void main() {
       );
       expect(
         current.singleWhere((list) => list.partCode == '29110-5-1-2').version,
-        'preliminar-original-2026-12-12-v2',
+        currentBasicDraftVersion,
       );
       final choices = store.evaluationChoices();
       expect(choices, hasLength(14));
@@ -61,7 +65,7 @@ void main() {
         ),
         isTrue,
       );
-      expect(available.where((list) => list.reviewedAt == null), hasLength(25));
+      expect(available.where((list) => list.reviewedAt == null), hasLength(26));
       expect(
         available.where(
           (list) => list.version == 'preliminar-original-2026-12-12-v3',
@@ -96,9 +100,7 @@ void main() {
       );
       expect(
         available
-            .singleWhere(
-              (list) => list.version == 'preliminar-original-2026-12-12-v2',
-            )
+            .singleWhere((list) => list.version == legacyBasicDraftVersion)
             .itemCount,
         47,
       );
@@ -110,6 +112,42 @@ void main() {
         name: 'Prueba',
         peopleCount: 3,
         targetProfile: 'Básico',
+      );
+      final legacy = available.singleWhere(
+        (list) => list.version == legacyBasicDraftVersion,
+      );
+      final historical = store.createEvaluation(
+        organizationId: org.id,
+        checklistVersionId: legacy.id,
+        evaluator: 'Evaluador',
+      );
+      final historicalItem = store.answers
+          .itemsForVersion(historical.checklistVersionId)
+          .singleWhere((item) => item.code == 'BAS-44');
+      final basic = current.singleWhere(
+        (list) => list.partCode == basicProfileCode,
+      );
+      final acceptance = store.answers
+          .itemsForVersion(basic.id)
+          .singleWhere((item) => item.code == 'BAS-44');
+      const manager = ProjectAccess(UserRole.evaluator, true, {ProjectRole.GP});
+      const customer = ProjectAccess(UserRole.consultant, true, {
+        ProjectRole.CL,
+      });
+      expect(historicalItem.responsibleRole, 'CL');
+      expect(historicalItem.criteria, isEmpty);
+      expect(basic.itemCount, 47);
+      expect(
+        manager.canAnswer(basicProfileCode, acceptance.responsibleRole),
+        isTrue,
+      );
+      expect(
+        customer.canAnswer(basicProfileCode, acceptance.responsibleRole),
+        isFalse,
+      );
+      expect(
+        acceptance.criteria[AnswerValue.c],
+        contains('aceptó formalmente'),
       );
       final evaluation = store.createEvaluation(
         organizationId: org.id,

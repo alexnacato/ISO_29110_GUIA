@@ -5,6 +5,8 @@ import '../design/ui.dart';
 import '../session/session_client.dart';
 import 'catalog_admin_page.dart';
 import 'user_admin_page.dart';
+import 'project_team_page.dart';
+import 'library_admin_page.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({required this.session, super.key});
@@ -106,6 +108,31 @@ class AdminHomePage extends StatelessWidget {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => UserAdminPage(session: session),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _AdminTile(
+              index: '03',
+              icon: Icons.groups_outlined,
+              title: 'Roles del Perfil Básico',
+              subtitle:
+                  'Asignar roles del equipo y del cliente por organización.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProjectTeamPage(session: session),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _AdminTile(
+              index: '04',
+              icon: Icons.folder_copy_outlined,
+              title: 'Familias y fichas públicas',
+              subtitle: 'Gestionar las fichas que aparecen en la biblioteca y el mapa.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => LibraryAdminPage(session: session),
                 ),
               ),
             ),

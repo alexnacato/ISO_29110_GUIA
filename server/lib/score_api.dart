@@ -38,7 +38,14 @@ class ScoreApi {
     if (parsed == null || parsed < 1) {
       return _json(400, {'error': 'ID inválido.'});
     }
-    final result = scores.forEvaluation(parsed);
+    final evaluation = store.getEvaluation(parsed);
+    if (evaluation == null)
+      return _json(404, {'error': 'Evaluación no encontrada.'});
+    final access = store.teams.access(
+      security.session(request)!.user,
+      evaluation.organizationId,
+    );
+    final result = scores.forEvaluation(parsed, access: access);
     if (result == null) {
       return _json(404, {'error': 'Evaluación no encontrada.'});
     }
@@ -60,7 +67,12 @@ class ScoreApi {
     if (parsed == null || parsed < 1) {
       return _json(400, {'error': 'ID inválido.'});
     }
-    final result = scores.forOrganization(parsed);
+    final access = store.teams.access(security.session(request)!.user, parsed);
+    final result = scores.forOrganization(
+      parsed,
+      publishedOnly: access.publishedOnly,
+      access: access,
+    );
     if (result == null) {
       return _json(404, {'error': 'Organización no encontrada.'});
     }
@@ -98,6 +110,34 @@ class ScoreApi {
       'states': result.states.map(
         (state, count) => MapEntry(state.name, count),
       ),
+      'roleScores': {
+        for (final part in result.latest)
+          for (final role in part.roles.entries)
+            role.key: _summaryJson(role.value),
+      },
+      'contributions': {
+        for (final part in result.latest) ...part.contributions,
+      },
+      'distribution': {
+        'C': result.latest.fold<int>(0, (sum, part) => sum + part.summary.c),
+        'P': result.latest.fold<int>(0, (sum, part) => sum + part.summary.p),
+        'NC': result.latest.fold<int>(0, (sum, part) => sum + part.summary.nc),
+        'NA': result.latest.fold<int>(0, (sum, part) => sum + part.summary.na),
+      },
+      'history': [
+        for (final cut
+            in store
+                .evaluationsForOrganization(parsed)
+                .where((value) => value.status == 'finalized')
+                .take(30))
+          {
+            'partCode': cut.partCode,
+            'finalizedAt':
+                cut.finalizedAt?.toIso8601String() ??
+                cut.updatedAt.toIso8601String(),
+            'percent': cut.scorePercent,
+          },
+      ],
       'latest': [
         for (final score in result.latest)
           {

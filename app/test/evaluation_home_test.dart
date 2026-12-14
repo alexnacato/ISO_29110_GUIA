@@ -65,7 +65,7 @@ void main() {
     client.close();
   });
 
-  testWidgets('continúa una evaluación existente sin crear otra', (
+  testWidgets('continúa el borrador compartido cuando cambia la lista activa', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 1000);
@@ -78,13 +78,13 @@ void main() {
       client: MockClient((request) async {
         if (request.url.path == '/api/organizations') {
           return http.Response(
-            '{"organizations":[{"id":1,"name":"Equipo","peopleCount":4,"targetProfile":"Básico"}]}',
+            '{"organizations":[{"id":1,"name":"Equipo","peopleCount":4,"targetProfile":"Básico","managedTeam":true}]}',
             200,
           );
         }
         if (request.url.path == '/api/checklists/reviewed') {
           return http.Response(
-            '{"checklists":[{"id":3,"partCode":"29110-5-1-2","version":"preliminar-1","itemCount":1}]}',
+            '{"checklists":[{"id":3,"partCode":"29110-5-1-2","version":"preliminar-2","itemCount":1}]}',
             200,
           );
         }

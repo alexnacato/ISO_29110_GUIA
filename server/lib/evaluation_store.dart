@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:sqlite3/sqlite3.dart';
 
 import 'answer_store.dart';
 import 'auth_store.dart';
+import 'basic_checklist_original.dart';
+import 'library_store.dart';
+import 'project_team.dart';
 import 'score_persistence.dart';
 
 /// Persistencia local. Todavía no se expone por HTTP: falta la autenticación.
@@ -46,12 +51,22 @@ class EvaluationStore {
     _ensureEvaluationColumn('finalized_at', 'TEXT');
     answers = ChecklistAnswerStore(_db);
     auth = AuthStore(_db);
+    teams = ProjectTeam(_db);
+    library = LibraryStore(_db);
+    _db.execute('''
+      CREATE TABLE IF NOT EXISTS active_checklists (
+        part_code TEXT PRIMARY KEY,
+        version_id INTEGER NOT NULL REFERENCES checklist_versions(id)
+      )
+    ''');
     _backfillScores();
   }
 
   final Database _db;
   late final ChecklistAnswerStore answers;
   late final AuthStore auth;
+  late final ProjectTeam teams;
+  late final LibraryStore library;
 
   void _ensureEvaluationColumn(String name, String type) {
     final existing = _db
@@ -160,21 +175,55 @@ class EvaluationStore {
   List<ReviewedChecklist> currentChecklists() {
     final grouped = <String, List<ReviewedChecklist>>{};
     for (final list in availableChecklists()) {
+      if (!library.canEvaluate(list.partCode)) continue;
       (grouped[list.partCode] ??= []).add(list);
     }
+    final active = {
+      for (final row in _db.select('SELECT * FROM active_checklists'))
+        row['part_code'] as String: row['version_id'] as int,
+    };
     return grouped.values
-        .map((lists) {
+        .map<ReviewedChecklist?>((all) {
+          final selected = all
+              .where((list) => list.id == active[list.partCode])
+              .firstOrNull;
+          if (selected != null) return selected;
+          final lists = all
+              .where((list) => !list.version.startsWith('preliminar-admin-'))
+              .toList();
+          if (lists.isEmpty) return null;
           if (lists.first.partCode == '29110-5-1-2') {
-            final basic = lists
-                .where(
-                  (list) => list.version == 'preliminar-original-2026-12-12-v2',
-                )
-                .firstOrNull;
+            final basic =
+                lists
+                    .where((list) => list.version == currentBasicDraftVersion)
+                    .firstOrNull ??
+                lists
+                    .where((list) => list.version == legacyBasicDraftVersion)
+                    .firstOrNull;
             if (basic != null) return basic;
           }
           return lists.where(_isReviewed).firstOrNull ?? lists.first;
         })
+        .whereType<ReviewedChecklist>()
         .toList(growable: false);
+  }
+
+  bool activateChecklist(int id) {
+    final list = availableChecklists()
+        .where((list) => list.id == id)
+        .firstOrNull;
+    if (list == null ||
+        list.itemCount == 0 ||
+        !library.canEvaluate(list.partCode))
+      return false;
+    _db.execute(
+      '''
+      INSERT INTO active_checklists VALUES (?, ?)
+      ON CONFLICT(part_code) DO UPDATE SET version_id = excluded.version_id
+    ''',
+      [list.partCode, id],
+    );
+    return true;
   }
 
   static bool _isReviewed(ReviewedChecklist list) =>
@@ -212,6 +261,9 @@ class EvaluationStore {
                   'responsibleRole': item.responsibleRole,
                   'source': item.source,
                   'sourceUrl': item.sourceUrl,
+                  'criteria': item.criteria.map(
+                    (value, text) => MapEntry(value.name.toUpperCase(), text),
+                  ),
                 },
               )
               .toList(growable: false),
@@ -261,8 +313,8 @@ class EvaluationStore {
         _db.execute(
           '''
           INSERT INTO checklist_items (checklist_version_id, code, process,
-            question, expected_evidence, responsible_role, source, source_url)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            question, expected_evidence, responsible_role, source, source_url, criteria_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''',
           [
             versionId,
@@ -273,6 +325,9 @@ class EvaluationStore {
             item.responsibleRole.trim(),
             item.source.trim(),
             item.sourceUrl?.trim(),
+            jsonEncode(
+              item.criteria.map((value, text) => MapEntry(value.name, text)),
+            ),
           ],
         );
       }
