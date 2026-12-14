@@ -23,8 +23,105 @@ class ReportApi {
   Handler get handler =>
       (Router()
             ..get('/api/evaluations/<id>/report.csv', _report)
-            ..get('/api/evaluations/<id>/report.pdf', _reportPdf))
+            ..get('/api/evaluations/<id>/report.pdf', _reportPdf)
+            ..get('/api/organizations/<id>/report.pdf', _organizationReport))
           .call;
+
+  Future<pw.ThemeData> _reportTheme() async {
+    Future<pw.Font> load(String name) async {
+      final uri = await Isolate.resolvePackageUri(
+        Uri.parse('package:iso_29110_server/assets/fonts/$name'),
+      );
+      if (uri == null)
+        throw StateError('No se encontró la fuente del reporte.');
+      final bytes = await File.fromUri(uri).readAsBytes();
+      return pw.Font.ttf(
+        bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    }
+
+    return pw.ThemeData.withFont(
+      base: await load('NotoSans-Regular.ttf'),
+      bold: await load('NotoSans-Bold.ttf'),
+    );
+  }
+
+  Future<Response> _organizationReport(Request request, String id) async {
+    final session = security.session(request);
+    if (session == null) return Response(401);
+    final parsed = int.tryParse(id);
+    if (parsed == null || parsed < 1) return Response(400);
+    final result = ScoreService(store).forOrganization(parsed);
+    if (result == null) return Response(404);
+    final now = DateTime.now().toUtc();
+    final document = pw.Document(theme: await _reportTheme());
+    document.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(32),
+        maxPages: 200,
+        footer: (context) => pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text(
+            'Página ${context.pageNumber} de ${context.pagesCount}',
+          ),
+        ),
+        build: (_) => [
+          pw.Text(
+            'Reporte consolidado de organización',
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 10),
+          pw.Text(
+            'Organización: ${result.organization.name} · Personas: ${result.organization.peopleCount} · Perfil: ${result.organization.targetProfile}',
+          ),
+          pw.Text(
+            'Generado por: ${session.user.displayName} · Fecha UTC: ${now.toIso8601String()}',
+          ),
+          pw.Text(
+            'Promedio de partes evaluadas: ${result.averagePercent?.toStringAsFixed(1) ?? '—'} % · Brechas: ${result.gaps}',
+          ),
+          pw.Text(academicStateNotice),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'Última evaluación por parte',
+            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          ),
+          if (result.latest.isEmpty)
+            pw.Text('No hay evaluaciones registradas.'),
+          for (final part in result.latest) ...[
+            pw.SizedBox(height: 8),
+            pw.Text(
+              '${part.evaluation.partCode}: ${part.summary.percent?.toStringAsFixed(1) ?? '—'} % · ${_stateLabel(part.summary.state)} · ${part.evaluation.createdAt.toIso8601String()}',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            ),
+            for (final item in store.answers.itemsForVersion(
+              part.evaluation.checklistVersionId,
+            ))
+              if (store.answers.getAnswer(
+                    evaluationId: part.evaluation.id,
+                    itemId: item.id,
+                  )
+                  case final answer?)
+                if (answer.value.name == 'p' || answer.value.name == 'nc')
+                  pw.Text(
+                    '${item.code} (${answer.value.name.toUpperCase()}): ${item.question}\nResponsable: ${answer.responsible} · Acción: ${answer.improvementAction.isEmpty ? 'Sin acción definida' : answer.improvementAction}',
+                  ),
+          ],
+        ],
+      ),
+    );
+    return Response.ok(
+      await document.save(),
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition':
+            'attachment; filename="organizacion-$parsed-${now.toIso8601String().substring(0, 10)}.pdf"',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    );
+  }
 
   Future<Response> _reportPdf(Request request, String id) async {
     final session = security.session(request);
@@ -41,25 +138,7 @@ class ReportApi {
         answer.itemId: answer,
     };
     final items = store.answers.itemsForVersion(evaluation.checklistVersionId);
-    Future<pw.Font> loadFont(String name) async {
-      final uri = await Isolate.resolvePackageUri(
-        Uri.parse('package:iso_29110_server/assets/fonts/$name'),
-      );
-      if (uri == null) {
-        throw StateError('No se encontró la fuente del reporte.');
-      }
-      final bytes = await File.fromUri(uri).readAsBytes();
-      return pw.Font.ttf(
-        bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes),
-      );
-    }
-
-    final document = pw.Document(
-      theme: pw.ThemeData.withFont(
-        base: await loadFont('NotoSans-Regular.ttf'),
-        bold: await loadFont('NotoSans-Bold.ttf'),
-      ),
-    );
+    final document = pw.Document(theme: await _reportTheme());
     document.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -151,13 +230,18 @@ class ReportApi {
                 pw.Text('Acción de mejora: ${answer.improvementAction}'),
               if (answer.evidenceUrl != null && answer.evidenceUrl!.isNotEmpty)
                 pw.Text('Enlace de evidencia: ${answer.evidenceUrl}'),
+              for (final link in store.answers.evidenceLinksFor(
+                evaluation.id,
+                item.id,
+              ))
+                pw.Text('Enlace: ${link['description']} · ${link['url']}'),
               if (answer.naReason != null && answer.naReason!.isNotEmpty)
                 pw.Text('Motivo NA: ${answer.naReason}'),
               if (store.answers
                   .attachmentsFor(evaluation.id, item.id)
                   .isNotEmpty)
                 pw.Text(
-                  'Archivos: ${store.answers.attachmentsFor(evaluation.id, item.id).map((f) => f['filename']).join(', ')}',
+                  'Archivos: ${store.answers.attachmentsFor(evaluation.id, item.id).map((f) => '${f['filename']} (${f['description']})').join(', ')}',
                 ),
             ],
             pw.Text('Evidencia esperada: ${item.expectedEvidence}'),
@@ -237,6 +321,7 @@ class ReportApi {
         'Observación',
         'Acción de mejora',
         'Enlace de evidencia',
+        'Enlaces adicionales',
         'Archivos de evidencia',
         'Motivo NA',
         'Fuente',
@@ -254,6 +339,10 @@ class ReportApi {
           answers[item.id]?.observation,
           answers[item.id]?.improvementAction,
           answers[item.id]?.evidenceUrl,
+          store.answers
+              .evidenceLinksFor(evaluation.id, item.id)
+              .map((l) => '${l['description']}: ${l['url']}')
+              .join(' | '),
           store.answers
               .attachmentsFor(evaluation.id, item.id)
               .map((f) => f['filename'])

@@ -10,7 +10,7 @@ Desde `server/`, crea el administrador inicial en una terminal. El programa soli
 
 ```powershell
 dart pub get
-dart run bin/init_admin.dart .\datos.sqlite alexander "Alexander Ñacato"
+dart run bin/init_admin.dart .\datos.sqlite admin@ejemplo.org "Administrador de prueba"
 dart run bin/serve.dart .\datos.sqlite
 ```
 
@@ -33,9 +33,9 @@ La biblioteca y sus fichas se pueden consultar sin iniciar sesión. Las evaluaci
 
 `GET /api/organizations` enumera las organizaciones guardadas y `GET /api/checklists/reviewed` devuelve una sola lista por parte. Para 5-1-2 se selecciona la lista orientativa de 47 preguntas; para las demás partes se prioriza la revisión interna y, si no existe, la preliminar más reciente. `GET /api/admin/catalog` ofrece el catálogo completo a administradores; `POST /api/admin/catalog` crea una nueva versión preliminar con sus normas, apartados (campo `section`/`process`) e ítems. Crear versiones requiere rol administrador, sesión y CSRF. Las versiones existentes se conservan para las evaluaciones históricas. La selección no demuestra cobertura normativa completa.
 
-`GET /api/evaluations/{id}/answers` devuelve las respuestas guardadas. Flutter permite responder C/P/NC/NA, registrar acciones de mejora, enlaces y archivos, y consultar el porcentaje. Los archivos se añaden a una respuesta guardada mediante `POST /api/evaluations/{id}/answers/{itemId}/attachments`: máximo 5 MB y extensiones PDF, PNG, JPG, TXT, CSV, XLSX o DOCX. Las rutas de listado y descarga requieren sesión; las escrituras exigen además rol y CSRF, y se rechazan tras finalizar. El respaldo de SQLite incluye los archivos.
+`GET /api/evaluations/{id}/answers` devuelve las respuestas guardadas. Flutter permite responder C/P/NC/NA, registrar acciones de mejora, enlaces y archivos, y consultar el porcentaje. Los archivos se añaden a una respuesta guardada mediante `POST /api/evaluations/{id}/answers/{itemId}/attachments`: máximo 10 MB, descripción obligatoria y extensiones PDF, PNG, JPG, XLSX o DOCX. La ruta `links` permite varios enlaces HTTP(S) con descripción; archivos y enlaces se pueden eliminar mientras la evaluación está en curso. Las rutas de listado y descarga requieren sesión; las escrituras exigen además rol y CSRF, y se rechazan tras finalizar. El respaldo de SQLite incluye los archivos y enlaces. Los adjuntos previos se conservan aunque no tengan descripción.
 
-`GET /api/evaluations/{id}/report.pdf` y `GET /api/evaluations/{id}/report.csv` descargan el reporte de una evaluación persistida con sesión válida. El PDF incluye apartados, preguntas, brechas y acciones; las etiquetas de los apartados pueden ser temas y no procesos formales. El CSV usa UTF-8 con BOM, delimitador `;` y coma decimal; al importarlo en una hoja de cálculo seleccione punto y coma si no se separa automáticamente. Se neutralizan campos de texto que puedan interpretarse como fórmulas. El reporte consolidado por organización aún no está implementado. Para evaluar una lista preliminar, la interfaz advierte que su cobertura es limitada.
+`GET /api/evaluations/{id}/report.pdf` y `GET /api/evaluations/{id}/report.csv` descargan el reporte de una evaluación persistida con sesión válida. `GET /api/organizations/{id}/report.pdf` genera el consolidado con promedio, última evaluación por parte y brechas. El CSV usa UTF-8 con BOM, delimitador `;` y coma decimal; al importarlo en una hoja de cálculo seleccione punto y coma si no se separa automáticamente. Se neutralizan campos de texto que puedan interpretarse como fórmulas. Para evaluar una lista preliminar, la interfaz advierte que su cobertura es limitada.
 
 Al iniciar `bin/serve.dart`, se registran las versiones iniciales sin duplicarlas. Las seis revisiones internas documentadas en el PR #33 conservan su fecha y el aviso de validación de contenido pendiente; se suman a las revisiones de 3-1 y 5-3. La versión de 5-1-2 es parcial. Una revisión de equipo no acredita cobertura íntegra de las normas. La carga no sustituye listas existentes.
 

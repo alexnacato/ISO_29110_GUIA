@@ -28,8 +28,105 @@ class AnswerApi {
         '/api/evaluations/<id>/answers/<itemId>/attachments/<fileId>',
         _download,
       )
+      ..delete(
+        '/api/evaluations/<id>/answers/<itemId>/attachments/<fileId>',
+        _deleteAttachment,
+      )
+      ..get('/api/evaluations/<id>/answers/<itemId>/links', _links)
+      ..post('/api/evaluations/<id>/answers/<itemId>/links', _addLink)
+      ..delete(
+        '/api/evaluations/<id>/answers/<itemId>/links/<linkId>',
+        _deleteLink,
+      )
       ..get('/api/evaluations/<id>/answers/<itemId>/history', _history);
     return router.call;
+  }
+
+  Response _links(Request request, String id, String itemId) {
+    final denied = _guard(request);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    if (ids == null ||
+        store.answers.getAnswer(evaluationId: ids.$1, itemId: ids.$2) == null)
+      return _json(404, {'error': 'Respuesta no encontrada.'});
+    return _json(200, {
+      'links': store.answers.evidenceLinksFor(ids.$1, ids.$2),
+    });
+  }
+
+  Future<Response> _addLink(Request request, String id, String itemId) async {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    const maxLinkBody = 16 * 1024;
+    if ((request.contentLength ?? 0) > maxLinkBody) {
+      return _json(413, {'error': 'Datos de enlace demasiado extensos.'});
+    }
+    final bytes = <int>[];
+    await for (final chunk in request.read()) {
+      if (bytes.length + chunk.length > maxLinkBody) {
+        return _json(413, {'error': 'Datos de enlace demasiado extensos.'});
+      }
+      bytes.addAll(chunk);
+    }
+    Map<String, dynamic>? body;
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is Map<String, dynamic>) body = decoded;
+    } on FormatException {
+      return _json(400, {'error': 'Solicitud JSON inválida.'});
+    }
+    final url = body?['url'];
+    final description = body?['description'];
+    if (ids == null ||
+        url is! String ||
+        url.length > 2048 ||
+        description is! String ||
+        description.trim().isEmpty ||
+        description.length > 500)
+      return _json(400, {
+        'error': 'Escribe un enlace y una descripción válidos.',
+      });
+    final parsed = Uri.tryParse(url.trim());
+    if (parsed == null ||
+        !const {'http', 'https'}.contains(parsed.scheme) ||
+        parsed.host.isEmpty)
+      return _json(400, {'error': 'El enlace debe ser HTTP o HTTPS.'});
+    try {
+      final linkId = store.answers.addEvidenceLink(
+        ids.$1,
+        ids.$2,
+        url.trim(),
+        description.trim(),
+        security.session(request)!.user.displayName,
+      );
+      return _json(201, {'id': linkId});
+    } on ArgumentError {
+      return _json(404, {'error': 'Guarda primero la respuesta.'});
+    } on StateError {
+      return _json(409, {'error': 'La evaluación está finalizada.'});
+    }
+  }
+
+  Response _deleteLink(
+    Request request,
+    String id,
+    String itemId,
+    String linkId,
+  ) {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    final parsed = int.tryParse(linkId);
+    if (ids == null || parsed == null || parsed < 1)
+      return _json(400, {'error': 'ID inválido.'});
+    try {
+      return store.answers.deleteEvidenceLink(ids.$1, ids.$2, parsed)
+          ? _json(200, {'ok': true})
+          : _json(404, {'error': 'Enlace no encontrado.'});
+    } on StateError {
+      return _json(409, {'error': 'La evaluación está finalizada.'});
+    }
   }
 
   Response _attachments(Request request, String id, String itemId) {
@@ -50,12 +147,13 @@ class AnswerApi {
     if (denied != null) return denied;
     final ids = _ids(id, itemId);
     if (ids == null) return _json(400, {'error': 'ID inválido.'});
-    const maximum = 5 * 1024 * 1024;
-    if ((request.contentLength ?? 0) > 7 * 1024 * 1024)
+    const maximum = 10 * 1024 * 1024;
+    const maxBody = 14 * 1024 * 1024;
+    if ((request.contentLength ?? 0) > maxBody)
       return _json(413, {'error': 'Archivo demasiado grande.'});
     final bytes = <int>[];
     await for (final chunk in request.read()) {
-      if (bytes.length + chunk.length > 7 * 1024 * 1024)
+      if (bytes.length + chunk.length > maxBody)
         return _json(413, {'error': 'Archivo demasiado grande.'});
       bytes.addAll(chunk);
     }
@@ -63,10 +161,14 @@ class AnswerApi {
       final body = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       final filename = body['filename'];
       final encoded = body['contentBase64'];
+      final description = body['description'];
       if (filename is! String ||
           encoded is! String ||
+          description is! String ||
+          description.trim().isEmpty ||
+          description.length > 500 ||
           !RegExp(
-            r'^[\p{L}\p{N} _.-]{1,120}\.(pdf|png|jpg|jpeg|txt|csv|xlsx|docx)$',
+            r'^[\p{L}\p{N} _.-]{1,120}\.(pdf|png|jpg|jpeg|xlsx|docx)$',
             unicode: true,
             caseSensitive: false,
           ).hasMatch(filename) ||
@@ -82,6 +184,7 @@ class AnswerApi {
         filename: filename,
         content: content,
         createdBy: security.session(request)!.user.displayName,
+        description: description,
       );
       return _json(201, {'id': fileId, 'filename': filename});
     } on FormatException {
@@ -90,6 +193,27 @@ class AnswerApi {
       return _json(400, {'error': 'Datos de archivo inválidos.'});
     } on ArgumentError {
       return _json(404, {'error': 'Guarde primero la respuesta.'});
+    } on StateError {
+      return _json(409, {'error': 'La evaluación está finalizada.'});
+    }
+  }
+
+  Response _deleteAttachment(
+    Request request,
+    String id,
+    String itemId,
+    String fileId,
+  ) {
+    final denied = _guard(request, write: true);
+    if (denied != null) return denied;
+    final ids = _ids(id, itemId);
+    final file = int.tryParse(fileId);
+    if (ids == null || file == null || file < 1)
+      return _json(400, {'error': 'ID inválido.'});
+    try {
+      return store.answers.deleteAttachment(ids.$1, ids.$2, file)
+          ? _json(200, {'ok': true})
+          : _json(404, {'error': 'Archivo no encontrado.'});
     } on StateError {
       return _json(409, {'error': 'La evaluación está finalizada.'});
     }

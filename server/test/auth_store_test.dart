@@ -6,6 +6,35 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('una cuenta antigua migra a correo sin cambiar su contraseña', () async {
+    final store = EvaluationStore.inMemory();
+    try {
+      final user = await store.auth.createInitialAdmin(
+        username: 'admin',
+        displayName: 'Admin',
+        password: 'clave-de-prueba-segura',
+      );
+      final legacySession = (await store.auth.login(
+        'admin',
+        'clave-de-prueba-segura',
+      ))!;
+      store.auth.updateUser(
+        adminToken: legacySession.token,
+        userId: user.id,
+        displayName: 'Admin',
+        role: UserRole.administrator,
+        active: true,
+        email: 'admin@ejemplo.org',
+      );
+      expect(await store.auth.login('admin', 'clave-de-prueba-segura'), isNull);
+      expect(
+        await store.auth.login('ADMIN@EJEMPLO.ORG', 'clave-de-prueba-segura'),
+        isNotNull,
+      );
+    } finally {
+      store.close();
+    }
+  });
   test('crea administrador inicial y autentica con sesión revocable', () async {
     final store = EvaluationStore.inMemory();
     try {

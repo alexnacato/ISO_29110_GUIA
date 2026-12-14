@@ -144,7 +144,7 @@ class _UserAdminPageState extends State<UserAdminPage> {
   Widget _usersTable() => TechTable(
     head: const [
       Expanded(flex: 30, child: ColumnLabel('Nombre')),
-      Expanded(flex: 24, child: ColumnLabel('Usuario')),
+      Expanded(flex: 24, child: ColumnLabel('Correo / usuario')),
       SizedBox(width: 120, child: ColumnLabel('Rol')),
       SizedBox(width: 100, child: ColumnLabel('Estado')),
       SizedBox(width: 52, child: ColumnLabel('')),
@@ -310,6 +310,9 @@ class _EditUserDialog extends StatefulWidget {
 
 class _EditUserDialogState extends State<_EditUserDialog> {
   final form = GlobalKey<FormState>();
+  late final email = TextEditingController(
+    text: widget.user['username'] as String,
+  );
   late final name = TextEditingController(
     text: widget.user['displayName'] as String,
   );
@@ -318,6 +321,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
   @override
   void dispose() {
     name.dispose();
+    email.dispose();
     super.dispose();
   }
 
@@ -330,6 +334,12 @@ class _EditUserDialogState extends State<_EditUserDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            TextFormField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Correo *'),
+              validator: _emailValidator,
+            ),
             TextFormField(
               controller: name,
               decoration: const InputDecoration(labelText: 'Nombre'),
@@ -371,6 +381,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
           if (form.currentState!.validate()) {
             Navigator.pop(context, {
               'displayName': name.text.trim(),
+              'email': email.text.trim(),
               'role': role,
               'active': active,
             });
@@ -413,8 +424,9 @@ class _UserDialogState extends State<_UserDialog> {
           children: [
             TextFormField(
               controller: username,
-              decoration: const InputDecoration(labelText: 'Usuario'),
-              validator: _required,
+              decoration: const InputDecoration(labelText: 'Correo *'),
+              keyboardType: TextInputType.emailAddress,
+              validator: _emailValidator,
             ),
             TextFormField(
               controller: name,
@@ -474,3 +486,9 @@ class _UserDialogState extends State<_UserDialog> {
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Campo obligatorio' : null;
 }
+
+String? _emailValidator(String? value) =>
+    value == null ||
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
+    ? 'Introduce un correo válido.'
+    : null;

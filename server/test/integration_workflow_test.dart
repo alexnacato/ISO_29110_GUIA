@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:iso_29110_server/evaluation_store.dart';
 import 'package:iso_29110_server/auth_store.dart';
@@ -95,14 +96,52 @@ void main() {
         'POST',
         '/api/evaluations/$evalId/answers/$itemId/attachments',
         {
-          'filename': 'evidencia.txt',
+          'filename': 'evidencia.pdf',
+          'description': 'Documento de prueba',
           'contentBase64': base64Encode(utf8.encode('Evidencia de prueba')),
         },
       );
       expect(upload.statusCode, 201);
       final attachmentId = (await object(upload))['id'];
-      final listed = await object(await call('GET', '/api/evaluations/$evalId/answers/$itemId/attachments'));
-      expect(listed['attachments'].single['filename'], 'evidencia.txt');
+      final listed = await object(
+        await call(
+          'GET',
+          '/api/evaluations/$evalId/answers/$itemId/attachments',
+        ),
+      );
+      expect(listed['attachments'].single['filename'], 'evidencia.pdf');
+      expect(
+        listed['attachments'].single['description'],
+        'Documento de prueba',
+      );
+      final limitFile = await call(
+        'POST',
+        '/api/evaluations/$evalId/answers/$itemId/attachments',
+        {
+          'filename': 'limite.pdf',
+          'description': 'Límite permitido',
+          'contentBase64': base64Encode(Uint8List(10 * 1024 * 1024)),
+        },
+      );
+      expect(limitFile.statusCode, 201);
+      final limitId = (await object(limitFile))['id'];
+      expect(
+        (await call(
+          'DELETE',
+          '/api/evaluations/$evalId/answers/$itemId/attachments/$limitId',
+        )).statusCode,
+        200,
+      );
+      final oversize = await call(
+        'POST',
+        '/api/evaluations/$evalId/answers/$itemId/attachments',
+        {
+          'filename': 'exceso.pdf',
+          'description': 'Excede límite',
+          'contentBase64': base64Encode(Uint8List(10 * 1024 * 1024 + 1)),
+        },
+      );
+      expect(oversize.statusCode, 413);
       final noCsrf = await app(
         Request(
           'POST',
@@ -142,8 +181,37 @@ void main() {
         '/api/evaluations/$evalId/answers/$itemId/attachments/$attachmentId',
       );
       expect(download.statusCode, 200);
-      expect(download.headers['content-disposition'], contains('.txt'));
+      expect(download.headers['content-disposition'], contains('.pdf'));
       expect(await download.readAsString(), 'Evidencia de prueba');
+      final linksPath = '/api/evaluations/$evalId/answers/$itemId/links';
+      final firstLink = await call('POST', linksPath, {
+        'url': 'https://example.org/acta',
+        'description': 'Acta aprobada',
+      });
+      final secondLink = await call('POST', linksPath, {
+        'url': 'https://example.org/plan',
+        'description': 'Plan vigente',
+      });
+      expect(firstLink.statusCode, 201);
+      expect(secondLink.statusCode, 201);
+      final linkId = (await object(firstLink))['id'];
+      final remainingLinkId = (await object(secondLink))['id'];
+      expect(
+        (await object(await call('GET', linksPath)))['links'],
+        hasLength(2),
+      );
+      expect((await call('DELETE', '$linksPath/$linkId')).statusCode, 200);
+      expect(
+        (await object(await call('GET', linksPath)))['links'],
+        hasLength(1),
+      );
+      expect(
+        (await call('POST', linksPath, {
+          'url': 'javascript:alert(1)',
+          'description': 'No válido',
+        })).statusCode,
+        400,
+      );
       final unauthorized = await app(
         Request(
           'GET',
@@ -184,6 +252,38 @@ void main() {
         },
       );
       expect(conforming.statusCode, 200);
+      expect(
+        (await call(
+          'DELETE',
+          '/api/evaluations/$evalId/answers/$itemId/attachments/$attachmentId',
+        )).statusCode,
+        200,
+      );
+      expect(
+        (await call('DELETE', '$linksPath/$remainingLinkId')).statusCode,
+        200,
+      );
+      final withoutEvidence = await object(
+        await call('GET', '/api/evaluations/$evalId/score'),
+      );
+      expect(withoutEvidence['score']['missingEvidence'], 1);
+      final replacement = await call(
+        'POST',
+        '/api/evaluations/$evalId/answers/$itemId/attachments',
+        {
+          'filename': 'respaldo.pdf',
+          'description': 'Copia de respaldo',
+          'contentBase64': base64Encode(utf8.encode('copia')),
+        },
+      );
+      expect(replacement.statusCode, 201);
+      final replacementId = (await object(replacement))['id'];
+      final closingLink = await call('POST', linksPath, {
+        'url': 'https://example.org/cierre',
+        'description': 'Constancia',
+      });
+      expect(closingLink.statusCode, 201);
+      final closingLinkId = (await object(closingLink))['id'];
       final score = await object(
         await call('GET', '/api/evaluations/$evalId/score'),
       );
@@ -194,10 +294,29 @@ void main() {
       );
       expect(
         (await call(
+          'DELETE',
+          '/api/evaluations/$evalId/answers/$itemId/attachments/$replacementId',
+        )).statusCode,
+        409,
+      );
+      expect(
+        (await call('POST', linksPath, {
+          'url': 'https://example.org/cierre',
+          'description': 'Cerrado',
+        })).statusCode,
+        409,
+      );
+      expect(
+        (await call('DELETE', '$linksPath/$closingLinkId')).statusCode,
+        409,
+      );
+      expect(
+        (await call(
           'POST',
           '/api/evaluations/$evalId/answers/$itemId/attachments',
           {
-            'filename': 'otro.txt',
+            'filename': 'otro.pdf',
+            'description': 'Evidencia posterior',
             'contentBase64': base64Encode(utf8.encode('x')),
           },
         )).statusCode,

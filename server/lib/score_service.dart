@@ -1,6 +1,7 @@
 import 'answer_store.dart';
 import 'evaluation_store.dart';
 import 'score.dart';
+import 'process_classification.dart';
 
 class EvaluationScore {
   const EvaluationScore({
@@ -48,6 +49,7 @@ class ScoreService {
         _scoreItem(
           item,
           store.answers.getAnswer(evaluationId: id, itemId: item.id),
+          evaluation.partCode,
         ),
     ];
     return EvaluationScore(
@@ -92,12 +94,14 @@ class ScoreService {
     );
   }
 
-  ScoreItem _scoreItem(ChecklistItem item, Answer? answer) => ScoreItem(
-    process: item.process,
-    value: answer?.value,
-    hasEvidence:
-        answer != null &&
-        ((answer.evidenceUrl?.isNotEmpty ?? false) ||
-            store.answers.hasAttachments(answer.id)),
-  );
+  ScoreItem _scoreItem(ChecklistItem item, Answer? answer, String partCode) =>
+      ScoreItem(
+        process: processForItem(partCode, item.code, item.process) ?? '',
+        value: answer?.value,
+        hasEvidence:
+            answer != null &&
+            ((answer.evidenceUrl?.isNotEmpty ?? false) ||
+                store.answers.hasAttachments(answer.id) ||
+                store.answers.hasEvidenceLinks(answer.id)),
+      );
 }

@@ -20,8 +20,23 @@ void main() {
         'clave-de-prueba-segura',
       ))!;
       final app = createServerApp(store);
+      final invalidEmail = await app(
+        _request(
+          'POST',
+          '/api/users',
+          login: admin,
+          csrf: true,
+          body: {
+            'username': 'sin-correo',
+            'displayName': 'Inválido',
+            'password': 'clave-de-prueba-segura',
+            'role': 'evaluator',
+          },
+        ),
+      );
+      expect(invalidEmail.statusCode, 400);
       final createBody = {
-        'username': 'consulta',
+        'username': 'consulta@ejemplo.org',
         'displayName': 'Consultor',
         'password': 'otra-clave-de-prueba',
         'role': 'consultant',
@@ -47,13 +62,37 @@ void main() {
           jsonDecode(await created.readAsString()) as Map<String, dynamic>;
       expect(data.containsKey('password'), isFalse);
       final consultant = (await store.auth.login(
-        'consulta',
+        'consulta@ejemplo.org',
         'otra-clave-de-prueba',
       ))!;
       expect(
         (await app(_request('GET', '/api/users', login: consultant)))
             .statusCode,
         403,
+      );
+
+      final emailChanged = await app(
+        _request(
+          'PATCH',
+          '/api/users/${data['id']}',
+          login: admin,
+          csrf: true,
+          body: {
+            'displayName': 'Consultor',
+            'role': 'consultant',
+            'active': true,
+            'email': 'nuevo@ejemplo.org',
+          },
+        ),
+      );
+      expect(emailChanged.statusCode, 200);
+      expect(
+        await store.auth.login('consulta@ejemplo.org', 'otra-clave-de-prueba'),
+        isNull,
+      );
+      expect(
+        await store.auth.login('NUEVO@EJEMPLO.ORG', 'otra-clave-de-prueba'),
+        isNotNull,
       );
 
       final updated = await app(

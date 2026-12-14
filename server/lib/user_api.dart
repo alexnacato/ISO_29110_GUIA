@@ -45,6 +45,8 @@ class UserApi {
       return _json(400, {'error': 'Datos de usuario inválidos.'});
     }
     final role = _role(body['role'] as String);
+    if (!isValidEmail(body['username'] as String))
+      return _json(400, {'error': 'Introduce un correo válido.'});
     if (role == null) return _json(400, {'error': 'Rol inválido.'});
     try {
       final user = await auth.createUser(
@@ -75,7 +77,8 @@ class UserApi {
     if (body == null ||
         body['displayName'] is! String ||
         body['role'] is! String ||
-        body['active'] is! bool) {
+        body['active'] is! bool ||
+        (body['email'] != null && body['email'] is! String)) {
       return _json(400, {'error': 'Datos de usuario inválidos.'});
     }
     final role = _role(body['role'] as String);
@@ -87,6 +90,7 @@ class UserApi {
         displayName: body['displayName'] as String,
         role: role,
         active: body['active'] as bool,
+        email: body['email'] as String?,
       );
       return _json(200, _userJson(user));
     } on ArgumentError {
@@ -95,6 +99,8 @@ class UserApi {
       return _json(409, {
         'error': 'No se puede quitar al administrador actual.',
       });
+    } on SqliteException {
+      return _json(409, {'error': 'El correo ya está registrado.'});
     }
   }
 

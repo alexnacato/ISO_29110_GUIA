@@ -93,6 +93,17 @@ class ChecklistAnswerStore {
       created_by TEXT NOT NULL,
       created_at TEXT NOT NULL
     )''');
+    if (!_db
+        .select('PRAGMA table_info(answer_attachments)')
+        .any((c) => c['name'] == 'description')) {
+      _db.execute(
+        "ALTER TABLE answer_attachments ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    _db.execute('''CREATE TABLE IF NOT EXISTS answer_evidence_links (
+      id INTEGER PRIMARY KEY, answer_id INTEGER NOT NULL REFERENCES answers(id),
+      url TEXT NOT NULL, description TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
   }
 
   final Database _db;
@@ -103,6 +114,7 @@ class ChecklistAnswerStore {
     required String filename,
     required Uint8List content,
     required String createdBy,
+    String description = '',
   }) {
     _db.execute('BEGIN IMMEDIATE');
     try {
@@ -117,8 +129,15 @@ class ChecklistAnswerStore {
         throw StateError('Evaluación cerrada.');
       final now = DateTime.now().toUtc().toIso8601String();
       _db.execute(
-        'INSERT INTO answer_attachments (answer_id, filename, content, created_by, created_at) VALUES (?, ?, ?, ?, ?)',
-        [rows.single['id'], filename, content, createdBy, now],
+        'INSERT INTO answer_attachments (answer_id, filename, content, created_by, created_at, description) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          rows.single['id'],
+          filename,
+          content,
+          createdBy,
+          now,
+          description.trim(),
+        ],
       );
       final id =
           _db.select('SELECT last_insert_rowid() AS id').single['id'] as int;
@@ -138,7 +157,7 @@ class ChecklistAnswerStore {
   List<Map<String, Object?>> attachmentsFor(int evaluationId, int itemId) => _db
       .select(
         '''
-    SELECT f.id, f.filename, f.created_by, f.created_at, length(f.content) AS size
+    SELECT f.id, f.filename, f.description, f.created_by, f.created_at, length(f.content) AS size
     FROM answer_attachments f JOIN answers a ON a.id = f.answer_id
     WHERE a.evaluation_id = ? AND a.item_id = ? ORDER BY f.id
   ''',
@@ -146,6 +165,42 @@ class ChecklistAnswerStore {
       )
       .map((row) => Map<String, Object?>.from(row))
       .toList();
+
+  bool deleteAttachment(int evaluationId, int itemId, int attachmentId) {
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final rows = _db.select(
+        '''SELECT f.id, e.status FROM answer_attachments f
+        JOIN answers a ON a.id = f.answer_id JOIN evaluations e ON e.id = a.evaluation_id
+        WHERE a.evaluation_id = ? AND a.item_id = ? AND f.id = ?''',
+        [evaluationId, itemId, attachmentId],
+      );
+      if (rows.isEmpty) {
+        _db.execute('ROLLBACK');
+        return false;
+      }
+      if (rows.single['status'] != 'in_progress')
+        throw StateError('Evaluación cerrada.');
+      _db.execute('DELETE FROM answer_attachments WHERE id = ?', [
+        attachmentId,
+      ]);
+      final score = calculateStoredScore(_db, evaluationId);
+      _db.execute(
+        'UPDATE evaluations SET score_percent = ?, application_state = ?, updated_at = ? WHERE id = ?',
+        [
+          score.percent,
+          score.state.name,
+          DateTime.now().toUtc().toIso8601String(),
+          evaluationId,
+        ],
+      );
+      _db.execute('COMMIT');
+      return true;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
 
   Uint8List? attachmentContent(int evaluationId, int itemId, int attachmentId) {
     final rows = _db.select(
@@ -160,6 +215,98 @@ class ChecklistAnswerStore {
     'SELECT 1 FROM answer_attachments WHERE answer_id = ? LIMIT 1',
     [answerId],
   ).isNotEmpty;
+
+  bool hasEvidenceLinks(int answerId) => _db.select(
+    'SELECT 1 FROM answer_evidence_links WHERE answer_id = ? LIMIT 1',
+    [answerId],
+  ).isNotEmpty;
+
+  List<Map<String, Object?>> evidenceLinksFor(int evaluationId, int itemId) =>
+      _db
+          .select(
+            '''
+    SELECT l.id, l.url, l.description, l.created_by, l.created_at FROM answer_evidence_links l
+    JOIN answers a ON a.id = l.answer_id WHERE a.evaluation_id = ? AND a.item_id = ? ORDER BY l.id
+  ''',
+            [evaluationId, itemId],
+          )
+          .map((row) => Map<String, Object?>.from(row))
+          .toList();
+
+  int addEvidenceLink(
+    int evaluationId,
+    int itemId,
+    String url,
+    String description,
+    String actor,
+  ) {
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final rows = _db.select(
+        '''SELECT a.id, e.status FROM answers a JOIN evaluations e ON e.id = a.evaluation_id
+        WHERE a.evaluation_id = ? AND a.item_id = ?''',
+        [evaluationId, itemId],
+      );
+      if (rows.isEmpty) throw ArgumentError('Guarde primero la respuesta.');
+      if (rows.single['status'] != 'in_progress')
+        throw StateError('Evaluación cerrada.');
+      _db.execute(
+        'INSERT INTO answer_evidence_links (answer_id,url,description,created_by,created_at) VALUES (?,?,?,?,?)',
+        [
+          rows.single['id'],
+          url,
+          description,
+          actor,
+          DateTime.now().toUtc().toIso8601String(),
+        ],
+      );
+      final id =
+          _db.select('SELECT last_insert_rowid() AS id').single['id'] as int;
+      _recalculateEvidence(evaluationId);
+      _db.execute('COMMIT');
+      return id;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  bool deleteEvidenceLink(int evaluationId, int itemId, int linkId) {
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final rows = _db.select(
+        '''SELECT l.id, e.status FROM answer_evidence_links l JOIN answers a ON a.id=l.answer_id
+        JOIN evaluations e ON e.id=a.evaluation_id WHERE a.evaluation_id=? AND a.item_id=? AND l.id=?''',
+        [evaluationId, itemId, linkId],
+      );
+      if (rows.isEmpty) {
+        _db.execute('ROLLBACK');
+        return false;
+      }
+      if (rows.single['status'] != 'in_progress')
+        throw StateError('Evaluación cerrada.');
+      _db.execute('DELETE FROM answer_evidence_links WHERE id=?', [linkId]);
+      _recalculateEvidence(evaluationId);
+      _db.execute('COMMIT');
+      return true;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  void _recalculateEvidence(int evaluationId) {
+    final score = calculateStoredScore(_db, evaluationId);
+    _db.execute(
+      'UPDATE evaluations SET score_percent=?, application_state=?, updated_at=? WHERE id=?',
+      [
+        score.percent,
+        score.state.name,
+        DateTime.now().toUtc().toIso8601String(),
+        evaluationId,
+      ],
+    );
+  }
 
   List<ChecklistItem> itemsForVersion(int versionId) => _db
       .select(

@@ -8,6 +8,7 @@ import 'answer_store.dart';
 import 'request_security.dart';
 import 'score.dart';
 import 'score_service.dart';
+import 'process_classification.dart';
 
 const academicStateNotice =
     'Los rangos son una convención académica de la actividad y no sustituyen '
@@ -85,6 +86,11 @@ class ScoreApi {
                   'code': item.code,
                   'question': item.question,
                   'value': answer.value.name.toUpperCase(),
+                  'process': processForItem(
+                    score.evaluation.partCode,
+                    item.code,
+                    item.process,
+                  ),
                   'improvementAction': answer.improvementAction,
                   'responsible': answer.responsible,
                 },

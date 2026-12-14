@@ -1,13 +1,19 @@
 import 'dart:io';
 
 import 'package:iso_29110_server/evaluation_store.dart';
+import 'package:iso_29110_server/auth_store.dart';
 
 Future<void> main(List<String> args) async {
   if (args.length != 3) {
     stderr.writeln(
       'Uso: dart run bin/init_admin.dart <ruta-a-datos.sqlite> '
-      '<usuario> <nombre-visible>',
+      '<correo> <nombre-visible>',
     );
+    exitCode = 64;
+    return;
+  }
+  if (!isValidEmail(args[1])) {
+    stderr.writeln('El administrador inicial requiere un correo válido.');
     exitCode = 64;
     return;
   }

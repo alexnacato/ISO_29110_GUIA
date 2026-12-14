@@ -8,6 +8,82 @@ import 'package:iso_29110_guia/dashboard/dashboard_page.dart';
 import 'package:iso_29110_guia/evaluation/evaluation_client.dart';
 
 void main() {
+  testWidgets('filtra brechas por norma, proceso y valor', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final client = EvaluationClient(
+      baseUri: Uri.parse('http://localhost/'),
+      client: MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'averagePercent': 20,
+            'includedNorms': 2,
+            'gaps': 2,
+            'latest': [],
+            'notice': '',
+            'gapDetails': [
+              {
+                'partCode': '29110-5-1-2',
+                'code': 'BAS-01',
+                'question': 'Pregunta uno',
+                'value': 'NC',
+                'responsible': 'Ana',
+                'improvementAction': 'Acción uno',
+                'process': 'Gestión del proyecto',
+              },
+              {
+                'partCode': '29110-5-4',
+                'code': 'AG-01',
+                'question': 'Pregunta dos',
+                'value': 'P',
+                'responsible': 'Luis',
+                'improvementAction': 'Acción dos',
+                'process': null,
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardPage(
+          organizationId: 1,
+          organizationName: 'Equipo',
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Pregunta uno'), 300);
+    expect(find.text('Pregunta dos'), findsOneWidget);
+    final filters = find.byType(DropdownButtonFormField<String>);
+    await tester.tap(filters.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('29110-5-1-2').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Pregunta uno'), findsOneWidget);
+    expect(find.text('Pregunta dos'), findsNothing);
+    expect(find.text('1 de 2 brechas'), findsOneWidget);
+    await tester.tap(filters.at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gestión del proyecto').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Pregunta uno'), findsOneWidget);
+    await tester.tap(filters.at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('P').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Pregunta uno'), findsNothing);
+    expect(
+      find.text('No hay brechas que coincidan con los filtros.'),
+      findsOneWidget,
+    );
+    client.close();
+  });
   testWidgets('muestra el promedio y las brechas de datos guardados', (
     tester,
   ) async {

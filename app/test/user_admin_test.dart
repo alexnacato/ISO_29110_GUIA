@@ -50,7 +50,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Editar usuario'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'Ana Pérez');
+    await tester.enterText(find.byType(TextFormField).first, 'ana@ejemplo.org');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ana Pérez');
     await tester.tap(find.byType(SwitchListTile));
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
@@ -107,7 +108,7 @@ void main() {
     expect(find.text('Administración'), findsOneWidget);
     await tester.tap(find.text('Nuevo usuario'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'ana');
+    await tester.enterText(find.byType(TextFormField).at(0), 'ana@ejemplo.org');
     await tester.enterText(find.byType(TextFormField).at(1), 'Ana');
     await tester.enterText(find.byType(TextFormField).at(2), 'corta');
     await tester.tap(find.text('Crear usuario'));

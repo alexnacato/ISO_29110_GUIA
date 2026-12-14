@@ -30,6 +30,7 @@ void main() {
       evaluationId: 3,
       itemId: 4,
       filename: 'prueba.txt',
+      description: 'Documento de prueba',
       bytes: Uint8List.fromList(utf8.encode('prueba')),
       csrfToken: 'token',
     );

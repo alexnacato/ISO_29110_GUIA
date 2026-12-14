@@ -161,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
                 TextFormField(
                   controller: username,
                   decoration: const InputDecoration(
-                    labelText: 'Usuario',
+                    labelText: 'Correo (o usuario anterior)',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   autofillHints: const [AutofillHints.username],

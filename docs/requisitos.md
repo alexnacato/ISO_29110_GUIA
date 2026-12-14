@@ -1,5 +1,7 @@
 # Especificación de requisitos — ISO-Guía 29110
 
+> **Actualización comunicada por Alexander en diciembre de 2026:** Jerson indicó que acepta la biblioteca pública y el acceso a funciones protegidas con correo y contraseña; no exige cambiar la contraseña inicial. Las cuentas anteriores que usan un identificador sin correo conservan acceso para permitir su migración por el administrador. Esta comunicación actualiza la interpretación operativa de DP-01; queda pendiente adjuntar el acta o confirmación directa de Jerson. Alexander también indicó que Ariel considera adecuadas las preguntas del Perfil Básico; esto no demuestra por sí solo un contraste de todas las tareas normativas.
+
 > **Producto de trabajo ISO/IEC 29110:** Especificación de requisitos, de la actividad IS.2 (Análisis de requisitos de software) del Perfil Básico.
 > **Base:** la descripción del producto «Especificación de requisitos» de la Guía del Perfil Básico ISO/IEC 29110-5-1-2, y los módulos, requisitos y reglas de la guía de actividad ESPE.
 
@@ -1053,7 +1055,7 @@ La guía ESPE no define estos casos. Para cada uno, el analista propuso una opci
 
 | ID | Pregunta | Propuesta del analista | Afecta a | Estado |
 |---|---|---|---|---|
-| DP-01 | ¿La biblioteca y las fichas (M1–M3) se pueden consultar sin iniciar sesión, o todo el sistema exige autenticación? | Todo el sistema exige iniciar sesión, como indica RNF-03. Quien solo quiera consultar usa una cuenta con rol consultor | RF-01 a RF-04, RF-16, RNF-03 | Aceptada (PR #19) |
+| DP-01 | ¿La biblioteca y las fichas (M1–M3) se pueden consultar sin iniciar sesión? | Biblioteca y fichas públicas; organizaciones, evaluaciones y administración requieren sesión con correo y contraseña. Cuentas anteriores conservan acceso hasta su migración. | RF-01 a RF-04, RF-16, RNF-03 | Cambio comunicado por Alexander como decisión de Jerson; pendiente registro directo en acta. Decisión anterior: PR #19. |
 | DP-02 | ¿Qué porcentaje y estado se muestran si todos los ítems de una norma son «No aplica» (T − NA = 0)? | No se calcula: se muestra «—» con la etiqueta «Sin ítems aplicables», y la norma no entra en el promedio de la organización | RF-09, RF-10, RN-06 | Aceptada (PR #19) |
 | DP-03 | Si hay ítems evaluados pero el resultado es 0 % (todos «No cumple»), ¿el estado es «No iniciado» o «En inicio»? | «En inicio». «No iniciado» queda solo para cuando no hay ítems evaluados, como dice la Tabla 4 | RF-10, RN-06 | Aceptada (PR #19) |
 | DP-04 | ¿Los ítems todavía sin responder cuentan dentro de T, o se excluyen del cálculo? | Cuentan en T y valen 0, como indica la fórmula. El sistema muestra cuántos faltan por responder | RF-09, RN-06 | Aceptada (PR #19) |

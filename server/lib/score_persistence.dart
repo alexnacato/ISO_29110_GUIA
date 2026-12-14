@@ -8,7 +8,8 @@ ScoreSummary calculateStoredScore(Database db, int evaluationId) {
   final rows = db.select(
     '''
     SELECT i.process, a.value, a.evidence_url,
-      EXISTS(SELECT 1 FROM answer_attachments f WHERE f.answer_id = a.id) AS has_attachment
+      EXISTS(SELECT 1 FROM answer_attachments f WHERE f.answer_id = a.id) AS has_attachment,
+      EXISTS(SELECT 1 FROM answer_evidence_links l WHERE l.answer_id = a.id) AS has_link
     FROM evaluations e
     JOIN checklist_items i ON i.checklist_version_id = e.checklist_version_id
     LEFT JOIN answers a ON a.evaluation_id = e.id AND a.item_id = i.id
@@ -25,7 +26,8 @@ ScoreSummary calculateStoredScore(Database db, int evaluationId) {
             : AnswerValue.values.byName((row['value'] as String).toLowerCase()),
         hasEvidence:
             ((row['evidence_url'] as String?)?.isNotEmpty ?? false) ||
-            row['has_attachment'] == 1,
+            row['has_attachment'] == 1 ||
+            row['has_link'] == 1,
       ),
   ]);
 }

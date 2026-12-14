@@ -173,6 +173,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
           evidenceUrl: answers[item.id]?.evidenceUrl,
           naReason: value == 'NA' ? answers[item.id]?.naReason : null,
           improvementAction: answers[item.id]?.improvementAction ?? '',
+          observedAt: answers[item.id]?.observedAt ?? DateTime.now(),
         ),
       );
 
@@ -184,7 +185,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
         itemId: item.id,
         value: draft.value,
         responsible: draft.responsible,
-        observedAt: DateTime.now(),
+        observedAt: draft.observedAt,
         observation: draft.observation,
         evidenceUrl: draft.evidenceUrl,
         naReason: draft.naReason,
@@ -695,6 +696,10 @@ class _AttachmentsDialog extends StatefulWidget {
 
 class _AttachmentsDialogState extends State<_AttachmentsDialog> {
   List<AttachmentRecord> files = [];
+  List<EvidenceLinkRecord> links = [];
+  final description = TextEditingController();
+  final linkUrl = TextEditingController();
+  final linkDescription = TextEditingController();
   bool loading = true;
   String? error;
   @override
@@ -703,19 +708,28 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
     _load();
   }
 
+  @override
+  void dispose() {
+    description.dispose();
+    linkUrl.dispose();
+    linkDescription.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() {
       loading = true;
       error = null;
     });
     try {
-      final loaded = await widget.client.attachments(
-        widget.evaluationId,
-        widget.item.id,
-      );
+      final loaded = await Future.wait<Object>([
+        widget.client.attachments(widget.evaluationId, widget.item.id),
+        widget.client.evidenceLinks(widget.evaluationId, widget.item.id),
+      ]);
       if (mounted) {
         setState(() {
-          files = loaded;
+          files = loaded[0] as List<AttachmentRecord>;
+          links = loaded[1] as List<EvidenceLinkRecord>;
           loading = false;
         });
       }
@@ -729,27 +743,79 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
     }
   }
 
+  Future<void> _addLink() async {
+    final url = Uri.tryParse(linkUrl.text.trim());
+    if (url == null ||
+        !const {'http', 'https'}.contains(url.scheme) ||
+        url.host.isEmpty ||
+        linkDescription.text.trim().isEmpty) {
+      setState(() => error = 'Escribe un enlace HTTP(S) y una descripción.');
+      return;
+    }
+    try {
+      await widget.client.addEvidenceLink(
+        widget.evaluationId,
+        widget.item.id,
+        url.toString(),
+        linkDescription.text.trim(),
+        widget.csrfToken,
+      );
+      linkUrl.clear();
+      linkDescription.clear();
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) setState(() => error = 'No se pudo añadir el enlace.');
+    }
+  }
+
+  Future<void> _deleteLink(EvidenceLinkRecord link) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar enlace'),
+        content: Text('¿Eliminar la evidencia «${link.description}»?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      await widget.client.deleteEvidenceLink(
+        widget.evaluationId,
+        widget.item.id,
+        link.id,
+        widget.csrfToken,
+      );
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) setState(() => error = 'No se pudo eliminar el enlace.');
+    }
+  }
+
   Future<void> _upload() async {
     try {
+      if (description.text.trim().isEmpty) {
+        setState(() => error = 'Describe qué demuestra el archivo.');
+        return;
+      }
       final selection = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: [
-          'pdf',
-          'png',
-          'jpg',
-          'jpeg',
-          'txt',
-          'csv',
-          'xlsx',
-          'docx',
-        ],
+        allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'xlsx', 'docx'],
       );
       if (selection.isEmpty || !mounted) return;
       final file = selection.single;
       final size = await file.length();
       if (!mounted) return;
-      if (size == null || size == 0 || size > 5 * 1024 * 1024) {
-        setState(() => error = 'Selecciona un archivo de hasta 5 MB.');
+      if (size == null || size == 0 || size > 10 * 1024 * 1024) {
+        setState(() => error = 'Selecciona un archivo de hasta 10 MB.');
         return;
       }
       setState(() {
@@ -760,10 +826,12 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
         evaluationId: widget.evaluationId,
         itemId: widget.item.id,
         filename: file.name,
+        description: description.text.trim(),
         bytes: await file.readAsBytes(),
         csrfToken: widget.csrfToken,
       );
       if (!mounted) return;
+      description.clear();
       await _load();
     } catch (_) {
       if (mounted) {
@@ -772,6 +840,38 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
           error = 'No se pudo adjuntar el archivo.';
         });
       }
+    }
+  }
+
+  Future<void> _delete(AttachmentRecord file) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar evidencia'),
+        content: Text('¿Eliminar ${file.filename}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      await widget.client.deleteAttachment(
+        widget.evaluationId,
+        widget.item.id,
+        file.id,
+        widget.csrfToken,
+      );
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) setState(() => error = 'No se pudo eliminar la evidencia.');
     }
   }
 
@@ -813,25 +913,88 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
                           size: 20,
                         ),
                         title: Text(file.filename),
-                        subtitle: Text('${file.size} bytes'),
-                        trailing: IconButton(
-                          tooltip: 'Descargar evidencia',
-                          icon: const Icon(Icons.download_outlined, size: 20),
-                          onPressed: () => launchUrl(
-                            widget.client.attachmentUrl(
-                              widget.evaluationId,
-                              widget.item.id,
-                              file.id,
+                        subtitle: Text(
+                          '${file.description.isEmpty ? 'Sin descripción' : file.description} · ${file.size} bytes',
+                        ),
+                        trailing: Wrap(
+                          children: [
+                            IconButton(
+                              tooltip: 'Descargar evidencia',
+                              icon: const Icon(
+                                Icons.download_outlined,
+                                size: 20,
+                              ),
+                              onPressed: () => launchUrl(
+                                widget.client.attachmentUrl(
+                                  widget.evaluationId,
+                                  widget.item.id,
+                                  file.id,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (widget.canEdit)
+                              IconButton(
+                                tooltip: 'Eliminar evidencia',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => _delete(file),
+                              ),
+                          ],
                         ),
                       ),
+                  if (widget.canEdit)
+                    TextField(
+                      controller: description,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        labelText: 'Descripción de la evidencia *',
+                        helperText: 'PDF, PNG, JPG, DOCX o XLSX; máximo 10 MB',
+                      ),
+                    ),
                   if (widget.canEdit)
                     TextButton.icon(
                       onPressed: _upload,
                       icon: const Icon(Icons.upload_file, size: 18),
                       label: const Text('Adjuntar archivo'),
                     ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Enlaces de evidencia',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  for (final link in links)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(link.description),
+                      subtitle: Text(link.url),
+                      onTap: () => launchUrl(Uri.parse(link.url)),
+                      trailing: widget.canEdit
+                          ? IconButton(
+                              tooltip: 'Eliminar enlace',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _deleteLink(link),
+                            )
+                          : null,
+                    ),
+                  if (widget.canEdit) ...[
+                    TextField(
+                      controller: linkUrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Enlace HTTP(S) *',
+                      ),
+                    ),
+                    TextField(
+                      controller: linkDescription,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        labelText: 'Descripción del enlace *',
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _addLink,
+                      icon: const Icon(Icons.add_link),
+                      label: const Text('Añadir enlace'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -853,6 +1016,7 @@ class _AnswerDraft {
     required this.evidenceUrl,
     required this.naReason,
     required this.improvementAction,
+    required this.observedAt,
   });
 
   final String value;
@@ -861,6 +1025,7 @@ class _AnswerDraft {
   final String? evidenceUrl;
   final String? naReason;
   final String improvementAction;
+  final DateTime observedAt;
 }
 
 class _AnswerDialog extends StatefulWidget {
@@ -880,6 +1045,8 @@ class _AnswerDialog extends StatefulWidget {
 
 class _AnswerDialogState extends State<_AnswerDialog> {
   final key = GlobalKey<FormState>();
+  late DateTime observedAt =
+      widget.current?.observedAt.toLocal() ?? DateTime.now();
   late String? value = widget.current?.value;
   late final responsible = TextEditingController(
     text: widget.current?.responsible ?? widget.defaultResponsible,
@@ -950,6 +1117,26 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                     ? 'Escribe el responsable.'
                     : null,
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(
+                    'Fecha: ${observedAt.toIso8601String().substring(0, 10)}',
+                  ),
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: observedAt,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2100),
+                    );
+                    if (date != null && mounted) {
+                      setState(() => observedAt = date);
+                    }
+                  },
+                ),
+              ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: observation,
@@ -1009,6 +1196,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               evidenceUrl: evidence.text.trim(),
               naReason: value == 'NA' ? naReason.text.trim() : null,
               improvementAction: improvementAction.text.trim(),
+              observedAt: observedAt,
             ),
           );
         },

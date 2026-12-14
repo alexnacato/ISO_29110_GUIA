@@ -213,6 +213,7 @@ class GapRecord {
     required this.value,
     required this.improvementAction,
     required this.responsible,
+    this.process,
   });
   final String partCode;
   final String code;
@@ -220,6 +221,7 @@ class GapRecord {
   final String value;
   final String improvementAction;
   final String responsible;
+  final String? process;
 
   factory GapRecord.fromJson(Map<String, dynamic> json) => GapRecord(
     partCode: json['partCode'] as String,
@@ -228,6 +230,7 @@ class GapRecord {
     value: json['value'] as String,
     improvementAction: json['improvementAction'] as String,
     responsible: json['responsible'] as String,
+    process: json['process'] as String?,
   );
 }
 
@@ -271,15 +274,35 @@ class AttachmentRecord {
     required this.id,
     required this.filename,
     required this.size,
+    this.description = '',
   });
   final int id;
   final String filename;
   final int size;
+  final String description;
   factory AttachmentRecord.fromJson(Map<String, dynamic> json) =>
       AttachmentRecord(
         id: json['id'] as int,
         filename: json['filename'] as String,
         size: json['size'] as int,
+        description: json['description'] as String? ?? '',
+      );
+}
+
+class EvidenceLinkRecord {
+  const EvidenceLinkRecord({
+    required this.id,
+    required this.url,
+    required this.description,
+  });
+  final int id;
+  final String url;
+  final String description;
+  factory EvidenceLinkRecord.fromJson(Map<String, dynamic> json) =>
+      EvidenceLinkRecord(
+        id: json['id'] as int,
+        url: json['url'] as String,
+        description: json['description'] as String,
       );
 }
 
@@ -311,6 +334,7 @@ class EvaluationClient {
     required int evaluationId,
     required int itemId,
     required String filename,
+    required String description,
     required Uint8List bytes,
     required String csrfToken,
   }) async {
@@ -319,10 +343,65 @@ class EvaluationClient {
       headers: {'content-type': 'application/json', 'x-csrf-token': csrfToken},
       body: jsonEncode({
         'filename': filename,
+        'description': description,
         'contentBase64': base64Encode(bytes),
       }),
     );
     if (response.statusCode != 201) throw _error(response.statusCode);
+  }
+
+  Future<void> deleteAttachment(
+    int evaluationId,
+    int itemId,
+    int attachmentId,
+    String csrfToken,
+  ) async {
+    final response = await _client.delete(
+      attachmentUrl(evaluationId, itemId, attachmentId),
+      headers: {'x-csrf-token': csrfToken},
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
+  }
+
+  String _linksPath(int evaluationId, int itemId) =>
+      '/api/evaluations/$evaluationId/answers/$itemId/links';
+
+  Future<List<EvidenceLinkRecord>> evidenceLinks(
+    int evaluationId,
+    int itemId,
+  ) async {
+    final body = await _get(_linksPath(evaluationId, itemId));
+    return (body['links'] as List)
+        .map((e) => EvidenceLinkRecord.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> addEvidenceLink(
+    int evaluationId,
+    int itemId,
+    String url,
+    String description,
+    String csrf,
+  ) async {
+    final response = await _client.post(
+      _baseUri.resolve(_linksPath(evaluationId, itemId)),
+      headers: {'content-type': 'application/json', 'x-csrf-token': csrf},
+      body: jsonEncode({'url': url, 'description': description}),
+    );
+    if (response.statusCode != 201) throw _error(response.statusCode);
+  }
+
+  Future<void> deleteEvidenceLink(
+    int evaluationId,
+    int itemId,
+    int linkId,
+    String csrf,
+  ) async {
+    final response = await _client.delete(
+      _baseUri.resolve('${_linksPath(evaluationId, itemId)}/$linkId'),
+      headers: {'x-csrf-token': csrf},
+    );
+    if (response.statusCode != 200) throw _error(response.statusCode);
   }
 
   Future<List<OrganizationRecord>> organizations() async {

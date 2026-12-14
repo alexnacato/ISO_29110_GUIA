@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../design/app_theme.dart';
 import '../design/ui.dart';
@@ -25,6 +26,43 @@ class _DashboardPageState extends State<DashboardPage> {
   OrganizationScoreRecord? result;
   bool loading = true;
   bool failed = false;
+  String? selectedPart;
+  String? selectedProcess;
+  String? selectedValue;
+
+  List<GapRecord> _filteredGaps(OrganizationScoreRecord score) => score
+      .gapDetails
+      .where(
+        (gap) =>
+            (selectedPart == null || gap.partCode == selectedPart) &&
+            (selectedProcess == null ||
+                (gap.process ?? 'Sin proceso asignado') == selectedProcess) &&
+            (selectedValue == null || gap.value == selectedValue),
+      )
+      .toList();
+
+  Widget _gapFilter(
+    String label,
+    String? value,
+    Iterable<String> values,
+    ValueChanged<String?> change,
+  ) => SizedBox(
+    width: 220,
+    child: DropdownButtonFormField<String>(
+      isExpanded: true,
+      initialValue: value,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        const DropdownMenuItem<String>(value: null, child: Text('Todas')),
+        for (final option in (values.toSet().toList()..sort()))
+          DropdownMenuItem(
+            value: option,
+            child: Text(option, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: change,
+    ),
+  );
 
   @override
   void initState() {
@@ -48,6 +86,9 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!mounted) return;
       setState(() {
         result = loaded;
+        selectedPart = null;
+        selectedProcess = null;
+        selectedValue = null;
         loading = false;
       });
     } catch (_) {
@@ -320,6 +361,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
+                  'Proceso: ${gap.process ?? 'Sin proceso asignado'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
                   'Acción: ${gap.improvementAction.isEmpty ? 'Sin acción definida' : gap.improvementAction}',
                   style: const TextStyle(
                     color: AppTheme.ink,
@@ -374,6 +419,39 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
             const SizedBox(height: 10),
+            if (score.gapDetails.isNotEmpty) ...[
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _gapFilter(
+                    'Norma',
+                    selectedPart,
+                    score.gapDetails.map((g) => g.partCode),
+                    (v) => setState(() => selectedPart = v),
+                  ),
+                  _gapFilter(
+                    'Proceso',
+                    selectedProcess,
+                    score.gapDetails.map(
+                      (g) => g.process ?? 'Sin proceso asignado',
+                    ),
+                    (v) => setState(() => selectedProcess = v),
+                  ),
+                  _gapFilter(
+                    'Valor',
+                    selectedValue,
+                    score.gapDetails.map((g) => g.value),
+                    (v) => setState(() => selectedValue = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${_filteredGaps(score).length} de ${score.gapDetails.length} brechas',
+              ),
+              const SizedBox(height: 10),
+            ],
             if (score.gapDetails.isEmpty)
               const SurfacePanel(
                 padding: EdgeInsets.symmetric(horizontal: 18, vertical: 20),
@@ -381,8 +459,10 @@ class _DashboardPageState extends State<DashboardPage> {
                   'No hay brechas registradas en las últimas evaluaciones.',
                 ),
               )
+            else if (_filteredGaps(score).isEmpty)
+              const Text('No hay brechas que coincidan con los filtros.')
             else
-              for (final gap in score.gapDetails) _gapCard(gap),
+              for (final gap in _filteredGaps(score)) _gapCard(gap),
             const SizedBox(height: 18),
             const TechRule(),
             const SizedBox(height: 10),
@@ -400,6 +480,22 @@ class _DashboardPageState extends State<DashboardPage> {
       title: 'Tablero',
       kicker: 'Resultados de la organización',
       actions: [
+        IconButton(
+          tooltip: 'Descargar reporte consolidado PDF',
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          onPressed: () async {
+            final uri = Uri.base.resolve(
+              '/api/organizations/${widget.organizationId}/report.pdf',
+            );
+            if (!await launchUrl(uri) && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('No se pudo descargar el reporte.'),
+                ),
+              );
+            }
+          },
+        ),
         IconButton(
           onPressed: loading ? null : _load,
           icon: const Icon(Icons.refresh),

@@ -1,6 +1,6 @@
 # Solicitud de cambio: consulta pública de la biblioteca
 
-**Estado: propuesta pendiente de decisión del cliente interno.** No constituye una aprobación ni sustituye la decisión DP-01 registrada en `docs/requisitos.md`.
+**Estado:** Alexander comunicó que Jerson acepta la biblioteca pública con correo y contraseña para funciones protegidas. Falta adjuntar el acta o confirmación directa; véase `decisiones_comunicadas_cierre.md`.
 
 ## Cambio solicitado
 
@@ -8,12 +8,12 @@ Permitir que una persona sin sesión consulte la biblioteca, el mapa y las ficha
 
 ## Diferencia e impacto
 
-DP-01, aceptada anteriormente, indica que todo el sistema exige sesión. Antes de integrar, Jerson debe decidir como cliente interno si acepta modificar ese alcance. Si se aprueba, Ariel podrá actualizar los requisitos afectados y los criterios de aceptación correspondientes; si se rechaza, el equipo debe volver al comportamiento autenticado. No debe asumirse que la aprobación funcional previa del PR aprueba automáticamente este cambio documental.
+DP-01, aceptada anteriormente, indicaba que todo el sistema exigía sesión. Alexander comunicó posteriormente que Jerson acepta el nuevo alcance. Se actualizó la decisión operativa en los requisitos; el equipo debe agregar la constancia directa del cliente y revisar los criterios de aceptación afectados. La comunicación no equivale a una firma de Jerson.
 
 La publicación de la biblioteca hace visibles los datos informativos incluidos en las fichas, no concede acceso a organizaciones o evaluaciones. La prueba del servidor comprueba que el catálogo y el índice de fichas se entregan sin sesión y que las rutas de organización siguen requiriéndola. La solicitud no incluye contraseñas ni datos privados de evaluación.
 
 ## Decisión del cliente
 
-- Decisión: **pendiente**.
+- Decisión: **aceptación comunicada por Alexander; pendiente constancia directa de Jerson**.
 - Fecha y responsable: pendientes de registro por la persona correspondiente.
 - Observaciones y alcance aceptado: pendientes.

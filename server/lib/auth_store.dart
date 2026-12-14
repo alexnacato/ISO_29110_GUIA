@@ -7,6 +7,10 @@ import 'package:sqlite3/sqlite3.dart';
 
 enum UserRole { administrator, evaluator, consultant }
 
+bool isValidEmail(String value) =>
+    RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim()) &&
+    value.trim().length <= 254;
+
 class AuthStore {
   AuthStore(this._db) {
     _db.execute('''
@@ -166,11 +170,14 @@ class AuthStore {
     required String displayName,
     required UserRole role,
     required bool active,
+    String? email,
   }) {
     final cleanName = displayName.trim();
     if (cleanName.isEmpty) {
       throw ArgumentError('El nombre es obligatorio.');
     }
+    if (email != null && !isValidEmail(email))
+      throw ArgumentError('Correo inválido.');
     _db.execute('BEGIN IMMEDIATE');
     try {
       final actor = _requireAdmin(adminToken);
@@ -183,8 +190,14 @@ class AuthStore {
         );
       }
       _db.execute(
-        'UPDATE users SET display_name = ?, role = ?, active = ? WHERE id = ?',
-        [cleanName, role.name, active ? 1 : 0, userId],
+        'UPDATE users SET display_name = ?, role = ?, active = ?, username = ? WHERE id = ?',
+        [
+          cleanName,
+          role.name,
+          active ? 1 : 0,
+          email?.trim() ?? current.username,
+          userId,
+        ],
       );
       if (!active || current.role != role) {
         _db.execute('DELETE FROM auth_sessions WHERE user_id = ?', [userId]);

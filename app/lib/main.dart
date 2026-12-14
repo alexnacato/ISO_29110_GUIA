@@ -135,8 +135,9 @@ class _SessionGateState extends State<_SessionGate> {
                   TextField(
                     controller: loginUsername,
                     enabled: !busy,
+                    keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
-                      labelText: 'Usuario',
+                      labelText: 'Correo (o usuario anterior)',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
                   ),
@@ -186,7 +187,7 @@ class _SessionGateState extends State<_SessionGate> {
                       if (loginUsername.text.trim().isEmpty ||
                           loginPassword.text.isEmpty) {
                         update(
-                          () => message = 'Escribe tu usuario y contraseña.',
+                          () => message = 'Escribe tu correo y contraseña.',
                         );
                         return;
                       }

@@ -25,7 +25,7 @@ cd server
 dart pub get
 dart analyze
 dart test
-dart run bin/init_admin.dart .\datos.sqlite admin "Administrador"
+dart run bin/init_admin.dart .\datos.sqlite admin@ejemplo.org "Administrador"
 dart run bin/serve.dart .\datos.sqlite ..\app\build\web
 \end{lstlisting}
 El comando inicial solicita la contraseña de manera interactiva y solo permite crear el primer administrador una vez por base. Conserve la contraseña fuera del repositorio. Abra \texttt{http://127.0.0.1:8080} en el mismo equipo. El servicio usa ese puerto y dirección por defecto. Las variables \texttt{ISO29110\_PORT}, \texttt{ISO29110\_BIND\_ADDRESS} y \texttt{ISO29110\_SECURE\_COOKIES} permiten ajustar la operación; consulte \texttt{server/README.md} antes de exponer el servicio.
@@ -36,5 +36,5 @@ No incorpore bases, contraseñas, tokens ni cuentas reales a Git. Para acceso re
 \section{Verificación y diagnóstico}
 Ejecute las pruebas y análisis indicados, registre fecha, versión, entorno y resultados. Verifique que el servidor arranque, la sesión funcione, el catálogo abra y una evaluación con lista disponible se guarde, reabra y exporte. Si el puerto está ocupado, cambie \texttt{ISO29110\_PORT}; si falla la compilación de Flutter, compruebe el SDK y las dependencias. Registre errores con pasos de reproducción sin divulgar credenciales.
 \section{Limitaciones de esta versión}
-La administración permite crear normas y nuevas versiones preliminares con sus apartados e ítems; estas operaciones requieren rol administrador y CSRF. El ítem puede registrar una cita y una URL HTTPS opcional que se muestra en la evaluación. La columna opcional \texttt{source\_url} se añade por migración compatible a bases existentes. Los cambios no reescriben versiones ya evaluadas. No se dispone de un flujo para certificar que una lista cubre íntegramente un texto normativo. Los adjuntos de hasta 5 MB se guardan en SQLite con autor y fecha y se incluyen en el respaldo. El contraste de fuentes, los resultados de pruebas y las comprobaciones pendientes figuran en \texttt{docs/catalogo/contraste\_fuentes\_normativas\_2026-12-11.md} y \texttt{evidencias.tex}.
+La administración permite crear normas y nuevas versiones preliminares con sus apartados e ítems; estas operaciones requieren rol administrador y CSRF. El ítem puede registrar una cita y una URL HTTPS opcional que se muestra en la evaluación. Los cambios no reescriben versiones ya evaluadas. No se dispone de un flujo para certificar que una lista cubre íntegramente un texto normativo. Los adjuntos de hasta 10 MB y los enlaces con descripción se guardan en SQLite y se incluyen en el respaldo; se pueden eliminar mientras la evaluación está en curso. El contraste de fuentes, los resultados de pruebas y las comprobaciones pendientes figuran en \texttt{docs/catalogo/contraste\_fuentes\_normativas\_2026-12-11.md} y \texttt{evidencias.tex}.
 \end{document}

@@ -15,6 +15,9 @@ void main() {
     String? savedEvidence;
     String? savedAction;
     final httpClient = MockClient((request) async {
+      if (request.url.path == '/api/evaluations/1/answers/7/links') {
+        return http.Response('{"links":[]}', 200);
+      }
       if (request.url.path == '/api/evaluations/1/answers/7/attachments') {
         return http.Response(
           '{"attachments":[{"id":4,"filename":"plan.pdf","size":150}]}',

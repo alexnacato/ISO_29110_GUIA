@@ -99,6 +99,25 @@ void main() {
       final bytes = await pdf.read().expand((part) => part).toList();
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
       expect(bytes.length, greaterThan(1000));
+      final consolidatedUri = Uri.parse(
+        'http://localhost/api/organizations/${organization.id}/report.pdf',
+      );
+      expect((await app(Request('GET', consolidatedUri))).statusCode, 401);
+      final consolidated = await app(
+        Request(
+          'GET',
+          consolidatedUri,
+          headers: {'cookie': 'iso29110_session=${login.token}'},
+        ),
+      );
+      expect(consolidated.statusCode, 200);
+      expect(consolidated.headers['content-type'], 'application/pdf');
+      expect(
+        String.fromCharCodes(
+          (await consolidated.read().expand((part) => part).toList()).take(5),
+        ),
+        '%PDF-',
+      );
     } finally {
       store.close();
     }
