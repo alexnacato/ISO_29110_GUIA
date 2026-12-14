@@ -9,7 +9,7 @@ Este manual explica el acceso a la biblioteca, el registro de evaluaciones dispo
 \section{Inicio y cierre de sesión}
 \begin{enumerate}
 \item Abra la dirección proporcionada por el administrador. Para una instalación local predeterminada es \texttt{http://127.0.0.1:8080} en el equipo donde se ejecuta el servicio.
-\item Explore la biblioteca sin iniciar sesión. Para guardar evaluaciones o consultar resultados, seleccione «Ingresar» o «Evaluaciones» y escriba sus credenciales en el cuadro de acceso. Si no puede entrar, contacte al administrador; no envíe su contraseña en capturas.
+\item Explore la biblioteca sin iniciar sesión. Para guardar evaluaciones o consultar resultados, seleccione «Iniciar sesión» o «Evaluaciones» y escriba su nombre de usuario y contraseña en el cuadro de acceso. Si no puede entrar, contacte al administrador; no envíe su contraseña en capturas.
 \item Para finalizar use la opción de cierre de sesión. La disponibilidad de acciones de escritura depende del rol asignado.
 \end{enumerate}
 \section{Biblioteca y fuentes}
@@ -28,7 +28,7 @@ Esta sección solo aparece a una cuenta con rol de administrador. Desde el icono
 \section{Resultados y exportación}
 El tablero de la organización muestra el promedio disponible y las últimas evaluaciones por parte. Los pendientes siguen contando en el denominador; NA se excluye. El valor mostrado puede redondearse. Si no hay ítems aplicables o resultados disponibles, no debe interpretarse una ausencia de porcentaje como cero.
 
-En la pantalla de una evaluación, use el icono de descarga para obtener el CSV de sus datos guardados. Ábralo en una hoja de cálculo y compruebe organización, parte, respuestas y porcentaje. La descarga exige una sesión activa y acceso al servicio; el sistema debe contener una evaluación para producir el reporte.
+En la pantalla de una evaluación, use el icono PDF para descargar el informe o el icono CSV para obtener los datos en una hoja de cálculo. El CSV usa UTF-8 con BOM, punto y coma como delimitador y coma decimal; si no aparece dividido en columnas, impórtelo indicando ese delimitador. Compruebe organización, parte, respuestas y porcentaje. La descarga exige una sesión activa y acceso al servicio; el sistema debe contener una evaluación para producir el reporte.
 \section{Problemas frecuentes}
 \begin{description}
 \item[No abre la página.] Compruebe la dirección y que el servicio esté iniciado en el equipo indicado.

@@ -46,6 +46,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Añadir norma'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar versión'));
+    await tester.pumpAndSettle();
+    expect(find.text('Este campo es obligatorio.'), findsWidgets);
+    expect(posted, isFalse);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'ISO/IEC 29110-99');
     await tester.enterText(fields.at(1), '99-1');

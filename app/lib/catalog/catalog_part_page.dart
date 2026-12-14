@@ -17,6 +17,14 @@ class CatalogPartPage extends StatelessWidget {
   final Future<bool> Function(Uri)? openUrl;
   final ValueChanged<String>? onEvaluatePart;
 
+  static const _publishedEditions = <String, (String, String)>{
+    '29110-5-1-3': ('TR 2017', 'https://www.iso.org/standard/69603.html'),
+    '29110-5-1-4': ('TR 2018', 'https://www.iso.org/standard/72898.html'),
+    '29110-5-3': ('TR 2018', 'https://www.iso.org/standard/69049.html'),
+    '29110-5-6-1': ('TR 2015', 'https://www.iso.org/standard/66342.html'),
+    '29110-5-6-2': ('TR 2014', 'https://www.iso.org/standard/63371.html'),
+  };
+
   Future<void> _openSource(BuildContext context, Uri url) async {
     bool opened;
     try {
@@ -135,14 +143,25 @@ class CatalogPartPage extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => _openSource(context, details.sourceUrl),
                   icon: const Icon(Icons.open_in_new, size: 18),
-                  label: const Text('Descargar o consultar norma'),
+                  label: Text(
+                    _publishedEditions.containsKey(part.code)
+                        ? 'Consultar reemplazo en publicación'
+                        : 'Descargar o consultar norma',
+                  ),
                 ),
+                if (_publishedEditions[part.code] case final published?)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _openSource(context, Uri.parse(published.$2)),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text('Consultar edición publicada ${published.$1}'),
+                  ),
                 _accessBadge(details.access),
               ],
             ),
             const SizedBox(height: 14),
             Text(
-              'Fuente oficial verificada. El contenido de esta ficha resume la '
+              'Fuente oficial consultada en la fecha indicada. El contenido de esta ficha resume la '
               'información publicada por el organismo emisor.',
               style: Theme.of(context).textTheme.bodySmall,
             ),

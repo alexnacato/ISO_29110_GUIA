@@ -287,6 +287,8 @@ class _SessionGateState extends State<_SessionGate> {
     }
     return CatalogPage(
       catalog: catalog!,
+      sessionName: session?.displayName,
+      sessionRole: session?.role,
       onLogin: session == null ? () => _requestLogin() : null,
       onLogout: session == null ? null : _logout,
       onEvaluations: () => _openEvaluations(),

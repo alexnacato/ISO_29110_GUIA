@@ -318,12 +318,20 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
 
   Widget _quickButton(ChecklistItemRecord item, String value, String label) {
     final active = answers[item.id]?.value == value;
+    final tone = switch (value) {
+      'C' => AppTheme.greenDark,
+      'P' => AppTheme.warn,
+      'NC' => AppTheme.danger,
+      _ => AppTheme.body,
+    };
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
-        backgroundColor: active ? AppTheme.greenSoft : AppTheme.surface,
-        foregroundColor: active ? AppTheme.greenDark : AppTheme.body,
+        backgroundColor: active
+            ? tone.withValues(alpha: .12)
+            : AppTheme.surface,
+        foregroundColor: active ? tone : AppTheme.body,
         side: BorderSide(
-          color: active ? AppTheme.green : AppTheme.hairline,
+          color: active ? tone : AppTheme.hairline,
           width: active ? 1.4 : 1,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -355,7 +363,15 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
                     ),
                   ),
                   if (answer != null)
-                    StatusTag(answer.value)
+                    StatusTag(
+                      answer.value,
+                      tone: switch (answer.value) {
+                        'C' => TagTone.ok,
+                        'P' => TagTone.warn,
+                        'NC' => TagTone.danger,
+                        _ => TagTone.neutral,
+                      },
+                    )
                   else
                     const StatusTag('Sin responder', tone: TagTone.warn),
                 ],
@@ -484,115 +500,115 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            _notice(
-              'Autoevaluación académica: una revisión interna de la lista no '
-              'confirma que cubra todas las tareas normativas ni constituye '
-              'una certificación.',
-              icon: Icons.verified_user_outlined,
-            ),
-            if (widget.evaluation.listVersion.contains('parcial') ||
-                widget.evaluation.listVersion.contains('preliminar')) ...[
-              const SizedBox(height: 10),
               _notice(
-                'Lista parcial o preliminar: el resultado solo cubre los ítems '
-                'disponibles; faltan tareas por verificar.',
-                color: const Color(0xFFFBF3DE),
-                border: const Color(0xFFE0C98A),
-                icon: Icons.science_outlined,
+                'Autoevaluación académica: una revisión interna de la lista no '
+                'confirma que cubra todas las tareas normativas ni constituye '
+                'una certificación.',
+                icon: Icons.verified_user_outlined,
               ),
-            ],
-            if (canEdit) ...[
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _finalize,
-                  icon: const Icon(Icons.task_alt, size: 18),
-                  label: const Text('Finalizar evaluación'),
+              if (widget.evaluation.listVersion.contains('parcial') ||
+                  widget.evaluation.listVersion.contains('preliminar')) ...[
+                const SizedBox(height: 10),
+                _notice(
+                  'Lista parcial o preliminar: el resultado solo cubre los ítems '
+                  'disponibles; faltan tareas por verificar.',
+                  color: const Color(0xFFFBF3DE),
+                  border: const Color(0xFFE0C98A),
+                  icon: Icons.science_outlined,
                 ),
-              ),
-            ] else if (finalizedHere ||
-                widget.evaluation.status == 'finalized') ...[
-              const SizedBox(height: 14),
-              const SurfacePanel(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                color: AppTheme.greenSoft,
-                borderColor: AppTheme.green,
-                child: Row(
-                  children: [
-                    Icon(Icons.task_alt, size: 18, color: AppTheme.greenDark),
-                    SizedBox(width: 8),
-                    Text(
-                      'Evaluación finalizada',
-                      style: TextStyle(
-                        color: AppTheme.greenDark,
-                        fontWeight: FontWeight.w700,
+              ],
+              if (canEdit) ...[
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _finalize,
+                    icon: const Icon(Icons.task_alt, size: 18),
+                    label: const Text('Finalizar evaluación'),
+                  ),
+                ),
+              ] else if (finalizedHere ||
+                  widget.evaluation.status == 'finalized') ...[
+                const SizedBox(height: 14),
+                const SurfacePanel(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  color: AppTheme.greenSoft,
+                  borderColor: AppTheme.green,
+                  child: Row(
+                    children: [
+                      Icon(Icons.task_alt, size: 18, color: AppTheme.greenDark),
+                      SizedBox(width: 8),
+                      Text(
+                        'Evaluación finalizada',
+                        style: TextStyle(
+                          color: AppTheme.greenDark,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+              ],
+              const SizedBox(height: 16),
+              if (current != null) ...[
+                _scoreBand(),
+                const SizedBox(height: 8),
+                Text(
+                  current.notice,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 20),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Preguntas',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  if (items.isNotEmpty) StatusTag('${visibleItems.length}'),
+                ],
               ),
-            ],
-            const SizedBox(height: 16),
-            if (current != null) ...[
-              _scoreBand(),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              const Text(
+                'Selecciona una respuesta. Después puedes añadir evidencia y detalles.',
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final filter in const [
+                    ('all', 'Todas'),
+                    ('pending', 'Sin responder'),
+                    ('gaps', 'Por mejorar'),
+                  ])
+                    ChoiceChip(
+                      label: Text(filter.$2),
+                      selected: itemFilter == filter.$1,
+                      onSelected: (_) => setState(() => itemFilter = filter.$1),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Text(
-                current.notice,
+                '${visibleItems.length} de ${items.length} preguntas',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 20),
-            ],
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Preguntas',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                if (items.isNotEmpty) StatusTag('${visibleItems.length}'),
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Selecciona una respuesta. Después puedes añadir evidencia y detalles.',
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final filter in const [
-                  ('all', 'Todas'),
-                  ('pending', 'Sin responder'),
-                  ('gaps', 'Por mejorar'),
-                ])
-                  ChoiceChip(
-                    label: Text(filter.$2),
-                    selected: itemFilter == filter.$1,
-                    onSelected: (_) => setState(() => itemFilter = filter.$1),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${visibleItems.length} de ${items.length} preguntas',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            if (items.isEmpty)
-              const SurfacePanel(
-                padding: EdgeInsets.all(18),
-                child: Text('Esta lista no tiene ítems revisados.'),
-              )
-            else if (visibleItems.isEmpty)
-              const EmptyState(
-                icon: Icons.filter_alt_off_outlined,
-                title: 'No hay preguntas en este filtro. Elige “Todas” para ver la lista completa.',
-              )
-            else
-              for (final item in visibleItems) _itemCard(item),
+              const SizedBox(height: 12),
+              if (items.isEmpty)
+                const SurfacePanel(
+                  padding: EdgeInsets.all(18),
+                  child: Text('Esta lista no tiene ítems revisados.'),
+                )
+              else if (visibleItems.isEmpty)
+                const EmptyState(
+                  icon: Icons.filter_alt_off_outlined,
+                  title: 'No hay preguntas en este filtro. Elige “Todas” para ver la lista completa.',
+                )
+              else
+                for (final item in visibleItems) _itemCard(item),
             ],
           ),
         ),
@@ -608,7 +624,23 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
       kicker: 'Protocolo de evaluación',
       actions: [
         IconButton(
-          tooltip: 'Descargar reporte CSV',
+          tooltip: 'Descargar reporte PDF',
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          onPressed: () async {
+            final uri = Uri.base.resolve(
+              '/api/evaluations/${widget.evaluation.id}/report.pdf',
+            );
+            if (!await launchUrl(uri) && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('No se pudo descargar el reporte PDF.'),
+                ),
+              );
+            }
+          },
+        ),
+        IconButton(
+          tooltip: 'Descargar CSV (separado por punto y coma)',
           icon: const Icon(Icons.download_outlined),
           onPressed: () async {
             final uri = Uri.base.resolve(
@@ -848,7 +880,7 @@ class _AnswerDialog extends StatefulWidget {
 
 class _AnswerDialogState extends State<_AnswerDialog> {
   final key = GlobalKey<FormState>();
-  late String value = widget.current?.value ?? 'C';
+  late String? value = widget.current?.value;
   late final responsible = TextEditingController(
     text: widget.current?.responsible ?? widget.defaultResponsible,
   );
@@ -895,7 +927,11 @@ class _AnswerDialogState extends State<_AnswerDialog> {
             children: [
               DropdownButtonFormField<String>(
                 initialValue: value,
-                decoration: const InputDecoration(labelText: 'Resultado'),
+                decoration: const InputDecoration(labelText: 'Resultado *'),
+                hint: const Text('Selecciona un resultado'),
+                validator: (selected) => selected == null
+                    ? 'Selecciona un resultado antes de guardar.'
+                    : null,
                 items: const [
                   DropdownMenuItem(value: 'C', child: Text('Cumple (C)')),
                   DropdownMenuItem(value: 'P', child: Text('Parcial (P)')),
@@ -909,7 +945,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: responsible,
-                decoration: const InputDecoration(labelText: 'Responsable'),
+                decoration: const InputDecoration(labelText: 'Responsable *'),
                 validator: (text) => text == null || text.trim().isEmpty
                     ? 'Escribe el responsable.'
                     : null,
@@ -967,7 +1003,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
           Navigator.pop(
             context,
             _AnswerDraft(
-              value: value,
+              value: value!,
               responsible: responsible.text.trim(),
               observation: observation.text.trim(),
               evidenceUrl: evidence.text.trim(),

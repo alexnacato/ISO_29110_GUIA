@@ -85,13 +85,25 @@ void main() {
       expect(find.text('Guía de evaluación'), findsOneWidget);
       await tester.tap(find.byTooltip('Evaluaciones'));
       await tester.pumpAndSettle();
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Iniciar sesión'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(find.text('Guía de evaluación'), findsOneWidget);
-      await tester.tap(find.text('Ingresar'));
+      await tester.tap(find.widgetWithText(TextButton, 'Iniciar sesión'));
       await tester.pumpAndSettle();
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Iniciar sesión'),
+        ),
+        findsOneWidget,
+      );
 
       final fields = find.descendant(
         of: find.byType(AlertDialog),
@@ -102,6 +114,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Ingresar'));
       await tester.pumpAndSettle();
       expect(find.text('Guía de evaluación'), findsOneWidget);
+      expect(find.text('Alexander · Administrador'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Cerrar sesión'));
       await tester.pumpAndSettle();

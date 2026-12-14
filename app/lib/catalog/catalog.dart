@@ -183,27 +183,32 @@ class Catalog {
   List<CatalogPart> search(String query) {
     final term = _fold(query.trim());
     if (term.isEmpty) return parts;
-    return parts
-        .where((part) {
-          final details = part.details;
-          final text = [
-            part.code,
-            part.title,
-            part.group,
-            if (details != null) ...[
-              details.edition,
-              details.introduction,
-              details.purpose,
-              details.audience,
-              details.profiles,
-              details.content,
-              details.relationships,
-              details.citation,
-            ],
-          ].join(' ');
-          return _fold(text).contains(term);
-        })
-        .toList(growable: false);
+    final matches = parts.where((part) {
+      final details = part.details;
+      final text = [
+        part.code,
+        part.title,
+        part.group,
+        if (details != null) ...[
+          details.edition,
+          details.introduction,
+          details.purpose,
+          details.audience,
+          details.profiles,
+          details.content,
+          details.relationships,
+          details.citation,
+        ],
+      ].join(' ');
+      return _fold(text).contains(term);
+    }).toList();
+    matches.sort((a, b) {
+      final aExact = _fold(a.code) == term || _fold(a.displayCode) == term;
+      final bExact = _fold(b.code) == term || _fold(b.displayCode) == term;
+      if (aExact != bExact) return aExact ? -1 : 1;
+      return parts.indexOf(a).compareTo(parts.indexOf(b));
+    });
+    return matches;
   }
 
   static String _fold(String value) => value

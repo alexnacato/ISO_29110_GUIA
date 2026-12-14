@@ -74,13 +74,31 @@ void main() {
       expect(csv, contains('Actualizar el plan'));
       expect(csv, contains('Ana'));
       expect(csv, contains('Casi conforme'));
-      expect(csv, contains('100.0'));
+      expect(csv, contains('100,0'));
       expect(csv, contains('Generado por'));
       expect(csv, contains('Fecha de generación (UTC)'));
       expect(
         response.headers['content-disposition'],
         contains('empresa-ejemplo-29110-5-1-2-'),
       );
+      expect(csv, contains('"Organización";"Empresa, ejemplo"'));
+      final pdfUri = uri.replace(
+        path: '/api/evaluations/${evaluation.id}/report.pdf',
+      );
+      expect((await app(Request('GET', pdfUri))).statusCode, 401);
+      final pdf = await app(
+        Request(
+          'GET',
+          pdfUri,
+          headers: {'cookie': 'iso29110_session=${login.token}'},
+        ),
+      );
+      expect(pdf.statusCode, 200);
+      expect(pdf.headers['content-type'], 'application/pdf');
+      expect(pdf.headers['content-disposition'], contains('.pdf'));
+      final bytes = await pdf.read().expand((part) => part).toList();
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+      expect(bytes.length, greaterThan(1000));
     } finally {
       store.close();
     }

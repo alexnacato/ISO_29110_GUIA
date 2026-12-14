@@ -1,5 +1,10 @@
+import 'dart:io';
+import 'dart:isolate';
+
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import 'evaluation_store.dart';
 import 'official_sources.dart';
@@ -16,7 +21,171 @@ class ReportApi {
   final RequestSecurity security;
 
   Handler get handler =>
-      (Router()..get('/api/evaluations/<id>/report.csv', _report)).call;
+      (Router()
+            ..get('/api/evaluations/<id>/report.csv', _report)
+            ..get('/api/evaluations/<id>/report.pdf', _reportPdf))
+          .call;
+
+  Future<Response> _reportPdf(Request request, String id) async {
+    final session = security.session(request);
+    if (session == null) return Response(401);
+    final parsed = int.tryParse(id);
+    if (parsed == null || parsed < 1) return Response(400);
+    final result = ScoreService(store).forEvaluation(parsed);
+    if (result == null) return Response(404);
+    final evaluation = result.evaluation;
+    final organization = store.getOrganization(evaluation.organizationId)!;
+    final generatedAt = DateTime.now().toUtc();
+    final answers = {
+      for (final answer in store.answers.answersForEvaluation(parsed))
+        answer.itemId: answer,
+    };
+    final items = store.answers.itemsForVersion(evaluation.checklistVersionId);
+    Future<pw.Font> loadFont(String name) async {
+      final uri = await Isolate.resolvePackageUri(
+        Uri.parse('package:iso_29110_server/assets/fonts/$name'),
+      );
+      if (uri == null) {
+        throw StateError('No se encontró la fuente del reporte.');
+      }
+      final bytes = await File.fromUri(uri).readAsBytes();
+      return pw.Font.ttf(
+        bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    }
+
+    final document = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: await loadFont('NotoSans-Regular.ttf'),
+        bold: await loadFont('NotoSans-Bold.ttf'),
+      ),
+    );
+    document.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(32),
+        maxPages: 200,
+        header: (_) => pw.Text(
+          'ISO-Guía 29110 · Autoevaluación académica',
+          style: pw.TextStyle(fontSize: 9, color: PdfColors.green800),
+        ),
+        footer: (context) => pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text(
+            'Página ${context.pageNumber} de ${context.pagesCount}',
+            style: const pw.TextStyle(fontSize: 9),
+          ),
+        ),
+        build: (_) => [
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Reporte de evaluación',
+            style: pw.TextStyle(fontSize: 21, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            'Organización: ${organization.name} · Personas: ${organization.peopleCount} · Perfil: ${organization.targetProfile}',
+          ),
+          pw.Text(
+            'Parte: ${evaluation.partCode} · Lista: ${evaluation.listVersion}',
+          ),
+          pw.Text(
+            'Evaluador: ${evaluation.evaluator} · Fecha: ${evaluation.createdAt.toIso8601String()}',
+          ),
+          pw.Text(
+            'Generado por: ${session.user.displayName} · Fecha UTC: ${generatedAt.toIso8601String()}',
+          ),
+          pw.SizedBox(height: 10),
+          pw.Text(
+            'Cumplimiento: ${result.summary.percent?.toStringAsFixed(1) ?? '—'} % · Estado: ${_stateLabel(result.summary.state)}',
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(academicStateNotice),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Resultados por apartado',
+            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(
+            'Las etiquetas pueden representar temas y no procesos formales.',
+            style: const pw.TextStyle(fontSize: 9),
+          ),
+          for (final entry in result.processes.entries)
+            pw.Text(
+              '${entry.key}: ${entry.value.percent?.toStringAsFixed(1) ?? '—'} % · ${_stateLabel(entry.value.state)}',
+            ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Brechas y acciones de mejora',
+            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          ),
+          if (result.summary.gaps == 0) pw.Text('No hay brechas registradas.'),
+          for (final item in items)
+            if (answers[item.id] case final answer?)
+              if (answer.value.name == 'p' || answer.value.name == 'nc')
+                pw.Text(
+                  '${item.code} (${answer.value.name.toUpperCase()}): ${item.question}\nAcción: ${answer.improvementAction.isEmpty ? 'Sin acción definida' : answer.improvementAction}',
+                ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Preguntas y evidencias',
+            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          ),
+          for (final item in items) ...[
+            pw.SizedBox(height: 10),
+            pw.Text(
+              '${item.code} · ${item.process}',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            ),
+            pw.Text(item.question),
+            pw.Text(
+              'Resultado: ${answers[item.id]?.value.name.toUpperCase() ?? 'Sin responder'}',
+            ),
+            if (answers[item.id] case final answer?) ...[
+              pw.Text(
+                'Responsable: ${answer.responsible} · Fecha: ${answer.observedAt.toIso8601String()}',
+              ),
+              if (answer.observation.isNotEmpty)
+                pw.Text('Observación: ${answer.observation}'),
+              if (answer.improvementAction.isNotEmpty)
+                pw.Text('Acción de mejora: ${answer.improvementAction}'),
+              if (answer.evidenceUrl != null && answer.evidenceUrl!.isNotEmpty)
+                pw.Text('Enlace de evidencia: ${answer.evidenceUrl}'),
+              if (answer.naReason != null && answer.naReason!.isNotEmpty)
+                pw.Text('Motivo NA: ${answer.naReason}'),
+              if (store.answers
+                  .attachmentsFor(evaluation.id, item.id)
+                  .isNotEmpty)
+                pw.Text(
+                  'Archivos: ${store.answers.attachmentsFor(evaluation.id, item.id).map((f) => f['filename']).join(', ')}',
+                ),
+            ],
+            pw.Text('Evidencia esperada: ${item.expectedEvidence}'),
+            pw.Divider(),
+          ],
+        ],
+      ),
+    );
+    final safeName = organization.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final safePart = evaluation.partCode.replaceAll(
+      RegExp(r'[^A-Za-z0-9-]'),
+      '-',
+    );
+    final filename =
+        '${safeName.isEmpty ? 'organizacion' : safeName}-$safePart-${generatedAt.toIso8601String().substring(0, 10)}.pdf';
+    return Response.ok(
+      await document.save(),
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': 'attachment; filename="$filename"',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    );
+  }
 
   Response _report(Request request, String id) {
     final session = security.session(request);
@@ -51,7 +220,10 @@ class ReportApi {
       ['Fecha de evaluación', evaluation.createdAt.toIso8601String()],
       ['Generado por', session.user.displayName],
       ['Fecha de generación (UTC)', generatedAt.toIso8601String()],
-      ['Porcentaje', result.summary.percent?.toStringAsFixed(1)],
+      [
+        'Porcentaje',
+        result.summary.percent?.toStringAsFixed(1).replaceAll('.', ','),
+      ],
       ['Estado', _stateLabel(result.summary.state)],
       ['Aviso', academicStateNotice],
       [],
@@ -91,7 +263,7 @@ class ReportApi {
         ],
     ];
     final csv =
-        '\uFEFF${rows.map((row) => row.map(_cell).join(',')).join('\r\n')}\r\n';
+        '\uFEFF${rows.map((row) => row.map(_cell).join(';')).join('\r\n')}\r\n';
     return Response.ok(
       csv,
       headers: {

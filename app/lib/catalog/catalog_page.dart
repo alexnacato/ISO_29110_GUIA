@@ -14,6 +14,8 @@ class CatalogPage extends StatefulWidget {
     this.onEvaluatePart,
     this.onAdministration,
     this.onLogin,
+    this.sessionName,
+    this.sessionRole,
     super.key,
   });
 
@@ -23,6 +25,8 @@ class CatalogPage extends StatefulWidget {
   final ValueChanged<String>? onEvaluatePart;
   final VoidCallback? onAdministration;
   final VoidCallback? onLogin;
+  final String? sessionName;
+  final String? sessionRole;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -83,7 +87,7 @@ class _CatalogPageState extends State<CatalogPage> {
           TextButton.icon(
             onPressed: widget.onLogin,
             icon: const Icon(Icons.login),
-            label: const Text('Ingresar'),
+            label: const Text('Iniciar sesión'),
           ),
       if (widget.onAdministration != null)
         IconButton(
@@ -233,9 +237,16 @@ class _CatalogPageState extends State<CatalogPage> {
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
-            'Explora el catálogo o accede para guardar evaluaciones.',
-            style: TextStyle(
+          Text(
+            widget.sessionName == null
+                ? 'Explora el catálogo o inicia sesión para guardar evaluaciones.'
+                : '${widget.sessionName} · ${switch (widget.sessionRole) {
+                    'administrator' => 'Administrador',
+                    'evaluator' => 'Evaluador',
+                    'consultant' => 'Consultor',
+                    _ => 'Usuario',
+                  }}',
+            style: const TextStyle(
               color: AppTheme.muted,
               fontSize: 12.5,
               height: 1.45,
@@ -255,13 +266,11 @@ class _CatalogPageState extends State<CatalogPage> {
                 OutlinedButton.icon(
                   onPressed: widget.onEvaluations,
                   icon: const Icon(Icons.fact_check_outlined, size: 18),
-                  label: const Text('Mis evaluaciones'),
-                ),
-              if (widget.onLogin != null)
-                OutlinedButton.icon(
-                  onPressed: widget.onLogin,
-                  icon: const Icon(Icons.login, size: 18),
-                  label: const Text('Acceder'),
+                  label: Text(
+                    widget.sessionRole == 'consultant'
+                        ? 'Consultar evaluaciones'
+                        : 'Evaluaciones',
+                  ),
                 ),
             ],
           ),

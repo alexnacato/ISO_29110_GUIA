@@ -304,14 +304,6 @@ class _FieldSet {
     'source': source.text.trim(),
     'sourceUrl': sourceUrl.text.trim(),
   };
-  bool get hasMissingRequiredField => [
-    code,
-    section,
-    question,
-    evidence,
-    role,
-    source,
-  ].any((controller) => controller.text.trim().isEmpty);
   void dispose() {
     code.dispose();
     section.dispose();
@@ -331,6 +323,7 @@ class _VersionEditor extends StatefulWidget {
 }
 
 class _VersionEditorState extends State<_VersionEditor> {
+  final formKey = GlobalKey<FormState>();
   late final TextEditingController part = TextEditingController(
     text: widget.original?['partCode'] as String? ?? '29110-',
   );
@@ -356,24 +349,44 @@ class _VersionEditorState extends State<_VersionEditor> {
     TextEditingController controller, {
     int lines = 1,
     String? hint,
+    bool requiredField = true,
+    bool partCode = false,
+    bool itemCode = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: TextField(
+    child: TextFormField(
       controller: controller,
       maxLines: lines,
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      decoration: InputDecoration(
+        labelText: requiredField ? '$label *' : label,
+        hintText: hint,
+      ),
+      validator: (raw) {
+        final value = raw?.trim() ?? '';
+        if (requiredField && value.isEmpty) return 'Este campo es obligatorio.';
+        if (partCode &&
+            value.isNotEmpty &&
+            !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._/ -]{1,63}$').hasMatch(value)) {
+          return 'Usa entre 2 y 64 letras, números o . _ / -';
+        }
+        if (itemCode &&
+            value.isNotEmpty &&
+            items.where((item) => item.code.text.trim() == value).length > 1) {
+          return 'Este código está repetido en la lista.';
+        }
+        if (!requiredField && value.isNotEmpty) {
+          final uri = Uri.tryParse(value);
+          if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+            return 'Introduce una URL HTTPS válida.';
+          }
+        }
+        return null;
+      },
     ),
   );
 
   void _submit() {
-    if (part.text.trim().isEmpty ||
-        items.isEmpty ||
-        items.any((item) => item.hasMissingRequiredField)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Completa todos los campos de la norma y sus ítems.'),
-        ),
-      );
+    if (!formKey.currentState!.validate()) {
       return;
     }
     final stamp = DateTime.now()
@@ -398,87 +411,97 @@ class _VersionEditorState extends State<_VersionEditor> {
     content: SizedBox(
       width: 640,
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Esta versión quedará preliminar. Añade solo contenido propio o con fuente legítima disponible.',
-            ),
-            const SizedBox(height: 14),
-            _input(
-              'Código de la norma o parte',
-              part,
-              hint: 'ISO/IEC 29110-5-1-2',
-            ),
-            for (var index = 0; index < items.length; index++)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.raised,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: AppTheme.hairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: MonoLabel(
-                            'Ítem ${index + 1}',
-                            color: AppTheme.greenDark,
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Esta versión quedará preliminar. Añade solo contenido propio o con fuente legítima disponible.',
+              ),
+              const SizedBox(height: 14),
+              _input(
+                'Código de la norma o parte',
+                part,
+                hint: 'Ejemplo: 29110-5-1-2',
+                partCode: true,
+              ),
+              for (var index = 0; index < items.length; index++)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.raised,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: AppTheme.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: MonoLabel(
+                              'Ítem ${index + 1}',
+                              color: AppTheme.greenDark,
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Eliminar ítem',
-                          onPressed: items.length == 1
-                              ? null
-                              : () {
-                                  setState(() {
-                                    items.removeAt(index).dispose();
-                                  });
-                                },
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    ),
-                    _input('Código del ítem', items[index].code),
-                    _input('Apartado / proceso', items[index].section),
-                    _input(
-                      'Pregunta de evaluación',
-                      items[index].question,
-                      lines: 3,
-                    ),
-                    _input(
-                      'Evidencia esperada',
-                      items[index].evidence,
-                      lines: 2,
-                    ),
-                    _input('Rol responsable', items[index].role),
-                    _input(
-                      'Referencia de fuente y cláusula',
-                      items[index].source,
-                      lines: 2,
-                    ),
-                    _input(
-                      'URL oficial de la fuente (HTTPS, opcional)',
-                      items[index].sourceUrl,
-                      hint: 'https://www.iso.org/standard/...',
-                    ),
-                  ],
+                          IconButton(
+                            tooltip: 'Eliminar ítem',
+                            onPressed: items.length == 1
+                                ? null
+                                : () {
+                                    setState(() {
+                                      items.removeAt(index).dispose();
+                                    });
+                                  },
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                      _input(
+                        'Código del ítem',
+                        items[index].code,
+                        hint: 'Ejemplo: GP-01',
+                        itemCode: true,
+                      ),
+                      _input('Apartado / proceso', items[index].section),
+                      _input(
+                        'Pregunta de evaluación',
+                        items[index].question,
+                        lines: 3,
+                      ),
+                      _input(
+                        'Evidencia esperada',
+                        items[index].evidence,
+                        lines: 2,
+                      ),
+                      _input('Rol responsable', items[index].role),
+                      _input(
+                        'Referencia de fuente y cláusula',
+                        items[index].source,
+                        lines: 2,
+                      ),
+                      _input(
+                        'URL oficial de la fuente (HTTPS, opcional)',
+                        items[index].sourceUrl,
+                        hint: 'https://www.iso.org/standard/...',
+                        requiredField: false,
+                      ),
+                    ],
+                  ),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => items.add(_FieldSet())),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Añadir ítem'),
                 ),
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => items.add(_FieldSet())),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Añadir ítem'),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

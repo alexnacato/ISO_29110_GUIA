@@ -82,7 +82,7 @@ void main() {
     expect(assessment.details?.access, CatalogAccess.paid);
     expect(
       services.details?.sourceUrl.toString(),
-        'https://www.iso.org/standard/86302.html',
+      'https://www.iso.org/standard/86302.html',
     );
     expect(services.details?.access, CatalogAccess.paid);
     expect(catalog.search('Gobernanza'), contains(services));
@@ -118,5 +118,16 @@ void main() {
 
     expect(catalog.search('BÁSICO').single.code, '29110-5-1-2');
     expect(catalog.search('3-1').single.code, '29110-3-1');
+  });
+
+  test('el código exacto precede a coincidencias en otros contenidos', () {
+    final catalog = Catalog.fromJson('''[
+      {"code":"29110-4-1","title":"Relacionada con 29110-5-1-4","group":"Especificaciones"},
+      {"code":"29110-5-1-4","title":"Perfil Avanzado","group":"Guías"}
+    ]''');
+    expect(catalog.search('29110-5-1-4').map((p) => p.code), [
+      '29110-5-1-4',
+      '29110-4-1',
+    ]);
   });
 }

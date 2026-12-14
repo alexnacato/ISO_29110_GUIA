@@ -84,13 +84,20 @@ class _UserAdminPageState extends State<UserAdminPage> {
         },
         body: jsonEncode(draft),
       );
-      if (response.statusCode != 201) throw StateError('No se pudo crear');
+      if (response.statusCode != 201) {
+        final message = response.statusCode == 409
+            ? 'Ese nombre de usuario ya existe.'
+            : 'No se pudo crear la cuenta. Comprueba los datos y permisos.';
+        throw StateError(message);
+      }
       await _load();
-    } catch (_) {
+    } catch (failure) {
       if (mounted) {
         setState(() {
           loading = false;
-          error = 'No se pudo crear el usuario. Comprueba los datos o si ya existe.';
+          error = failure is StateError
+              ? failure.message
+              : 'No se pudo crear el usuario. Comprueba la conexión.';
         });
       }
     }
@@ -417,8 +424,13 @@ class _UserDialogState extends State<_UserDialog> {
             TextFormField(
               controller: password,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Contraseña'),
-              validator: _required,
+              decoration: const InputDecoration(
+                labelText: 'Contraseña *',
+                helperText: 'Mínimo 12 caracteres',
+              ),
+              validator: (value) => value == null || value.length < 12
+                  ? 'La contraseña debe tener al menos 12 caracteres.'
+                  : null,
             ),
             DropdownButtonFormField<String>(
               initialValue: role,

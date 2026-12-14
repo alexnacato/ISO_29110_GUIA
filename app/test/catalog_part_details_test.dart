@@ -81,6 +81,43 @@ void main() {
     expect(find.text('Descargar o consultar norma'), findsNothing);
   });
 
+  testWidgets('distingue el reemplazo anunciado de la edición publicada', (
+    tester,
+  ) async {
+    final details = CatalogPartDetails.fromJson({
+      ...detailsJson,
+      'edition': 'TR 2018; reemplazo en publicación (2026-12)',
+      'sourceUrl': 'https://www.iso.org/standard/86299.html',
+    });
+    Uri? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CatalogPartPage(
+          part: CatalogPart(
+            code: '29110-5-1-4',
+            title: 'Perfil Avanzado',
+            group: 'Guías',
+            details: details,
+          ),
+          openUrl: (uri) async {
+            opened = uri;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Consultar reemplazo en publicación'),
+      250,
+    );
+    await tester.tap(find.text('Consultar reemplazo en publicación'));
+    await tester.pump();
+    expect(opened.toString(), 'https://www.iso.org/standard/86299.html');
+    await tester.tap(find.text('Consultar edición publicada TR 2018'));
+    await tester.pump();
+    expect(opened.toString(), 'https://www.iso.org/standard/72898.html');
+  });
+
   testWidgets('una ficha cargada pendiente muestra su aviso de revisión', (
     tester,
   ) async {

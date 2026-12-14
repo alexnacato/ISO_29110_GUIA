@@ -4,6 +4,27 @@ import 'package:iso_29110_guia/catalog/catalog.dart';
 import 'package:iso_29110_guia/catalog/catalog_page.dart';
 
 void main() {
+  testWidgets('muestra la cuenta y la acción adecuada al consultor', (
+    tester,
+  ) async {
+    final catalog = Catalog.fromJson(
+      '[{"code":"29110-3-1","title":"Evaluación","group":"Guías"}]',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CatalogPage(
+          catalog: catalog,
+          sessionName: 'Leidy',
+          sessionRole: 'consultant',
+          onLogout: () {},
+          onEvaluations: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Leidy · Consultor'), findsOneWidget);
+    expect(find.text('Consultar evaluaciones'), findsOneWidget);
+  });
   final catalog = Catalog.fromJson('''[
     {"code":"29110-1-2","title":"Vocabulario","group":"Visión general"},
     {"code":"29110-5-1-2","title":"Perfil Básico","group":"Guías"}

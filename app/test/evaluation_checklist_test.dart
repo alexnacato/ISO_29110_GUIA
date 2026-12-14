@@ -155,6 +155,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rol responsable: Gestor de proyecto'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Añadir detalles y evidencia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Añadir detalles y evidencia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selecciona un resultado'), findsOneWidget);
+    await tester.tap(find.text('Guardar respuesta'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Selecciona un resultado antes de guardar.'),
+      findsOneWidget,
+    );
+    expect(saved, isFalse);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.text('Cumple'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cumple'));
@@ -200,6 +215,12 @@ void main() {
     );
     await tester.scrollUntilVisible(find.text('Finalizar evaluación'), -300);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar evaluación'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmar finalización'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(finalized, isFalse);
     await tester.tap(find.text('Finalizar evaluación'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar finalización'));

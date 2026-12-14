@@ -109,6 +109,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'ana');
     await tester.enterText(find.byType(TextFormField).at(1), 'Ana');
+    await tester.enterText(find.byType(TextFormField).at(2), 'corta');
+    await tester.tap(find.text('Crear usuario'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('La contraseña debe tener al menos 12 caracteres.'),
+      findsOneWidget,
+    );
+    expect(created, isFalse);
     await tester.enterText(
       find.byType(TextFormField).at(2),
       'clave-segura-de-prueba',

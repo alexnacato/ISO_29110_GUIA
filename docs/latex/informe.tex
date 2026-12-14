@@ -40,7 +40,7 @@ Módulo & Capacidad solicitada & Situación observada en el repositorio\\\midrul
 M1--M3 & Biblioteca, fichas, mapa, búsqueda y acceso autorizado. & Catálogo y enlaces implementados; las fichas reflejan los estados editoriales comprobados; el cotejo detallado de listas sigue abierto.\\
 M4 & Organizaciones, listas, respuestas e información de evidencia. & Existen 14 listas con estados distintos; admite archivos; falta el contraste de tareas normativas.\\
 M5 & Cálculo, estados, gráficos y brechas. & Servicio de cálculo, tablero y acciones de mejora implementados; falta una prueba visual en navegador.\\
-M6 & Reportes de resultados. & Exportación CSV implementada; falta generar y cotejar una evaluación de ejemplo de extremo a extremo.\\
+M6 & Reportes de resultados. & Exportación PDF y CSV por evaluación; falta reporte consolidado y comprobación de ejemplo de extremo a extremo.\\
 M7 & Administración de contenido y usuarios por rol. & Gestión de cuentas y creación versionada de normas, apartados e ítems, limitada a versiones preliminares.\\\bottomrule
 \end{longtable}
 \subsection{Requisitos de calidad}
@@ -61,7 +61,7 @@ Sea $C$ el número de respuestas conformes, $P$ las parciales, $T$ el total de �
 Los ítems pendientes permanecen en el total y los NA se excluyen. Si todos son NA no hay porcentaje. La clasificación usa el valor sin redondear; el redondeo se limita a la presentación. Una respuesta conforme sin evidencia afecta la clasificación final según las decisiones registradas en \texttt{docs/requisitos.md}. El porcentaje no constituye un dictamen de certificación.
 
 \section{Implementación y seguridad}
-El servicio utiliza sesiones revocables y separa roles de administrador, evaluador y consultor. Las operaciones de escritura verifican permisos y protección CSRF; las respuestas y su historial se guardan de forma transaccional. El reporte CSV se genera con datos persistidos, exige sesión y neutraliza entradas de texto que puedan interpretarse como fórmulas en hojas de cálculo. La protección del despliegue real, el aislamiento entre organizaciones y la configuración HTTPS deben verificarse según el entorno utilizado.
+El servicio utiliza sesiones revocables y separa roles de administrador, evaluador y consultor. Las operaciones de escritura verifican permisos y protección CSRF; las respuestas y su historial se guardan de forma transaccional. Los reportes PDF y CSV se generan con datos persistidos y exigen sesión; el CSV neutraliza entradas de texto que puedan interpretarse como fórmulas en hojas de cálculo. La protección del despliegue real, el aislamiento entre organizaciones y la configuración HTTPS deben verificarse según el entorno utilizado.
 
 \section{Verificación}
 Las siguientes comprobaciones se ejecutaron entre el 11 y 12 de diciembre de 2026 sobre la copia de trabajo basada en el commit \texttt{3fd2da0}, con cambios locales no confirmados. No equivalen a una prueba de aceptación del cliente ni a una medición de calidad completa.
