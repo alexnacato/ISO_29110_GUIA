@@ -48,7 +48,7 @@ Prepara un PDF de una página con el título **Enunciado de trabajo de Mesa de A
 
 1. Abre la aplicación sin iniciar sesión. Busca `29110-5-1-2` por código y luego prueba una búsqueda por nombre, como `Perfil Básico`.
 2. Selecciona una categoría y limpia el filtro. Abre **Mapa de la familia** y entra a una ficha desde el mapa.
-3. En la ficha del Perfil Básico de software, comprueba la edición **2025**, el acceso **Gratuito** y el enlace a la edición publicada. Pulsa **Consultar estructura de la lista**. En la instalación inicial muestra **47 preguntas** y una lista **preliminar**.
+3. En la ficha del Perfil Básico de software, comprueba la edición **2025**, el acceso **Gratuito** y el enlace a la edición publicada. Pulsa **Consultar estructura de la lista**. En la instalación inicial muestra **47 preguntas en total** y el conteo por apartado. Para leer o responder las preguntas, entra a **Evaluaciones**.
 4. Compara tres casos de acceso:
 
    | Parte | Qué debes comprobar |

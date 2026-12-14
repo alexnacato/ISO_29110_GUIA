@@ -149,7 +149,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Autoevaluación académica'), findsOneWidget);
-    expect(find.textContaining('Lista parcial o preliminar:'), findsOneWidget);
+    expect(find.textContaining('El resultado se calcula'), findsOneWidget);
+    expect(find.textContaining('Lista parcial o preliminar'), findsNothing);
     expect(find.text('0.0 % · No iniciado'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Por mejorar'), 250);
     await tester.ensureVisible(find.text('Por mejorar'));

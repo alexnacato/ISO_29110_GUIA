@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:iso_29110_guia/catalog/catalog.dart';
 import 'package:iso_29110_guia/catalog/catalog_part_page.dart';
 
@@ -68,6 +70,46 @@ void main() {
 
     expect(find.textContaining('Ficha en revisión.'), findsOneWidget);
     expect(find.text('Consultar edición de pago'), findsNothing);
+  });
+
+  testWidgets('la estructura pública muestra el conteo por apartado', (
+    tester,
+  ) async {
+    final details = CatalogPartDetails.fromJson(detailsJson);
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: CatalogPartPage(
+              part: CatalogPart(
+                code: '29110-3-1',
+                title: 'Guía de evaluación',
+                group: 'Evaluación',
+                details: details,
+              ),
+            ),
+          ),
+        );
+        final button = find.text('Consultar estructura de la lista');
+        await tester.scrollUntilVisible(button, 250);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+
+        expect(find.text('5 preguntas en total'), findsOneWidget);
+        expect(find.text('Contexto · 2'), findsOneWidget);
+        expect(find.text('Perfil · 1'), findsOneWidget);
+        expect(find.text('Familia · 2'), findsOneWidget);
+        expect(find.textContaining('preliminar'), findsNothing);
+      },
+      () => MockClient((request) async {
+        expect(request.url.path, '/api/library/checklists/29110-3-1');
+        return http.Response(
+          '{"version":"preliminar-original-v3","reviewed":false,'
+          '"itemCount":5,"sections":{"Contexto":2,"Perfil":1,"Familia":2}}',
+          200,
+        );
+      }),
+    );
   });
 
   testWidgets('distingue el reemplazo anunciado de la edición publicada', (

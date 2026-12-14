@@ -14,6 +14,8 @@ Para instalar y ejecutar el servicio y la aplicación, consulte [server/README.m
 
 ## Equipo
 
+Con Docker iniciado, ejecuta `docker compose -f compose.demo.yaml up -d --build` desde la raíz del repositorio y abre la [demostración local](http://127.0.0.1:8082/). Las cuentas, los PDF y el recorrido por roles están en la [guía de la demostración](docs/guia_demo_precargada.md).
+
 - Alexander Ñacato: diseño y programación.
 - Leidy Saraguro: gestión del proyecto y apoyo en pruebas.
 - Jerson Llumiquinga: cliente interno y pruebas.

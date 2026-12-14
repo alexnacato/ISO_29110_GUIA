@@ -2,6 +2,8 @@
 
 Esta guía es para alguien que abre la aplicación por primera vez. No necesitas saber ISO, evaluación ni programación. Sigue los pasos en orden y compara la pantalla con lo que dice **Deberías ver**. Si algo no coincide, detente en ese paso y apunta el nombre de la pantalla y el mensaje que apareció.
 
+Para practicar con las cuentas y evaluaciones de Alexander, Leidy, Jerson y Ariel ya cargadas, abre la [guía de la demostración precargada](guia_demo_precargada.md).
+
 ## Antes de abrir la aplicación
 
 La aplicación sirve para consultar fichas de la familia ISO/IEC 29110 y para que un equipo registre una evaluación de su trabajo. El recorrido completo es:
@@ -65,10 +67,10 @@ La pantalla inicial es **Biblioteca**. Aquí se consulta información; todavía 
 2. Selecciona una categoría y después quítala para volver a ver todos los resultados.
 3. Pulsa **Mapa de la familia** o **Ver mapa**. El mapa sirve para ver cómo se relacionan las partes. Pulsa una ficha del mapa para abrirla.
 4. Abre la ficha **29110-5-1-2**. Lee su descripción, edición, acceso y enlaces. Pulsa el enlace de la fuente oficial para comprobar a dónde lleva. Un enlace oficial de pago puede mostrar la información de la publicación y pedir compra para ver el texto completo; eso no significa que el enlace esté roto.
-5. Pulsa **Consultar estructura de la lista**. Esto enseña las preguntas que se usan al evaluar; no guarda respuestas.
+5. Pulsa **Consultar estructura de la lista**. Verás el total de preguntas y cuántas hay en cada apartado. Para leer las preguntas completas, entra a la evaluación del paso siguiente.
 6. Prueba **Evaluar esta norma** o **Evaluar**. La aplicación te pedirá iniciar sesión y te llevará al flujo de evaluaciones.
 
-**Deberías entender esto:** la ficha ayuda a decidir qué documento consultar. La lista es una guía de preguntas para evaluar. La ficha, la norma oficial y la lista pueden tener estados y fechas distintos.
+La **ficha** es la página de la biblioteca que resume el tema y enlaza la publicación. La **norma oficial** es el documento publicado por ISO. La **lista de verificación** contiene las preguntas que usa la aplicación para evaluar al equipo.
 
 ## 3. Módulo Cuentas: quién puede entrar
 
@@ -229,7 +231,7 @@ Sirve para administrar las agrupaciones y fichas que aparecen en la Biblioteca y
 
 Sirve para editar las preguntas de una lista. Abre la ficha correspondiente o entra por el módulo de administración. **Añadir norma** agrega una parte. **Clonar y editar en nueva versión** crea una copia para cambiar preguntas sin alterar los cortes históricos. En el editor puedes añadir apartados e ítems, definir evidencia esperada, roles permitidos y parámetros específicos por respuesta. **Guardar versión** la deja preliminar. Después usa **Activar para nuevas evaluaciones**. Activar no cambia las evaluaciones ya iniciadas.
 
-Si solo estás aprendiendo la aplicación, consulta una lista y no la edites. Las listas oficiales precargadas son material de demostración y sus estados pueden ser preliminares o estar pendientes de revisión.
+Usa las listas incluidas para practicar. En Administración puedes consultar el estado de revisión de cada versión.
 
 ## 11. Prueba rápida de validaciones y recuperación
 

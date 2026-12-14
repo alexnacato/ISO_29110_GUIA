@@ -453,8 +453,7 @@ class _ChecklistStructureState extends State<_ChecklistStructure> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${data['version']} · ${data['itemCount']} preguntas'),
-              if (data['reviewed'] != true) const Text('Lista preliminar'),
+              Text('${data['itemCount']} preguntas en total'),
               const SizedBox(height: 8),
               for (final section in (data['sections'] as Map).entries)
                 Text('${section.key} · ${section.value}'),

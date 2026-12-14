@@ -501,22 +501,10 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _notice(
-                'Autoevaluación académica: una revisión interna de la lista no '
-                'confirma que cubra todas las tareas normativas ni constituye '
-                'una certificación.',
+                'Autoevaluación académica. El resultado se calcula con las '
+                'preguntas de esta lista.',
                 icon: Icons.verified_user_outlined,
               ),
-              if (widget.evaluation.listVersion.contains('parcial') ||
-                  widget.evaluation.listVersion.contains('preliminar')) ...[
-                const SizedBox(height: 10),
-                _notice(
-                  'Lista parcial o preliminar: el resultado solo cubre los ítems '
-                  'disponibles; faltan tareas por verificar.',
-                  color: const Color(0xFFFBF3DE),
-                  border: const Color(0xFFE0C98A),
-                  icon: Icons.science_outlined,
-                ),
-              ],
               if (canEdit && widget.evaluation.canFinalize) ...[
                 const SizedBox(height: 14),
                 Align(

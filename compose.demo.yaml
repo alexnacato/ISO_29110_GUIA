@@ -1,0 +1,23 @@
+name: iso29110_demo_equipo
+
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8082}:8080"
+    environment:
+      ISO29110_BIND_ADDRESS: "0.0.0.0"
+      ISO29110_PORT: "8080"
+    command:
+      - sh
+      - -ec
+      - |
+        dart run bin/seed_demo.dart /data/espe-demo-v1 /demo-assets
+        exec dart run bin/serve.dart /data/espe-demo-v1/datos.sqlite /opt/web
+    volumes:
+      - demo_data:/data
+      - ./output/pdf:/demo-assets:ro
+
+volumes:
+  demo_data:

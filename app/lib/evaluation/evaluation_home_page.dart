@@ -291,13 +291,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
   }
 
   String _checklistDescription(ReviewedChecklistRecord checklist) {
-    final version = checklist.version;
-    final review = version.contains('parcial')
-        ? 'parcial; cobertura incompleta'
-        : version.contains('preliminar')
-        ? 'preliminar; cobertura pendiente'
-        : 'revisión interna; no confirma exhaustividad';
-    return '${checklist.itemCount} preguntas · $review';
+    return '${checklist.itemCount} preguntas';
   }
 
   String _dateLabel(DateTime value) {
@@ -610,7 +604,7 @@ class _EvaluationHomePageState extends State<EvaluationHomePage> {
         padding: const EdgeInsets.only(top: 8),
         child: Text(
           'Aún no hay listas disponibles. Solicita al administrador que cargue '
-          'o prepare una versión preliminar.',
+          'o active una lista desde Administración.',
         ),
       );
     } else if (matchingChecklists.isEmpty) {
