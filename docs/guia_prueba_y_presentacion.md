@@ -1,4 +1,6 @@
-# Guía de prueba y presentación de ISO/IEC 29110
+# Guía detallada de prueba y presentación de ISO/IEC 29110
+
+> **¿Es tu primera vez y no conoces la aplicación?** Empieza por la [guía para principiantes, paso a paso](guia_principiante_recorrido.md). Explica cada módulo con palabras sencillas y te indica qué pulsar. Este documento es una referencia más extensa para preparar una presentación y hacer comprobaciones adicionales.
 
 Este recorrido empieza en una instalación de prueba. Al terminar podrás mostrar cómo una organización pasa de consultar una norma a publicar una evaluación con roles, evidencia, resultados y reportes. Los ejemplos usan información ficticia.
 
