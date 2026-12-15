@@ -385,7 +385,7 @@ class EvaluationClient {
         .toList(growable: false);
   }
 
-  Future<void> uploadAttachment({
+  Future<AttachmentRecord> uploadAttachment({
     required int evaluationId,
     required int itemId,
     required String filename,
@@ -403,6 +403,13 @@ class EvaluationClient {
       }),
     );
     if (response.statusCode != 201) throw _error(response.statusCode);
+    final saved = jsonDecode(response.body) as Map<String, dynamic>;
+    return AttachmentRecord(
+      id: saved['id'] as int,
+      filename: saved['filename'] as String,
+      size: bytes.length,
+      description: description,
+    );
   }
 
   Future<void> deleteAttachment(

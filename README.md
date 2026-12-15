@@ -8,13 +8,17 @@ El repositorio contiene la biblioteca Flutter Web, un servicio Dart con SQLite, 
 
 La [matriz de trazabilidad](docs/trazabilidad.md) relaciona requisitos, pantallas, código, pruebas y pendientes. Las [listas vigentes](docs/latex/listas_vigentes.pdf) se generan a partir de los datos iniciales del servidor; las versiones modificadas por administración requieren comprobación adicional.
 
-La biblioteca y sus fichas se pueden explorar sin iniciar sesión. La aplicación solicita correo y contraseña para las funciones protegidas; las cuentas anteriores pueden usar su identificador previo hasta que el administrador lo cambie a un correo. La contraseña inicial no se obliga a cambiar. Las API de organizaciones, evaluaciones y administración mantienen sus permisos.
+La biblioteca y sus fichas se pueden explorar sin iniciar sesión. Para acceder a las funciones protegidas, inicia sesión con correo y contraseña. La contraseña inicial se puede seguir usando. Si una cuenta antigua todavía tiene un identificador sin correo, asígnale un correo con el procedimiento de la guía del servidor. [Actualizar una cuenta antigua](server/README.md#actualizar-una-cuenta-antigua)
 
 Para instalar y ejecutar el servicio y la aplicación, consulte [server/README.md](server/README.md) y [app/README.md](app/README.md). Los borradores editables del informe y los manuales están en [docs/latex](docs/latex/README.md).
 
 ## Equipo
 
+Para la exposición, abran el [guion de 20 minutos con los campos para copiar](docs/guion_demo_en_vivo.md).
+
 Con Docker iniciado, ejecuta `docker compose -f compose.demo.yaml up -d --build` desde la raíz del repositorio y abre la [demostración local](http://127.0.0.1:8082/). Las cuentas, los PDF y el recorrido por roles están en la [guía de la demostración](docs/guia_demo_precargada.md).
+
+Para practicar con un contenedor y una base propios, usa el [arranque de un ensayo aislado](docs/guia_demo_precargada.md#crear-una-copia-de-ensayo-aislada).
 
 - Alexander Ñacato: diseño y programación.
 - Leidy Saraguro: gestión del proyecto y apoyo en pruebas.

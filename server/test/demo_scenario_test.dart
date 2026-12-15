@@ -23,7 +23,9 @@ void main() {
     evidence.writeAsStringSync('archivo incorrecto');
     await expectLater(prepareDemo(destination, assets), throwsFormatException);
     expect(destination.existsSync(), isFalse);
-    evidence.writeAsStringSync('%PDF-1.4\nEvidencia de prueba\n');
+    final evidenceBytes = File('../output/pdf/evidencias-mesa-ayuda-espe.pdf')
+        .readAsBytesSync();
+    evidence.writeAsBytesSync(evidenceBytes);
     expect(await prepareDemo(destination, assets), isTrue);
 
     final store = EvaluationStore.open(
@@ -78,7 +80,7 @@ void main() {
     final leidy = await login('leidy.demo@ejemplo.com');
     final alexander = await login('alexander.demo@ejemplo.com');
     final jerson = await login('jerson.demo@ejemplo.com');
-    await login('ariel.demo@ejemplo.com');
+    final ariel = await login('ariel.demo@ejemplo.com');
     final orgs =
         (await object(
               await send('GET', '/organizations', actor: leidy),
@@ -179,7 +181,89 @@ void main() {
     expect(csv.statusCode, 200);
     expect(await csv.readAsString(), contains('BAS-44'));
 
+    final draftItems =
+        (await object(
+              await send('GET', '$draftPath/items', actor: ariel),
+            ))['items']
+            as List;
+    final bas21 = draftItems.singleWhere((item) => item['code'] == 'BAS-21');
+    final bas22 = draftItems.singleWhere((item) => item['code'] == 'BAS-22');
+    final arielAnswer = '$draftPath/answers/${bas21['id']}';
+    final alexanderAnswer = '$draftPath/answers/${bas22['id']}';
+    const date = '2026-12-14T12:00:00Z';
+    const description = 'Página 1. Registro de revisión técnica del alcance';
+    final upload = {
+      'filename': 'evidencias-mesa-ayuda-espe.pdf',
+      'description': description,
+      'contentBase64': base64Encode(evidenceBytes),
+    };
+    await object(
+      await send(
+        'PUT',
+        arielAnswer,
+        actor: ariel,
+        body: {
+          'value': 'C',
+          'responsible': 'Ariel Llumiquinga',
+          'observedAt': date,
+          'observation': 'El equipo técnico revisó el alcance del prototipo antes de implementar.',
+          'contributorRole': 'LT',
+        },
+      ),
+    );
+    final uploaded = await object(
+      await send(
+        'POST',
+        '$arielAnswer/attachments',
+        actor: ariel,
+        body: upload,
+      ),
+      201,
+    );
+    const action =
+        'Escribir los pasos de instalación y probarlos en el equipo de Ariel.';
+    await object(
+      await send(
+        'PUT',
+        alexanderAnswer,
+        actor: alexander,
+        body: {
+          'value': 'NC',
+          'responsible': 'Alexander Ñacato',
+          'observedAt': date,
+          'observation': 'Todavía falta una guía para que otra persona pueda instalar y preparar el entorno de desarrollo.',
+          'improvementAction': action,
+          'contributorRole': 'PR',
+        },
+      ),
+    );
+    final demoScore = await object(
+      await send('GET', '$main/score', actor: leidy),
+    );
+    expect(demoScore['averagePercent'], closeTo(250 / 47, 0.0001));
+    expect(demoScore['distribution'], {'C': 2, 'P': 1, 'NC': 1, 'NA': 0});
+    expect(demoScore['gaps'], 2);
+    expect(demoScore['latest'].single['score']['pending'], 43);
+    expect(demoScore['latest'].single['score']['missingEvidence'], 0);
+
     await object(await send('POST', '$draftPath/finalize', actor: leidy));
+    final newFiles = await object(
+      await send('GET', '$arielAnswer/attachments', actor: jerson),
+    );
+    expect(newFiles['attachments'].single['description'], description);
+    final newEvidence = await send(
+      'GET',
+      '$arielAnswer/attachments/${uploaded['id']}',
+      actor: jerson,
+    );
+    expect(newEvidence.statusCode, 200);
+    expect(
+      await newEvidence.read().expand((chunk) => chunk).toList(),
+      evidenceBytes,
+    );
+    final newCsv = await send('GET', '$draftPath/report.csv', actor: jerson);
+    expect(newCsv.statusCode, 200);
+    expect(await newCsv.readAsString(), contains(action));
     expect(await prepareDemo(destination, assets), isFalse);
     final after =
         (await object(

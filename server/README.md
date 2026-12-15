@@ -41,6 +41,18 @@ Al iniciar `bin/serve.dart`, se registran las versiones iniciales sin duplicarla
 
 Cada respuesta guarda también el porcentaje exacto y el estado de la evaluación en la misma transacción. `POST /api/evaluations/{id}/finalize` exige sesión de administrador/evaluador y CSRF; fija fecha y resultado final, y las respuestas posteriores quedan bloqueadas. Al abrir una base SQLite de la versión anterior se añaden las columnas y se calculan los resultados existentes. Flutter ofrece la finalización con confirmación y muestra la evaluación cerrada sin opciones de edición.
 
+## Actualizar una cuenta antigua
+
+Desde **Cuentas y roles**, un administrador puede asignar un correo a una cuenta creada con el identificador anterior. Si el propio administrador necesita actualizar su cuenta y está fuera del sistema, ejecuta este comando desde `server/` con la base de datos existente y el correo de esa persona.
+
+```powershell
+dart run bin/migrate_user_email.dart .\datos.sqlite admin admin@ejemplo.org
+```
+
+La cuenta conserva su contraseña, rol y datos. Para Docker, usa el comando equivalente en la [guía de Docker Compose](../docs/DOCKER_COMPOSE.md#actualizar-una-cuenta-antigua).
+
+## Pruebas
+
 Desde esta carpeta, con el SDK de Dart disponible:
 
 ```powershell

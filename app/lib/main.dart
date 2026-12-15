@@ -45,7 +45,7 @@ class _SessionGateState extends State<_SessionGate> {
   Catalog? catalog;
   bool loading = true;
   String? error;
-  final loginUsername = TextEditingController();
+  final loginEmail = TextEditingController();
   final loginPassword = TextEditingController();
 
   @override
@@ -56,7 +56,7 @@ class _SessionGateState extends State<_SessionGate> {
 
   @override
   void dispose() {
-    loginUsername.dispose();
+    loginEmail.dispose();
     loginPassword.dispose();
     if (widget.sessionClient == null) client.close();
     super.dispose();
@@ -108,7 +108,7 @@ class _SessionGateState extends State<_SessionGate> {
 
   Future<bool> _requestLogin() async {
     if (session != null) return true;
-    loginUsername.clear();
+    loginEmail.clear();
     loginPassword.clear();
     var busy = false;
     String? message;
@@ -146,12 +146,12 @@ class _SessionGateState extends State<_SessionGate> {
                   ),
                   const SizedBox(height: 16),
                   TextField(
-                    controller: loginUsername,
+                    controller: loginEmail,
                     enabled: !busy,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
-                      labelText: 'Correo (o usuario anterior)',
-                      prefixIcon: Icon(Icons.person_outline),
+                      labelText: 'Correo',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -197,7 +197,7 @@ class _SessionGateState extends State<_SessionGate> {
               onPressed: busy
                   ? null
                   : () async {
-                      if (loginUsername.text.trim().isEmpty ||
+                      if (loginEmail.text.trim().isEmpty ||
                           loginPassword.text.isEmpty) {
                         update(
                           () => message = 'Escribe tu correo y contraseña.',
@@ -210,7 +210,7 @@ class _SessionGateState extends State<_SessionGate> {
                       });
                       try {
                         final result = await client.login(
-                          loginUsername.text.trim(),
+                          loginEmail.text,
                           loginPassword.text,
                         );
                         if (dialogContext.mounted) {

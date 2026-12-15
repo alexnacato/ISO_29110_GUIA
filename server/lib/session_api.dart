@@ -31,12 +31,15 @@ class SessionApi {
     } on TypeError {
       return _json(400, {'error': 'Solicitud JSON no válida.'});
     }
-    final username = body['username'];
+    final email = body['username'];
     final password = body['password'];
-    if (username is! String || password is! String) {
-      return _json(400, {'error': 'Usuario y contraseña son obligatorios.'});
+    if (email is! String || password is! String || password.isEmpty) {
+      return _json(400, {'error': 'Correo y contraseña son obligatorios.'});
     }
-    final result = await auth.login(username, password);
+    if (!isValidEmail(email)) {
+      return _json(400, {'error': 'Escribe un correo válido.'});
+    }
+    final result = await auth.login(email, password);
     if (result == null) {
       return _json(401, {'error': 'Credenciales incorrectas.'});
     }

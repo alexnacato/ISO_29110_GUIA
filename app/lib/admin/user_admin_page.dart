@@ -182,7 +182,7 @@ class _UserAdminPageState extends State<UserAdminPage> {
   Widget _usersTable() => TechTable(
     head: const [
       Expanded(flex: 30, child: ColumnLabel('Nombre')),
-      Expanded(flex: 24, child: ColumnLabel('Correo / usuario')),
+      Expanded(flex: 24, child: ColumnLabel('Correo')),
       SizedBox(width: 120, child: ColumnLabel('Rol')),
       SizedBox(width: 100, child: ColumnLabel('Estado')),
       SizedBox(width: 96, child: ColumnLabel('')),
@@ -627,7 +627,4 @@ class _UserDialogState extends State<_UserDialog> {
 }
 
 String? _emailValidator(String? value) =>
-    value == null ||
-        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
-    ? 'Introduce un correo válido.'
-    : null;
+    isValidEmail(value ?? '') ? null : 'Introduce un correo válido.';

@@ -2,6 +2,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+bool isValidEmail(String value) {
+  final email = value.trim();
+  return email.length <= 254 &&
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email);
+}
+
 class SessionData {
   const SessionData({
     required this.displayName,
@@ -40,14 +46,17 @@ class SessionClient {
     return _decode(response.body);
   }
 
-  Future<SessionData> login(String username, String password) async {
+  Future<SessionData> login(String email, String password) async {
+    if (!isValidEmail(email)) {
+      throw const SessionException('Escribe un correo válido.');
+    }
     final response = await _client.post(
       _baseUri.resolve('/api/login'),
       headers: {'content-type': 'application/json'},
-      body: jsonEncode({'username': username, 'password': password}),
+      body: jsonEncode({'username': email.trim(), 'password': password}),
     );
     if (response.statusCode == 401) {
-      throw const SessionException('Usuario o contraseña incorrectos.');
+      throw const SessionException('Correo o contraseña incorrectos.');
     }
     if (response.statusCode != 200) {
       throw const SessionException('No se pudo iniciar sesión.');

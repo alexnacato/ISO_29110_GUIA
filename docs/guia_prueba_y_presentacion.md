@@ -1,10 +1,10 @@
-# Guía detallada de prueba y presentación de ISO/IEC 29110
+# Guía detallada de pruebas de ISO/IEC 29110
 
-> **¿Es tu primera vez y no conoces la aplicación?** Empieza por la [guía para principiantes, paso a paso](guia_principiante_recorrido.md). Explica cada módulo con palabras sencillas y te indica qué pulsar. Este documento es una referencia más extensa para preparar una presentación y hacer comprobaciones adicionales.
+Si vas a exponer, abre el [guion de 20 minutos](guion_demo_en_vivo.md). Para aprender a usar la aplicación, sigue la [guía para principiantes](guia_principiante_recorrido.md).
 
 Este recorrido empieza en una instalación de prueba. Al terminar podrás mostrar cómo una organización pasa de consultar una norma a publicar una evaluación con roles, evidencia, resultados y reportes. Los ejemplos usan información ficticia.
 
-**Orden de la demostración:** biblioteca → cuentas y organización → roles → enunciado del trabajo → evaluación → tablero → cierre → consulta del cliente → reportes. La última parte cubre mantenimiento del catálogo y pruebas adicionales.
+Las pruebas recorren la biblioteca, las cuentas y los roles, el enunciado, la evaluación, el tablero, el cierre y los reportes. Al final se comprueba el mantenimiento del catálogo.
 
 ### Qué hace la aplicación
 
@@ -186,13 +186,11 @@ Usa la ficha `DEMO-01` y una organización de laboratorio; la lista del Perfil B
 1. Activa la lista y crea una evaluación con el administrador. Abre A-01 y comprueba que al elegir C aparece su criterio específico.
 2. Antes de completar A-04, deja la pregunta pendiente. Con C, P y NC guardados, el tablero de esa evaluación debe mostrar **37,5 %** y **1 pendiente**. Prueba guardar NA sin justificación y comprueba que se rechaza.
 3. Guarda A-04 con la justificación. El resultado es `(1 + 0,5) ÷ (4 − 1) × 100 = 50,0 %`, **En progreso**, con **0 pendientes** y **2 brechas**.
-4. Revisa **Adjuntar archivo** y **Añadir enlace** después de guardar una respuesta. Si exportas CSV o Excel, verifica que A-01 incluye su criterio específico y A-04 su motivo de no aplicación.
+4. Después de guardar una respuesta, prueba **Seleccionar archivo → Guardar archivo** y **Añadir enlace**. Si exportas CSV o Excel, verifica que A-01 incluye su criterio específico y A-04 su motivo de no aplicación.
 
-## 10. Cierre de la presentación
+## 10. Registro de las pruebas
 
-Puedes cerrar con esta explicación: «Partimos de la ficha pública del Perfil Básico. El administrador definió el equipo de la organización. El cliente entregó el alcance y cada integrante evaluó sus preguntas con un rol explícito y evidencias. El tablero convirtió las brechas en acciones de mejora. Al finalizar, el cliente pudo consultar el mismo corte y descargar el reporte».
-
-Para registrar la prueba, anota **fecha, organización, cuenta, paso, resultado esperado, resultado observado y evidencia**. Las capturas más útiles son la ficha pública, la asignación de roles, el formulario de respuesta, el tablero, el corte visible al cliente y un reporte exportado. Si solo vas a mostrar una parte en directo, usa los apartados 2, 5, 6 y 7, con las cuentas y la organización ya preparadas.
+Para registrar la prueba, anota **fecha, organización, cuenta, paso, resultado esperado, resultado observado y evidencia**. Las capturas más útiles son la ficha pública, la asignación de roles, el formulario de respuesta, el tablero, el corte visible al cliente y un reporte exportado.
 
 ### Si un paso no coincide con lo esperado
 

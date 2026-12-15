@@ -158,6 +158,7 @@ class _EvaluationChecklistPageState extends State<EvaluationChecklistPage> {
   Future<void> _attachments(ChecklistItemRecord item) async {
     await showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => _AttachmentsDialog(
         client: client,
         evaluationId: widget.evaluation.id,
@@ -705,13 +706,21 @@ class _AttachmentsDialog extends StatefulWidget {
 }
 
 class _AttachmentsDialogState extends State<_AttachmentsDialog> {
+  static const _maxFileSize = 10 * 1024 * 1024;
   List<AttachmentRecord> files = [];
   List<EvidenceLinkRecord> links = [];
   final description = TextEditingController();
   final linkUrl = TextEditingController();
   final linkDescription = TextEditingController();
+  PlatformFile? selectedFile;
   bool loading = true;
+  bool picking = false;
+  bool uploading = false;
   String? error;
+  String? fileError;
+  String? savedFilename;
+  bool get fileBusy => picking || uploading;
+
   @override
   void initState() {
     super.initState();
@@ -770,9 +779,10 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
         linkDescription.text.trim(),
         widget.csrfToken,
       );
+      if (!mounted) return;
       linkUrl.clear();
       linkDescription.clear();
-      if (mounted) await _load();
+      await _load();
     } catch (_) {
       if (mounted) setState(() => error = 'No se pudo añadir el enlace.');
     }
@@ -810,12 +820,13 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
     }
   }
 
-  Future<void> _upload() async {
+  Future<void> _selectFile() async {
+    setState(() {
+      picking = true;
+      fileError = null;
+      savedFilename = null;
+    });
     try {
-      if (description.text.trim().isEmpty) {
-        setState(() => error = 'Describe qué demuestra el archivo.');
-        return;
-      }
       final selection = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'xlsx', 'docx'],
@@ -824,32 +835,68 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
       final file = selection.single;
       final size = await file.length();
       if (!mounted) return;
-      if (size == null || size == 0 || size > 10 * 1024 * 1024) {
-        setState(() => error = 'Selecciona un archivo de hasta 10 MB.');
+      setState(() {
+        selectedFile = null;
+        if (size == null || size == 0 || size > _maxFileSize) {
+          fileError = 'Selecciona un archivo no vacío de hasta 10 MB.';
+        } else {
+          selectedFile = file;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => fileError = 'No se pudo seleccionar el archivo.');
+      }
+    } finally {
+      if (mounted) setState(() => picking = false);
+    }
+  }
+
+  Future<void> _upload() async {
+    final file = selectedFile;
+    if (file == null || uploading) return;
+    final detail = description.text.trim();
+    if (detail.isEmpty) {
+      setState(() => fileError = 'Describe qué demuestra el archivo.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      uploading = true;
+      fileError = null;
+    });
+    try {
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.length > _maxFileSize) {
+        setState(
+          () => fileError = 'Selecciona un archivo no vacío de hasta 10 MB.',
+        );
         return;
       }
-      setState(() {
-        loading = true;
-        error = null;
-      });
-      await widget.client.uploadAttachment(
+      final saved = await widget.client.uploadAttachment(
         evaluationId: widget.evaluationId,
         itemId: widget.item.id,
         filename: file.name,
-        description: description.text.trim(),
-        bytes: await file.readAsBytes(),
+        description: detail,
+        bytes: bytes,
         csrfToken: widget.csrfToken,
       );
       if (!mounted) return;
       description.clear();
-      await _load();
+      setState(() {
+        files = [...files, saved];
+        selectedFile = null;
+        savedFilename = saved.filename;
+      });
     } catch (_) {
       if (mounted) {
-        setState(() {
-          loading = false;
-          error = 'No se pudo adjuntar el archivo.';
-        });
+        setState(
+          () => fileError = 'No se pudo guardar el archivo. Intenta de nuevo.',
+        );
       }
+    } finally {
+      if (mounted) setState(() => uploading = false);
     }
   }
 
@@ -886,135 +933,181 @@ class _AttachmentsDialogState extends State<_AttachmentsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const MonoLabel('Evidencias', color: AppTheme.green),
-        const SizedBox(height: 6),
-        Text('Archivos · ${widget.item.code}'),
-      ],
-    ),
-    content: SizedBox(
-      width: 480,
-      child: loading
-          ? const LoadingView(message: 'Cargando archivos')
-          : SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        error!,
-                        style: const TextStyle(color: AppTheme.danger),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !fileBusy,
+    child: AlertDialog(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const MonoLabel('Evidencias', color: AppTheme.green),
+          const SizedBox(height: 6),
+          Text('Archivos · ${widget.item.code}'),
+        ],
+      ),
+      content: SizedBox(
+        width: 480,
+        child: loading
+            ? const LoadingView(message: 'Cargando archivos')
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          error!,
+                          style: const TextStyle(color: AppTheme.danger),
+                        ),
                       ),
-                    ),
-                  if (files.isEmpty)
-                    const Text('No hay archivos adjuntos.')
-                  else
-                    for (final file in files)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.description_outlined,
-                          size: 20,
+                    if (widget.canEdit) ...[
+                      TextButton.icon(
+                        onPressed: fileBusy ? null : _selectFile,
+                        icon: const Icon(Icons.upload_file, size: 18),
+                        label: Text(
+                          selectedFile == null
+                              ? 'Seleccionar archivo'
+                              : 'Cambiar archivo',
                         ),
-                        title: Text(file.filename),
-                        subtitle: Text(
-                          '${file.description.isEmpty ? 'Sin descripción' : file.description} · ${file.size} bytes',
+                      ),
+                      if (selectedFile case final file?)
+                        Text('Seleccionado: ${file.name}'),
+                      TextField(
+                        controller: description,
+                        readOnly: uploading,
+                        maxLength: 500,
+                        decoration: const InputDecoration(
+                          labelText: 'Descripción de la evidencia *',
+                          helperText:
+                              'PDF, PNG, JPG, DOCX o XLSX. Máximo 10 MB.',
+                          helperMaxLines: 2,
                         ),
-                        trailing: Wrap(
-                          children: [
-                            IconButton(
-                              tooltip: 'Descargar evidencia',
-                              icon: const Icon(
-                                Icons.download_outlined,
-                                size: 20,
-                              ),
-                              onPressed: () => launchUrl(
-                                widget.client.attachmentUrl(
-                                  widget.evaluationId,
-                                  widget.item.id,
-                                  file.id,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (files.isEmpty)
+                      const Text('No hay archivos adjuntos.')
+                    else
+                      for (final file in files)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.description_outlined,
+                            size: 20,
+                          ),
+                          title: Text(file.filename),
+                          subtitle: Text(
+                            '${file.description.isEmpty ? 'Sin descripción' : file.description} · ${file.size} bytes',
+                          ),
+                          trailing: Wrap(
+                            children: [
+                              IconButton(
+                                tooltip: 'Descargar evidencia',
+                                icon: const Icon(
+                                  Icons.download_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () => launchUrl(
+                                  widget.client.attachmentUrl(
+                                    widget.evaluationId,
+                                    widget.item.id,
+                                    file.id,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (widget.canEdit)
-                              IconButton(
-                                tooltip: 'Eliminar evidencia',
+                              if (widget.canEdit)
+                                IconButton(
+                                  tooltip: 'Eliminar evidencia',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: fileBusy
+                                      ? null
+                                      : () => _delete(file),
+                                ),
+                            ],
+                          ),
+                        ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Enlaces de evidencia',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    for (final link in links)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(link.description),
+                        subtitle: Text(link.url),
+                        onTap: () => launchUrl(Uri.parse(link.url)),
+                        trailing: widget.canEdit
+                            ? IconButton(
+                                tooltip: 'Eliminar enlace',
                                 icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _delete(file),
-                              ),
-                          ],
+                                onPressed: fileBusy
+                                    ? null
+                                    : () => _deleteLink(link),
+                              )
+                            : null,
+                      ),
+                    if (widget.canEdit) ...[
+                      TextField(
+                        controller: linkUrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Enlace HTTP(S) *',
                         ),
                       ),
-                  if (widget.canEdit)
-                    TextField(
-                      controller: description,
-                      maxLength: 500,
-                      decoration: const InputDecoration(
-                        labelText: 'Descripción de la evidencia *',
-                        helperText: 'PDF, PNG, JPG, DOCX o XLSX; máximo 10 MB',
+                      TextField(
+                        controller: linkDescription,
+                        maxLength: 500,
+                        decoration: const InputDecoration(
+                          labelText: 'Descripción del enlace *',
+                        ),
                       ),
-                    ),
-                  if (widget.canEdit)
-                    TextButton.icon(
-                      onPressed: _upload,
-                      icon: const Icon(Icons.upload_file, size: 18),
-                      label: const Text('Adjuntar archivo'),
-                    ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Enlaces de evidencia',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  for (final link in links)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(link.description),
-                      subtitle: Text(link.url),
-                      onTap: () => launchUrl(Uri.parse(link.url)),
-                      trailing: widget.canEdit
-                          ? IconButton(
-                              tooltip: 'Eliminar enlace',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _deleteLink(link),
-                            )
-                          : null,
-                    ),
-                  if (widget.canEdit) ...[
-                    TextField(
-                      controller: linkUrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Enlace HTTP(S) *',
+                      TextButton.icon(
+                        onPressed: fileBusy ? null : _addLink,
+                        icon: const Icon(Icons.add_link),
+                        label: const Text('Añadir enlace'),
                       ),
-                    ),
-                    TextField(
-                      controller: linkDescription,
-                      maxLength: 500,
-                      decoration: const InputDecoration(
-                        labelText: 'Descripción del enlace *',
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _addLink,
-                      icon: const Icon(Icons.add_link),
-                      label: const Text('Añadir enlace'),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cerrar'),
       ),
-    ],
+      actions: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if ((fileError ?? savedFilename) != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  fileError ?? 'Archivo guardado: $savedFilename',
+                  style: TextStyle(
+                    color: fileError != null ? AppTheme.danger : AppTheme.green,
+                  ),
+                ),
+              ),
+            OverflowBar(
+              spacing: 8,
+              overflowAlignment: OverflowBarAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: fileBusy ? null : () => Navigator.pop(context),
+                  child: const Text('Cerrar'),
+                ),
+                if (widget.canEdit)
+                  FilledButton(
+                    onPressed: loading || fileBusy || selectedFile == null
+                        ? null
+                        : _upload,
+                    child: Text(uploading ? 'Guardando…' : 'Guardar archivo'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
   );
 }
 
@@ -1233,6 +1326,13 @@ class _AnswerDialogState extends State<_AnswerDialog> {
                       ? 'Escribe un enlace HTTP o HTTPS válido.'
                       : null;
                 },
+              ),
+              const SizedBox(height: 8),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Para adjuntar un archivo, guarda la respuesta y abre Archivos de evidencia.',
+                ),
               ),
               if (value == 'NA') ...[
                 const SizedBox(height: 10),

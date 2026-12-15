@@ -2,7 +2,7 @@
 
 Abre la [app de demostración](http://127.0.0.1:8082/). Entra como Jerson para comprobar un resultado terminado o sigue los pasos desde la biblioteca para practicar el flujo completo.
 
-Para exponer frente al ingeniero, usa el [guion en primera persona, con los clics y las frases](guion_demo_en_vivo.md).
+Para exponer frente al ingeniero, usa el [guion de 20 minutos, con los clics y las frases](guion_demo_en_vivo.md).
 
 ## Qué vas a encontrar
 
@@ -44,7 +44,7 @@ Todas las cuentas de la tabla usan la contraseña de prueba **`EspeDemo-29110!`*
 3. Entra como **Alexander**, pulsa **Continuar** y guarda **BAS-28** como **Cumple** con **DIS**, **BAS-22** como **No cumple** con **PR** y **BAS-36** como **Parcial** con **ET**. Antes de guardar BAS-22, prueba dejar vacía la observación. El formulario debe pedirla. Como Alexander puedes trabajar en tus preguntas. El botón de cierre lo verás al entrar como Leidy.
 4. Entra como **Leidy**, pulsa **Continuar** y guarda **BAS-44** como **Parcial**, con rol **GP**. Jerson recibió el prototipo en el escenario ficticio. Quedan por completar las pruebas antes de su aceptación formal.
 
-El [guion con datos por rol](datos_demo_equipo.md#3-leidy-inicia-el-borrador-y-el-equipo-lo-completa) contiene la observación, el responsable, la acción y el PDF de cada respuesta. Para probar una evidencia, primero guarda la respuesta y luego abre **Archivos de evidencia → Adjuntar archivo**. Puedes descargar los mismos archivos desde esta guía.
+La [ficha de datos por rol](datos_demo_equipo.md#3-leidy-inicia-el-borrador-y-el-equipo-lo-completa) contiene la observación, el responsable, la acción y el PDF de cada respuesta. Para adjuntar evidencia, guarda la respuesta, abre **Archivos de evidencia → Seleccionar archivo**, escribe la descripción y pulsa **Guardar archivo**. Revisa que el PDF aparezca en la lista.
 
 - [Enunciado del trabajo en PDF](../output/pdf/enunciado-mesa-ayuda-espe.pdf)
 - [Evidencias del ejercicio en PDF](../output/pdf/evidencias-mesa-ayuda-espe.pdf)
@@ -65,18 +65,42 @@ El [guion con datos por rol](datos_demo_equipo.md#3-leidy-inicia-el-borrador-y-e
 
 ## Arranque y reinicio para otro ensayo
 
+### Crear una copia de ensayo aislada
+
+Con Docker Desktop abierto, actualiza tu copia de `main` y abre PowerShell en la raíz del proyecto. Cada integrante puede usar su nombre. Si comparten una máquina, elijan además un puerto libre distinto para cada persona.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\iniciar-ensayo.ps1 -Nombre ariel -Puerto 8083
+```
+
+Abre [el ensayo de Ariel](http://127.0.0.1:8083/) y entra con las cuentas de demostración de esta guía. La primera vez se crean el proyecto `iso29110_ensayo_ariel` y su propio volumen con el borrador de **3,2 %** y **45 pendientes**. Repetir el comando con el mismo nombre conserva los avances. Para empezar otro ensayo desde cero, usa otro nombre y un puerto libre.
+
+La exposición usa el proyecto `iso29110_demo_equipo` en el puerto **8082**. El script reserva ese puerto para la exposición. Si alternas entre puertos en el mismo navegador, cierra sesión antes de cambiar o abre el ensayo en otro perfil del navegador.
+
+Para detener el ensayo de Ariel y conservar su avance, ejecuta:
+
+```powershell
+docker compose -f compose.demo.yaml -p iso29110_ensayo_ariel down
+```
+
+### Recuperar el estado guardado antes de exponer
+
+En el equipo de la exposición, la copia local `output/demo-local/antes-de-exponer.tar.gz` conserva el punto de partida, incluidos el borrador de **3,2 %**, el corte finalizado y sus evidencias.
+
+Si modificaste la demo y quieres recuperar ese estado, abre PowerShell en la raíz del repositorio y ejecuta el script con un puerto libre. El script restaura la copia en un volumen independiente y utiliza la imagen guardada de la aplicación.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\restaurar-demo.ps1 -Puerto 8084
+```
+
+Abre [la copia restaurada en 8084](http://127.0.0.1:8084/) y verifica con Leidy que aparecen **3,2 %** y **45 pendientes**.
+
+### Iniciar la demo de la exposición
+
 Con Docker iniciado, abre PowerShell en la raíz del repositorio y ejecuta:
 
 ```powershell
 docker compose -f compose.demo.yaml up -d --build
 ```
 
-La primera vez se crea el volumen de la demostración y se cargan los datos. Los siguientes arranques conservan las respuestas, cuentas y cambios de ese volumen. Para repetir desde los datos originales, abre una copia con otro nombre de proyecto y otro puerto:
-
-```powershell
-$env:DEMO_PORT = '8083'
-docker compose -f compose.demo.yaml -p iso29110_demo_ensayo2 up -d --build
-Remove-Item Env:DEMO_PORT
-```
-
-Abre [la segunda copia](http://127.0.0.1:8083/). Si cambias entre ambas copias, cierra sesión para que el navegador actualice la sesión de ese host.
+La primera vez se crea el volumen de la demostración y se cargan los datos. Los siguientes arranques conservan las respuestas, cuentas y cambios de ese volumen. Para ensayar con los datos iniciales, usa [una copia aislada](#crear-una-copia-de-ensayo-aislada).

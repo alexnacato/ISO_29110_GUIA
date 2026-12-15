@@ -24,9 +24,19 @@ Solo en una instalación nueva, ejecuta:
 docker compose exec -it app dart run bin/init_admin.dart /data/datos.sqlite admin@ejemplo.org "Administrador de prueba"
 ```
 
-Introduce una contraseña de al menos 12 caracteres cuando la solicite. No guardes la contraseña en el repositorio. Después abre [http://localhost:8080](http://localhost:8080) e inicia sesión con `admin@ejemplo.org` y la contraseña elegida. Las cuentas antiguas conservan acceso con su identificador anterior hasta que el administrador lo cambie por un correo.
+Introduce una contraseña de al menos 12 caracteres cuando la solicite. No guardes la contraseña en el repositorio. Después abre [http://localhost:8080](http://localhost:8080) e inicia sesión con `admin@ejemplo.org` y la contraseña elegida.
 
 El puerto se publica únicamente en `127.0.0.1`, así que esta configuración está pensada para una demostración desde el mismo equipo.
+
+## Actualizar una cuenta antigua
+
+Si el administrador todavía tiene un identificador sin correo, usa la base de datos existente para asignarle su correo. Sustituye `admin` y `admin@ejemplo.org` por los datos de esa cuenta.
+
+```powershell
+docker compose exec app dart run bin/migrate_user_email.dart /data/datos.sqlite admin admin@ejemplo.org
+```
+
+Luego inicia sesión con el correo y la misma contraseña. Desde **Cuentas y roles** puedes asignar el correo a otras cuentas antiguas.
 
 ## Detener y conservar los datos
 

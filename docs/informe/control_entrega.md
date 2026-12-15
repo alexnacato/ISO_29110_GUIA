@@ -10,7 +10,7 @@
 | 4. Evidencias GP/IS | Equipo, integra Leidy | Índice, fechas, responsables y relación con la versión. | Plan, avances, decisiones, verificación, pruebas y aceptación cuando suceda. |
 | 5. Manuales PDF | Jerson y Alexander | Que ambos PDF abran y las instrucciones correspondan a la versión. | Manual de usuario y manual técnico revisados. |
 | 6. Reporte de ejemplo | Alexander y Jerson | Coincidencia con organización, fecha, norma, resultado y evidencias. | Exportación del sistema y cotejo con el tablero. |
-| 7. Presentación y demo | Equipo | Guion de diez minutos y ensayo medido sobre la candidata. | Presentación final, duración medida y decisión de aceptación registrada. |
+| 7. Presentación y demo | Equipo | Guion vigente y ensayo medido sobre la versión candidata. | Presentación final, duración medida y decisión de aceptación registrada. |
 
 ## Insumos del informe e índice de evidencias
 
@@ -28,13 +28,8 @@ La [fuente editable del informe](informe_tecnico.md) incluye introducción y alc
 | IS.5 | Casos de integración, defectos y resultados de las repeticiones. |
 | IS.6 | Versión entregada y manuales de usuario y mantenimiento. |
 
-## Guion propuesto de diez minutos
+## Presentación
 
-| Minuto | Persona | Contenido |
-|---|---|---|
-| 0–2 | Leidy | Objetivo, alcance, organización del proyecto y evidencias. |
-| 2–4 | Ariel | Familia ISO/IEC 29110, fuentes y criterios de evaluación. |
-| 4–8 | Alexander | Recorrido de la candidata: catálogo, evaluación y resultado. Incorporar exportación si está comprobada. |
-| 8–10 | Jerson | Escenario del cliente, resultados de prueba y cierre. |
+Para el ensayo, usa el [guion vigente de 20 minutos](../guion_demo_en_vivo.md).
 
 Durante la comprobación final abrir todos los archivos y enlaces con la versión de entrega. Registrar los resultados de cada comprobación y comunicar al equipo cualquier brecha junto a su efecto sobre el entregable.

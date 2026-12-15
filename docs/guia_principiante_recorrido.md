@@ -146,7 +146,7 @@ La pantalla que se abre es la lista de preguntas. Cada pregunta tiene un código
 3. En **Resultado**, elige **Cumple**.
 4. En **Responsable de la práctica**, escribe `María`. Este campo pregunta quién se responsabiliza de esa práctica; no se rellena automáticamente.
 5. Pulsa **Guardar respuesta**.
-6. Vuelve a BAS-01 y abre **Archivos de evidencia**. Escribe una descripción, pulsa **Adjuntar archivo** y elige un archivo ficticio que respalde la respuesta. También puedes probar **Añadir enlace** con una dirección `https://` y una descripción.
+6. Vuelve a BAS-01 y abre **Archivos de evidencia**. Pulsa **Seleccionar archivo**, elige un archivo ficticio, escribe su descripción y confirma con **Guardar archivo**. También puedes probar **Añadir enlace** con una dirección `https://` y una descripción.
 
 Una respuesta guardada es parte del borrador compartido. No es todavía una evaluación publicada.
 

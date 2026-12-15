@@ -1,194 +1,295 @@
-# Mi guion para exponer la aplicación en vivo
+# Guion de exposición de 20 minutos · Guía ISO/IEC 29110
 
-**Duración sugerida: 12 a 15 minutos.** Primero explico qué hace el sistema y para qué sirve cada apartado. Luego lo demuestro con un solo proyecto y con las cuentas del equipo. En el recorrido, **Hago** indica dónde hacer clic y **Digo** contiene las frases que puedo usar.
+**Duración: 20 minutos, incluidos los cambios de cuenta y las descargas.** Sigue los pasos con el cronómetro. **Digo** contiene las frases que puedes usar, **Hago** indica los clics y **Qué debo ver** indica cómo comprobar el resultado. Deja abiertos los [campos para copiar](#6-campos-listos-para-copiar) y el [PDF de evidencias del paso 5](../output/pdf/evidencias-mesa-ayuda-espe.pdf).
 
-## Parte 1. Así explico el sistema antes de tocar los botones
+## 1. Primero entiendo qué estoy presentando
 
-> «Buenos días, ingeniero. Nuestra aplicación es una guía interactiva de ISO/IEC 29110. Tiene una biblioteca para consultar las partes de la familia y una sección donde un equipo puede revisar cómo hizo su trabajo. El equipo responde preguntas y adjunta archivos que respaldan lo que registró. Con esas respuestas, la aplicación calcula un resultado, muestra lo que falta y genera un reporte que el cliente puede consultar después del cierre».
+Nuestra aplicación tiene dos usos. **Consultar** significa buscar una ficha de ISO/IEC 29110, leer su resumen y abrir la publicación oficial. **Evaluar** significa responder preguntas sobre cómo trabajó un equipo, guardar las pruebas y revisar el resultado.
 
-### Qué hace cada apartado
+Durante toda la exposición uso el mismo ejemplo. **Mesa de Ayuda ESPE Demo** es un equipo ficticio de cuatro personas que prepara un prototipo para registrar solicitudes de soporte. Jerson, como cliente, pidió tres cosas: registrar una solicitud, asignarla a una persona y consultar su estado. La aplicación que estoy presentando sirve para **evaluar cómo trabajó ese equipo**.
 
-| Apartado del sistema | Para qué sirve | Cómo se lo explico al ingeniero |
+| Palabra de la app | Qué significa en mi ejemplo |
+|---|---|
+| **Parte** | Un documento de la familia ISO/IEC 29110. Voy a usar **29110-5-1-2**, la guía del **Perfil Básico** de software. |
+| **Ficha** | La página de nuestra Biblioteca que resume esa parte, muestra la edición y lleva a la fuente oficial. |
+| **Organización** | El espacio donde encuentro el equipo, su enunciado, sus evaluaciones y su tablero. Voy a elegir **Mesa de Ayuda ESPE Demo**. |
+| **Enunciado** | El encargo. Dice qué pidió Jerson, qué se entrega y hasta dónde llega el trabajo. |
+| **Lista de verificación** | Las preguntas con las que revisamos cómo trabajó el equipo. La del Perfil Básico de esta demo tiene **47**. |
+| **Evidencia** | Un archivo o enlace que respalda una respuesta. Por ejemplo, el PDF que muestra que Ariel revisó el alcance. |
+| **Brecha** | Algo que falta hacer o completar. En el tablero aparecen las respuestas **Parcial** y **No cumple**. |
+| **Borrador y corte finalizado** | El borrador es la evaluación abierta en la que el equipo sigue trabajando. «Corte finalizado» es el registro que queda guardado cuando el equipo cierra esa evaluación. |
+
+**Mi hilo para acordarme:** encuentro la ficha → identifico al equipo → leo lo que pidió el cliente → respondo y adjunto evidencia → veo lo que falta → finalizo → el cliente consulta y descarga.
+
+## 2. Qué hace cada módulo que piden los requisitos
+
+Esta tabla me sirve para aprender el sistema y para responder si el ingeniero me pide que enumere los módulos. En vivo los explico mientras los voy abriendo.
+
+| Módulo | Qué permite hacer | Qué voy a señalar |
 |---|---|---|
-| **M1 · Biblioteca y mapa** | Permite buscar fichas por texto o código. El mapa las agrupa para navegar por la familia. | «Empiezo aquí para encontrar la parte que quiero consultar. Puedo escribir su código o buscarla desde el mapa». |
-| **M2 · Ficha** | Resume una parte. Muestra el título, la edición, su propósito y a quién va dirigida. | «La ficha me explica de qué trata esta parte. Si abro la estructura de la lista, veo cuántas preguntas tiene cada apartado». |
-| **M3 · Acceso al documento** | Abre la fuente oficial e indica el tipo de acceso de la edición publicada. | «Desde aquí puedo ir al sitio de ISO para consultar la publicación. En la ficha puedo ver si su acceso es gratuito o de pago». |
-| **M4 · Evaluaciones** | Reúne el equipo, el enunciado del cliente y la lista de preguntas. Cada integrante responde las preguntas que le corresponden y puede adjuntar sus evidencias. | «Aquí elijo el equipo y la lista. El cliente deja escrito qué trabajo pidió. Luego el equipo contesta las preguntas y guarda sus respuestas en una evaluación compartida». |
-| **M5 · Tablero** | Calcula el porcentaje, muestra el estado y reúne las brechas, las acciones de mejora y el historial. | «Aquí veo cuánto se ha comprobado. Si encuentro una respuesta Parcial o No cumple, puedo ver qué faltó, quién figura como responsable y qué acción se propuso». |
-| **M6 · Reportes** | Descarga una evaluación en PDF, Excel o CSV. El tablero también permite descargar un PDF consolidado de la organización. | «Puedo llevarme un archivo con el resultado y las respuestas del corte que estoy consultando». |
-| **M7 · Administración** | Gestiona cuentas, funciones del equipo, fichas públicas y versiones de las listas. | «Aquí preparo quién participa y con qué permisos. También puedo actualizar las preguntas creando otra versión, para que las evaluaciones anteriores conserven la lista con la que se hicieron». |
+| **M1 · Biblioteca** | Buscar por texto o código, filtrar por categoría y explorar el mapa de la familia. | Busco el Perfil Básico y enseño dónde se encuentra en el catálogo. |
+| **M2 · Ficha** | Ver la edición, el propósito, a quién va dirigida, el resumen y las relaciones disponibles. | Abro la ficha de **29110-5-1-2** y enseño el índice de sus 47 preguntas. |
+| **M3 · Acceso** | Consultar la publicación oficial y ver el tipo de acceso informado en la ficha. | Abro el enlace de la edición que aparece en pantalla. |
+| **M4 · Evaluaciones** | Elegir la organización, consultar el enunciado, iniciar o continuar una evaluación, responder preguntas y adjuntar evidencia. | Jerson muestra el enunciado; Ariel y Alexander guardan dos respuestas en el mismo borrador. |
+| **M5 · Tablero** | Mostrar el porcentaje, el estado, la distribución de respuestas, los aportes por rol, las brechas y el historial. | Leidy busca la brecha de Alexander y señala su acción de mejora. |
+| **M6 · Reportes** | Descargar el detalle de una evaluación en PDF, Excel o CSV, y un PDF consolidado desde el tablero. | Jerson abre el corte finalizado y descarga su PDF. |
+| **M7 · Administración** | Gestionar fichas, listas, cuentas y funciones del equipo. | Muestro quién tiene acceso y quién responde cada tipo de pregunta. |
 
-Los nombres M1 a M7 vienen de los [requisitos del proyecto](requisitos.md). Puedo explicarlos de corrido y luego mostrar cómo se conectan con un caso realista.
+Los módulos se corresponden con los [requisitos del proyecto](requisitos.md).
 
-### Las palabras que necesito entender para presentar
+## 3. Preparo la demo antes de compartir la pantalla
 
-- **Organización.** Es el espacio donde está el equipo que se evalúa. En la demo se llama **Mesa de Ayuda ESPE Demo**.
-- **Enunciado.** Es lo que el cliente pidió que se haga y se entregue. Sirve para saber qué queda dentro del trabajo.
-- **Lista y evidencia.** La lista contiene las preguntas. Una evidencia es el archivo o enlace que respalda una respuesta. Por ejemplo, si marco que el equipo revisó el alcance, puedo subir el registro de esa revisión.
-- **Brecha.** Es algo que falta hacer o completar. En el tablero aparece cuando una respuesta quedó en **Parcial** o **No cumple**.
-- **Borrador y corte finalizado.** El borrador es la evaluación abierta donde el equipo sigue guardando respuestas. Al finalizar, guardo el resultado tal como quedó. Jerson lo puede consultar y descargar.
+1. Abro la [aplicación de demostración](http://127.0.0.1:8082/) y dejo visible la **Biblioteca**. Si la app está detenida, uso el [arranque con Docker](guia_demo_precargada.md#iniciar-la-demo-de-la-exposicion). Para practicar el guion, uso [una copia de ensayo](guia_demo_precargada.md#crear-una-copia-de-ensayo-aislada).
+2. Descargo el [PDF de evidencias del ejercicio](../output/pdf/evidencias-mesa-ayuda-espe.pdf) en una carpeta fácil de encontrar y dejo abierta la página 1 para mostrar el registro de revisión técnica. Es el archivo que subo con Ariel. El PDF del enunciado de Jerson ya está cargado en la aplicación.
+3. Compruebo el estado inicial con **Leidy → Evaluaciones → Mesa de Ayuda ESPE Demo → Ver tablero**. Debo ver **3,2 %**. Si ya ensayé y cambié las respuestas, puedo [arrancar otra copia con los datos originales](guia_demo_precargada.md#arranque-y-reinicio-para-otro-ensayo). Vuelvo a la Biblioteca y cierro sesión antes de exponer.
 
-**Frase para pasar a la demo**
+### Cuentas en el orden en que voy a usarlas
 
-> «Ahora voy a hacer el recorrido completo con el mismo proyecto. Voy a cambiar de cuenta para mostrar qué hace cada persona y cómo sus acciones quedan reflejadas en una sola evaluación».
+La contraseña de prueba de todas estas cuentas es **`EspeDemo-29110!`**.
 
-## Parte 2. Demostración en vivo con Mesa de Ayuda ESPE
-
-## Antes de compartir mi pantalla
-
-- Abro la [aplicación de demostración](http://127.0.0.1:8082/) y dejo la Biblioteca visible, con la sesión cerrada.
-- Descargo el [PDF de evidencias](../output/pdf/evidencias-mesa-ayuda-espe.pdf) a una carpeta fácil de encontrar. Lo voy a subir durante la exposición.
-- Tengo las cuentas de la tabla a mano. Todas usan la clave de prueba **`EspeDemo-29110!`**.
-
-| Orden | Cuenta | Correo | Qué voy a mostrar con esta cuenta |
+| Orden | Cuenta | Correo | Qué haré con ella |
 |---|---|---|---|
-| 1 | Administrador | `admin.demo@ejemplo.com` | Reviso las cuentas y las funciones asignadas a la organización. |
-| 2 | Jerson | `jerson.demo@ejemplo.com` | **CL · Cliente.** Muestro el trabajo que pidió y el PDF del enunciado. |
-| 3 | Ariel | `ariel.demo@ejemplo.com` | **LT · Líder técnico** y **AN · Analista.** Para la pregunta BAS-21 elijo LT y adjunto una evidencia. |
-| 4 | Alexander | `alexander.demo@ejemplo.com` | **DIS · Diseñador**, **PR · Programador** y **ET · Equipo de trabajo.** Para la pregunta BAS-22 elijo PR y registro una mejora. |
-| 5 | Leidy | `leidy.demo@ejemplo.com` | **GP · Gestora del proyecto.** Reviso el tablero y cierro la evaluación. |
-| 6 | Jerson, para mostrar el resultado | `jerson.demo@ejemplo.com` | Como cliente, abro el corte que acaba de cerrarse y descargo el reporte. |
+| 1 | **Administrador** | `admin.demo@ejemplo.com` | Mostrar las cuentas y las funciones asignadas. |
+| 2 | **Jerson · CL** | `jerson.demo@ejemplo.com` | Mostrar el encargo del cliente y el PDF del enunciado. |
+| 3 | **Ariel · LT y AN** | `ariel.demo@ejemplo.com` | Usar **LT** para responder BAS-21 y adjuntar la evidencia. |
+| 4 | **Alexander · DIS, PR y ET** | `alexander.demo@ejemplo.com` | Usar **PR** para responder BAS-22 y registrar una mejora. |
+| 5 | **Leidy · GP** | `leidy.demo@ejemplo.com` | Revisar el tablero completo y cerrar el borrador. |
+| 6 | **Jerson · CL** | `jerson.demo@ejemplo.com` | Abrir la evaluación recién cerrada y descargar el reporte. |
 
-Los tres integrantes que responden tienen una cuenta de tipo **Evaluador**. Jerson tiene una cuenta de tipo **Consultor** y cumple la función **CL** dentro de esta organización. La cuenta da el permiso general y la función asignada indica en qué preguntas puede participar cada integrante.
+**Cada vez que cambio de cuenta:** vuelvo con la flecha de la app hasta **Biblioteca**, pulso **Cerrar sesión**, luego **Iniciar sesión**, escribo el correo y la contraseña y pulso **Ingresar**. En pantalla angosta, algunos botones aparecen como iconos. Para ver su nombre, dejo el cursor encima.
 
-Para cambiar de cuenta en el mismo navegador, uso la flecha de la aplicación hasta regresar a **Biblioteca** y pulso el icono **Cerrar sesión** de la esquina superior. Luego pulso **Iniciar sesión** e ingreso con la siguiente cuenta.
+## 4. Guion de la exposición en vivo
 
-**Cómo sé que estoy listo.** Con Leidy, en **Evaluaciones → Mesa de Ayuda ESPE Demo**, la lista `29110-5-1-2` debe ofrecer **Continuar** y su tablero debe mostrar **3,2 %**. Ese es el punto de partida de este guion. Si ya completé el borrador en el ensayo, preparo otra copia de la demostración con su propio puerto desde la [guía de arranque](guia_demo_precargada.md#arranque-y-reinicio-para-otro-ensayo).
+### Paso 1 · 00:00–02:00 · Presento el caso y abro la Biblioteca
 
-### 1. Biblioteca, mapa, ficha y acceso
+**Digo**
 
-**Digo**:
+> «Buenos días, ingeniero. Voy a mostrar nuestra aplicación para consultar ISO/IEC 29110 y revisar, mediante preguntas, cómo trabajó un equipo. El ejemplo es una mesa de ayuda. El cliente quiere registrar solicitudes, asignarlas y consultar su estado. Voy a mostrar cómo el equipo evalúa ese trabajo, adjunta pruebas y entrega un resultado que el cliente puede consultar».
 
-> «Para esta demostración, somos cuatro personas preparando un prototipo de mesa de ayuda para la ESPE. El prototipo permitiría registrar una solicitud de soporte, asignar un responsable y consultar su estado. Con nuestra aplicación voy a evaluar cómo trabaja ese equipo. Empiezo en la Biblioteca, con el Perfil Básico».
+> «La familia ISO/IEC 29110 se dirige a entidades muy pequeñas. Para este caso usamos el Perfil Básico de software. Un equipo de cuatro personas entrega un prototipo, así que podemos explicar cómo organizó el encargo y cómo realizó el trabajo técnico. Esas dos partes corresponden a Gestión del Proyecto e Implementación de Software».
 
-**Hago**:
+**Hago**
 
-1. Desde la **Biblioteca** puedo usar **Mapa de la familia** para mostrar dónde están agrupadas las fichas. Regreso y escribo `29110-5-1-2` en el buscador.
-2. Pulso **Abrir ficha**. Señalo la edición y el tipo de acceso. Abro el enlace de la publicación y luego regreso a la ficha.
-3. Pulso **Consultar estructura de la lista**. Señalo el total de **47 preguntas** y los apartados. Pulso **Cerrar**.
+1. En la pantalla de inicio muestro que puedo buscar en la **Biblioteca** con la sesión cerrada.
+2. Abro **Mapa de la familia**. Señalo que las partes están agrupadas por tema y vuelvo a la Biblioteca.
+3. En el buscador escribo `29110-5-1-2` y pulso **Abrir ficha** en el resultado del **Perfil Básico**.
 
-**Digo**:
+**Qué debo ver:** la ficha del Perfil Básico de software. Este paso demuestra cómo encontrar una parte. Todavía estoy consultando información.
 
-> «Esta ficha resume la parte del Perfil Básico y enlaza el documento de ISO. Dentro de la aplicación tenemos una lista de preguntas para revisar el trabajo del equipo. Aquí veo el índice de esa lista: me dice cuántas preguntas hay y cómo están agrupadas. Las respuestas las voy a guardar en Evaluaciones».
+### Paso 2 · 02:00–04:00 · Distingo la ficha, la fuente oficial y las preguntas
 
-### 2. Administrador · Muestro quién puede hacer cada cosa
+**Hago**
 
-**Hago**:
+1. En la ficha señalo el código **29110-5-1-2**, la edición **2025** y el acceso **Gratuito** que indica la aplicación.
+2. Pulso el botón que lleva a la fuente oficial y muestro la página de publicación. Regreso a la ficha.
+3. Pulso **Consultar estructura de la lista**. Leo **47 preguntas en total** y señalo un apartado, como **Requisitos** o **Diseño**. Cierro el cuadro.
 
-1. Inicio sesión como **Administrador**. Desde la Biblioteca pulso el icono **Administración**.
-2. Abro **Cuentas y roles**. Señalo los nombres del equipo y el permiso de cuenta **Evaluador** o **Consultor**.
-3. Regreso a **Administración → Roles del Perfil Básico**. Selecciono **Mesa de Ayuda ESPE Demo** y muestro las funciones asignadas. Puedo elegir a Alexander y después a Jerson para mostrar los dos casos.
+**Digo**
 
-**Digo**:
+> «Estoy en la ficha de nuestra biblioteca. Aquí veo un resumen de la parte y, desde el botón de acceso, puedo abrir su publicación oficial. El cuadro de estructura me muestra cuántas preguntas preparó la aplicación y cómo las agrupó. Para leer una pregunta completa y contestarla voy a Evaluaciones».
 
-> «La cuenta permite entrar al sistema. Después, para esta organización, asigno la función de cada persona. Leidy gestiona el proyecto. Ariel es líder técnico y analista. Alexander aporta en diseño, programación e integración. Jerson es el cliente: puede registrar lo que pidió y consultar las evaluaciones finalizadas».
+> «La parte 4-1 especifica los perfiles y la guía 5-1-2 explica cómo aplicar el Perfil Básico en la gestión y la implementación. Usamos preguntas académicas propias para poder revisar prácticas concretas y pedir evidencias. En cada pregunta se puede ver qué se espera como prueba, qué roles participan y cuál es la referencia de la lista. Los códigos BAS identifican preguntas de la herramienta y el contraste completo de las 47 preguntas sigue pendiente».
 
-Si el ingeniero pregunta dónde se crea el equipo, muestro **Evaluaciones → Nueva organización**. Ahí se ingresa el nombre, el número de personas y el perfil objetivo. El equipo de esta exposición ya está creado con el nombre **Mesa de Ayuda ESPE Demo**.
+[Publicación oficial de ISO/IEC 29110-5-1-2:2025](https://www.iso.org/standard/82669.html) · [Relación con la Tabla 7 de la asignatura](catalogo/trazabilidad_tabla7.md)
 
-Si pregunta qué más hay en Administración, vuelvo a su pantalla principal. En **Normas, apartados e ítems** se gestionan las listas de preguntas. En **Familias y fichas públicas** se administran las fichas que aparecen en la Biblioteca. Puedo abrir las opciones para mostrarlas y regresar al recorrido.
+**Qué debo ver:** el total y los números por apartado. Si otra ficha muestra una edición anterior, un reemplazo o una enmienda, cada enlace lleva al documento o proyecto que indica su etiqueta.
 
-### 3. Jerson · Muestro el trabajo que pidió el cliente
+### Paso 3 · 04:00–06:30 · Como administrador, explico cómo se prepara al equipo
 
-**Hago**:
+**Hago**
 
-1. Cambio a **Jerson** y entro a **Evaluaciones**. En **Organización activa** elijo **Mesa de Ayuda ESPE Demo**.
-2. Pulso **Enunciado del trabajo**. Señalo el título y el alcance. Pulso **Descargar PDF del enunciado** si voy a mostrar el archivo.
-3. Regreso al historial y muestro que Jerson ve **un corte finalizado**. El borrador que trabaja el equipo aparecerá en su historial cuando se cierre.
+1. Inicio sesión como **Administrador**. En la Biblioteca pulso el icono **Administración**.
+2. Abro **Cuentas y roles**. Señalo un **Evaluador**, por ejemplo Ariel, y un **Consultor**, Jerson.
+3. Vuelvo a **Administración → Roles del Perfil Básico**. En **Organización**, elijo **Mesa de Ayuda ESPE Demo**. En **Cuenta**, selecciono a Ariel y señalo **LT** y **AN**. Selecciono a Jerson y muestro **CL**.
 
-**Digo**:
+**Digo**
 
-> «Ahora entré con la cuenta del cliente. El enunciado es lo que el cliente pidió. En el ejemplo solicitó registrar solicitudes, asignar un responsable y consultar el estado. El equipo usa este alcance para saber qué debe revisar. Jerson puede consultar los resultados que el equipo ya cerró».
+> «Una cuenta me dice qué puede hacer alguien en la aplicación. Una función del equipo me dice en qué puede participar esa persona dentro de esta organización. Ariel puede evaluar y aquí tiene asignadas las funciones de líder técnico y analista. Jerson entra como consultor y tiene la función de cliente. Leidy coordina el proyecto; Alexander aporta como diseñador, programador y miembro del equipo de trabajo».
 
-### 4. Ariel · Guardo un Cumple con evidencia
+> «El catálogo se puede consultar sin cuenta porque está pensado para orientar. Para trabajar con una evaluación necesitamos identificar a la persona y a su equipo. El servidor comprueba ese permiso antes de guardar cada aporte. Así conservamos quién respondió y desde qué función del proyecto. Las preguntas también tienen versión. Si actualizamos los criterios, podemos usar la nueva versión en evaluaciones nuevas y conservar el contexto de las anteriores».
 
-**Hago**:
+**Si quiero ampliar Administración sin editar datos**, regreso al menú principal y señalo estas opciones.
 
-1. Cambio a **Ariel**. Voy a **Evaluaciones → Mesa de Ayuda ESPE Demo**, busco `29110-5-1-2` y pulso **Continuar**.
-2. Localizo **BAS-21**, que pregunta si el equipo técnico revisó el alcance antes de implementar. Si cuesta encontrarla, uso el buscador del navegador con **Ctrl + F → BAS-21** o el filtro de rol **LT** en la lista.
-3. En esa pregunta pulso **Cumple** y completo el cuadro.
+| Opción que muestro | Qué digo que hace |
+|---|---|
+| **Cuentas y roles** | «Aquí creo y edito cuentas, las activo o desactivo y puedo restablecer su contraseña». |
+| **Roles del Perfil Básico** | «Aquí asigno las funciones a cada persona dentro de la organización seleccionada». |
+| **Normas, apartados e ítems** | «Aquí gestiono las preguntas. Si la lista cambia, puedo guardar otra versión y activarla para evaluaciones nuevas. Los cortes previos conservan su versión». |
+| **Familias y fichas públicas** | «Aquí se publican, editan, archivan y restauran las fichas que se muestran al público». |
 
-   | Campo | Qué pongo |
+Si me piden enseñar el formulario para crear un equipo, vuelvo a **Evaluaciones → Nueva organización** y muestro los tres campos: nombre, número de personas y perfil objetivo. Para este recorrido el equipo ya tiene nombre **Mesa de Ayuda ESPE Demo**, **4 personas** y perfil **Básico**. Pulso **Cancelar** y sigo con la organización que trae la demo.
+
+### Paso 4 · 06:30–08:30 · Como Jerson, muestro qué pidió el cliente
+
+**Hago**
+
+1. Cambio a **Jerson**, pulso **Evaluaciones** y, en **Organización activa**, elijo **Mesa de Ayuda ESPE Demo**.
+2. Pulso **Enunciado del trabajo**. Muestro el título **Prototipo de mesa de ayuda para la ESPE**, el campo **Alcance y entregables** y el botón **Descargar PDF del enunciado**.
+3. Regreso y señalo la evaluación **Finalizada** que ya existe como referencia. Jerson ve ese corte. El borrador todavía lo está trabajando el equipo.
+
+**Digo**
+
+> «Jerson entró con la cuenta del cliente. El enunciado es el encargo. Podemos leer qué pidió, qué se va a entregar y qué trabajo se acordó. En este caso la entrega se prueba en una instalación local. Ahora usaré ese encargo para entender las preguntas que contesta el equipo».
+
+> «Esto se relaciona con Gestión del Proyecto porque las tareas y la entrega deben partir del trabajo acordado. Si más adelante surge una función nueva, puedo volver a este documento para identificar si formaba parte del alcance. En la evaluación anterior, BAS-01 registra el alcance como una práctica comprobada. El PDF del enunciado conserva el encargo completo».
+
+**Qué debo ver:** un enunciado guardado con su PDF y **una evaluación finalizada** en la pantalla de Jerson. Si me preguntan cómo se registra el enunciado, señalo los campos **Título**, **Alcance y entregables** y el botón **Guardar enunciado**.
+
+### Paso 5 · 08:30–12:00 · Como Ariel, respondo una pregunta y guardo la evidencia
+
+**Hago**
+
+1. Cambio a **Ariel** y abro **Evaluaciones**. Elijo **Mesa de Ayuda ESPE Demo** y, en **Buscar una norma**, escribo `29110-5-1-2`.
+2. Pulso **Continuar**. Ese botón abre la evaluación que el equipo ya está trabajando. **Iniciar** sirve cuando voy a crear una evaluación nueva.
+3. Abro **Parámetros de evaluación** para enseñar cómo se interpreta cada respuesta. Luego localizo **BAS-21**. Puedo usar el selector **Rol del Perfil Básico** y elegir **LT** para encontrarla. La pregunta es si el equipo técnico revisó el alcance antes de implementar.
+4. En BAS-21 pulso **Cumple** y relleno el cuadro.
+
+   | Campo | Texto o valor que uso |
    |---|---|
    | Rol que evalúa esta pregunta | **LT · Líder técnico** |
    | Resultado | **Cumple (C)** |
-   | Responsable de la práctica | **Ariel Llumiquinga** |
-   | Observación | El equipo técnico revisó el alcance del prototipo antes de implementar. |
+   | Responsable de la práctica | `Ariel Llumiquinga` |
+   | Observación | `El equipo técnico revisó el alcance del prototipo antes de implementar.` |
 
-4. Pulso **Guardar respuesta**. En la misma pregunta abro **Archivos de evidencia**, escribo `Página 1. Registro de revisión técnica del alcance`, pulso **Adjuntar archivo** y elijo el PDF que descargué. Cuando aparezca en la lista, puedo descargarlo para mostrar que se guardó.
+5. Dejo la fecha que aparece si estoy registrando la práctica hoy. Dejo vacíos **Acción de mejora** y **Enlace de evidencia HTTP(S)**. Pulso **Guardar respuesta** para que la pregunta quede registrada.
+6. En la misma pregunta abro **Archivos de evidencia → Seleccionar archivo** y elijo [evidencias-mesa-ayuda-espe.pdf](../output/pdf/evidencias-mesa-ayuda-espe.pdf). Escribo `Página 1. Registro de revisión técnica del alcance` en **Descripción de la evidencia** y pulso **Guardar archivo**.
+7. Espero el mensaje **Archivo guardado** y señalo el PDF en la lista. Pulso **Cerrar** y vuelvo a abrir **Archivos de evidencia**. Uso **Descargar evidencia** para mostrar la página 1. En ese cuadro también puedo señalar el espacio para guardar un enlace con descripción.
 
-**Digo**:
+**Digo**
 
-> «Aquí voy a responder una sola pregunta para mostrar el procedimiento. Ariel entra como líder técnico, marca Cumple y escribe quién se responsabilizó de la práctica. El PDF que adjunto contiene el registro de esa revisión. Así puedo volver después y ver en qué se basó la respuesta».
+> «Esta pregunta se refiere a una tarea concreta: revisar lo que pidió el cliente antes de programar. En este ejemplo Ariel hizo la revisión como líder técnico. Por eso marco Cumple y adjunto la página que la documenta. El rol indica desde qué función aporta Ariel. El responsable indica quién se hizo cargo de esa práctica».
 
-### 5. Alexander · Registro un No cumple y propongo una mejora
+> «La revisión del alcance ayuda a iniciar la implementación con una referencia común. En la página 1 se ven las funciones revisadas. También aparece una regla de cierre pendiente. Esa regla corresponde al detalle de requisitos, que el equipo lleva por separado en BAS-23 como Parcial. Una práctica puede estar comprobada mientras otra todavía requiere trabajo. El archivo queda ligado a BAS-21 para que quien consulte el corte pueda saber exactamente qué respuesta respalda».
 
-**Hago**:
+**Qué debo ver:** la respuesta **Cumple**, el rol **LT**, el nombre de Ariel y el PDF en esa misma pregunta. El enunciado explica el encargo completo. Este PDF sirve como prueba de una respuesta específica.
 
-1. Cambio a **Alexander**. En la misma organización y lista pulso **Continuar**. Busco **BAS-22**, sobre la preparación del entorno de desarrollo.
-2. Pulso **No cumple** y guardo estos datos.
+### Paso 6 · 12:00–14:00 · Como Alexander, registro una brecha y su acción
 
-   | Campo | Qué pongo |
+**Hago**
+
+1. Cambio a **Alexander**. Entro en **Evaluaciones**, elijo el mismo equipo, busco la misma parte y pulso **Continuar**.
+2. Localizo **BAS-22**. La pregunta es si está preparado el entorno de desarrollo. Pulso **No cumple** y lleno el cuadro.
+
+   | Campo | Texto o valor que uso |
    |---|---|
    | Rol que evalúa esta pregunta | **PR · Programador** |
    | Resultado | **No cumple (NC)** |
-   | Responsable de la práctica | **Alexander Ñacato** |
-   | Observación | Todavía falta una guía para que otra persona pueda instalar y preparar el entorno de desarrollo. |
-   | Acción de mejora | Escribir los pasos de instalación y probarlos en el equipo de Ariel. |
+   | Responsable de la práctica | `Alexander Ñacato` |
+   | Observación | `Todavía falta una guía para que otra persona pueda instalar y preparar el entorno de desarrollo.` |
+   | Acción de mejora | `Escribir los pasos de instalación y probarlos en el equipo de Ariel.` |
 
-**Digo**:
+3. Pulso **Guardar respuesta**. Si quiero enseñar una validación, primero intento guardar dejando vacía la **Observación**. La aplicación la pide para **No cumple**. Después escribo el texto y guardo.
 
-> «Ahora entro con otra cuenta y continúo la misma evaluación. Aquí encontré algo que falta: otra persona todavía no puede preparar el entorno siguiendo una guía. Dejo escrito qué falta y propongo una acción concreta. Esa acción aparecerá en el tablero».
+**Digo**
 
-### 6. Leidy · Reviso el tablero y finalizo
+> «Sigo en el mismo borrador con otra cuenta. Ahora respondo como programador. En este ejemplo falta una guía para que otro integrante pueda instalar y preparar el entorno. La observación dice qué falta hoy. La acción de mejora dice qué vamos a hacer para resolverlo. Leidy podrá localizar esa acción desde el tablero».
 
-**Hago**:
+> «Preparar el entorno respalda el inicio de la implementación. En un equipo pequeño, poder repetir la instalación permite que otra persona ejecute y compruebe el trabajo. Voy a guardar la brecha con un criterio verificable: que Ariel pueda preparar el entorno siguiendo la guía».
 
-1. Cambio a **Leidy**. Entro en **Evaluaciones**, elijo **Mesa de Ayuda ESPE Demo** y pulso **Ver tablero**.
-2. Muestro el porcentaje. Si partí del borrador inicial y guardé solo BAS-21 y BAS-22 como indica el guion, debo ver **5,3 %**, **43 preguntas pendientes** y **2 brechas**.
-3. En **Brechas y acciones**, filtro por **NC** para encontrar **BAS-22** y señalo la acción de mejora que escribí.
-4. Regreso a la lista, pulso **Continuar → Finalizar evaluación**, leo el aviso y pulso **Confirmar finalización**.
+**Qué debo ver:** **BAS-22** queda en **No cumple** y muestra la acción registrada. Alexander puede aportar en sus preguntas. Leidy, con GP, puede revisar el borrador completo y cerrarlo.
 
-**Digo**:
+### Paso 7 · 14:00–16:30 · Como Leidy, explico el tablero y su cálculo
 
-> «El tablero reúne las respuestas del equipo. En este ejercicio contestamos cuatro de las 47 preguntas. Tenemos dos Cumple, un Parcial y un No cumple. Eso da dos puntos y medio sobre 47, aproximadamente 5,3 %. El porcentaje es bajo porque todavía quedan 43 preguntas por responder. Aquí veo también las dos brechas. Voy a cerrar este corte de demostración para que Jerson pueda consultarlo».
+**Hago**
 
-### 7. Jerson · Consulto el resultado y descargo el informe
+1. Cambio a **Leidy** y voy a **Evaluaciones → Mesa de Ayuda ESPE Demo → Ver tablero**.
+2. Muestro el porcentaje y el estado **En inicio**. Bajo a la distribución de resultados y señalo cuántas respuestas hay de cada tipo.
+3. En **Brechas y acciones**, abro el filtro **Valor** y elijo **NC**. Señalo **BAS-22**, a Alexander y la acción de escribir y probar la guía de instalación.
+4. Si hay tiempo, muestro **Cumplimiento por rol del Perfil Básico** y el **Historial de cortes finalizados**. Los aportes por rol muestran las respuestas que se registraron con esa función. El historial conserva los cortes que el equipo ya cerró.
 
-**Hago**:
+**Digo**
 
-1. Cambio a **Jerson** y vuelvo a **Evaluaciones → Mesa de Ayuda ESPE Demo**.
-2. Muestro que ahora hay **dos cortes finalizados**. Abro el que acabo de cerrar, con el resultado de **5,3 %**.
-3. Abro **BAS-21** y muestro la evidencia guardada. En **Descargar reporte**, elijo **PDF** y abro el archivo. Señalo el nombre de la organización, la parte evaluada y una respuesta. En el mismo menú también puedo elegir **Excel (XLSX)** o **CSV**.
+> «El tablero resume las respuestas guardadas. Con las dos que añadimos en vivo, tenemos cuatro respuestas: dos Cumple, una Parcial y una No cumple. Eso da dos puntos y medio sobre 47 preguntas aplicables, aproximadamente 5,3 %. Las 43 preguntas que faltan todavía cuentan en el cálculo. En la lista de brechas puedo localizar las dos prácticas que requieren seguimiento y leer qué propone el equipo para mejorarlas».
 
-**Digo**:
+> «Un No aplica justificado sale del total porque corresponde a una práctica fuera del alcance. Una pregunta pendiente sigue en el total porque todavía queda por revisar. La fórmula y los estados son decisiones de nuestra autoevaluación académica. La relación con Gestión del Proyecto está en el seguimiento: detectamos una desviación, identificamos a un responsable y registramos la acción que podemos revisar en el siguiente corte».
 
-> «Al inicio Jerson veía un solo corte. Ahora aparece el que acabamos de cerrar. Puede leer las respuestas, descargar los archivos y obtener un informe de ese corte. Así queda registrado lo que el equipo comprobó y qué acciones propuso».
+**Qué debo ver**, si empecé con el borrador original y guardé solo BAS-21 y BAS-22.
 
-**Cierro con esta frase**:
+| Momento | Cumple | Parcial | No cumple | Pendientes | Brechas | Resultado |
+|---|---:|---:|---:|---:|---:|---:|
+| Antes de la demo, con dos respuestas cargadas | 1 | 1 | 0 | 45 | 1 | **3,2 %** |
+| Después de guardar BAS-21 y BAS-22 | 2 | 1 | 1 | 43 | 2 | **5,3 %** |
 
-> «Empecé desde la Biblioteca, identifiqué la lista que quería usar y mostré el trabajo que pidió el cliente. Después dos integrantes guardaron respuestas en la misma evaluación. El tablero reunió los resultados y, al cerrar, el cliente pudo consultar y descargar el informe».
+Si el ingeniero pregunta por qué marcar **No cumple** no subió el porcentaje, respondo: «Esa pregunta aporta cero puntos y ya estaba en el total mientras seguía pendiente. Lo que cambia es que ahora sabemos qué problema encontramos y qué acción vamos a tomar».
 
-### Tarjeta para tener al lado de la pantalla
+### Paso 8 · 16:30–18:00 · Como Leidy, cierro esta revisión
 
-1. **Biblioteca:** busco la ficha y enseño las 47 preguntas por apartados.
-2. **Administrador:** muestro las cuentas y asignaciones de Mesa de Ayuda.
-3. **Jerson:** muestro lo que pidió y el PDF del enunciado.
-4. **Ariel:** BAS-21, **LT**, **Cumple**, subo el PDF de evidencias.
-5. **Alexander:** BAS-22, **PR**, **No cumple**, escribo la acción de mejora.
-6. **Leidy:** tablero, **5,3 %**, dos brechas, **Finalizar evaluación**.
-7. **Jerson:** abro el nuevo corte y descargo el PDF.
+**Hago**
 
-Si tengo pocos minutos, muestro el mapa y la ficha juntos, enseño una sola pantalla de Administración y abro solo el reporte PDF. Si tengo más tiempo, puedo explicar los cuatro tipos de respuesta, mostrar cómo se clona una lista desde Administración o comparar el informe con la respuesta y su archivo.
+1. Regreso a **Evaluaciones**, abro **Continuar** en la misma lista y pulso **Finalizar evaluación**.
+2. Leo el aviso. Me dice cuántas preguntas siguen pendientes y si hay respuestas Cumple sin evidencia. Para demostrar el cierre, pulso **Confirmar finalización**.
+3. Vuelvo al historial y verifico que el corte pasó de **En curso** a **Finalizada**.
 
-## Preguntas que me puede hacer el ingeniero
+**Digo**
 
-| Si me pregunta… | Puedo responder… |
+> «Cerrar conserva las respuestas que ya tenemos y las deja disponibles para consulta. Este es un corte de práctica y el aviso deja claro que todavía hay preguntas pendientes. Si el equipo vuelve a evaluar después de hacer las mejoras, puede iniciar otro corte y comparar los resultados».
+
+> «Conviene distinguir dos decisiones del caso. Aquí cierro la revisión que contiene el trabajo registrado. La aceptación del prototipo es otra decisión del cliente y requiere sus propias pruebas y su acta. En el corte de referencia se puede ver esa práctica en BAS-44, que está en Parcial».
+
+**Qué debo ver:** la evaluación aparece finalizada. Al volver a abrirla puedo consultar sus respuestas y evidencias.
+
+### Paso 9 · 18:00–20:00 · Vuelvo como Jerson y entrego el reporte
+
+**Hago**
+
+1. Cambio a **Jerson**. Abro **Evaluaciones → Mesa de Ayuda ESPE Demo**.
+2. En la tabla aparecen **dos evaluaciones finalizadas**. Abro la que acabo de cerrar, con **5,3 %**. La anterior, precargada como referencia, tiene **9,6 %**.
+3. Muestro **BAS-21 → Archivos de evidencia**. Luego pulso **Descargar reporte → PDF** y abro el archivo. Señalo la organización, la evaluación y una respuesta. En el mismo menú puedo enseñar que existen **Excel (XLSX)** y **CSV**.
+4. Si me piden el resumen de toda la organización, regreso a **Ver tablero** y señalo **Descargar reporte consolidado PDF**. Este reporte reúne los resultados que puede consultar la cuenta.
+
+**Digo**
+
+> «Al principio Jerson veía un corte anterior. Después del cierre ya puede abrir el que acabamos de preparar. Aquí están las respuestas, sus evidencias y el reporte. El PDF sirve para compartir el resultado. Excel y CSV permiten revisar los datos como una tabla».
+
+> «La aplicación usa Flutter Web para las pantallas, un servicio Dart para comprobar permisos y aplicar las reglas, y SQLite para conservar los datos. Por eso, al cambiar de cuenta durante la demostración, cada persona recuperó la misma evaluación con los permisos de su función. El reporte sale de las respuestas guardadas en el corte que elegimos».
+
+**Cierro**
+
+> «En resumen, partí de la Biblioteca, elegí la lista del Perfil Básico y revisé el encargo del cliente. Ariel y Alexander guardaron respuestas en la misma evaluación. Leidy vio las brechas y cerró el corte. Jerson pudo consultar y descargar lo que el equipo registró. Ese es el flujo que une todos los módulos».
+
+## 5. Respuestas rápidas si el ingeniero me pregunta
+
+| Si me pregunta… | Respondo… |
 |---|---|
-| ¿Qué es una organización? | Es el espacio que reúne al equipo, el trabajo que pidió el cliente y sus evaluaciones. Aquí se llama Mesa de Ayuda ESPE Demo. |
-| ¿Qué diferencia hay entre una ficha y una lista? | La ficha explica el tema y enlaza la publicación de ISO. La lista contiene las preguntas que usamos para revisar ese trabajo. |
-| ¿Qué es una evidencia? | Es el respaldo de una respuesta. En BAS-21 mostramos el PDF del registro de revisión. |
-| ¿Qué diferencia hay entre Parcial, No cumple y No aplica? | Parcial significa que una parte está hecha. No cumple significa que la práctica aplica y falta cumplirla. No aplica significa que la práctica queda fuera del alcance y se explica por qué. |
-| ¿Qué ocurre si cambio las preguntas de una lista? | Desde Administración puedo clonar la lista y activar otra versión. Las evaluaciones ya guardadas conservan la versión que usaron. |
-| ¿Ese porcentaje certifica el proyecto? | Es el resultado de una autoevaluación académica con las preguntas y evidencias registradas. Sirve para ver el avance y decidir qué mejorar. |
+| ¿Qué significan las opciones de respuesta? | **Cumple** aporta 1 punto. **Parcial** aporta 0,5 cuando se comprobó una parte. **No cumple** aporta 0 cuando la pregunta sí corresponde al trabajo y falta cumplirla. **No aplica** se justifica y se quita del total de preguntas aplicables. |
+| ¿Qué diferencia hay entre No aplica y pendiente? | Pendiente significa que el equipo todavía debe revisar la pregunta y sigue contando en el total. No aplica significa que la práctica queda fuera del alcance por un motivo que se registra. |
+| ¿Qué es una brecha? | Una práctica que quedó Parcial o No cumple. La observación explica el problema y la acción de mejora dice cómo lo vamos a atender. |
+| ¿Dónde se ponen los criterios de cada pregunta? | La lista tiene parámetros generales. En Administración se pueden añadir criterios específicos para una pregunta dentro de una versión de la lista. |
+| ¿Por qué Jerson y Leidy pueden ver porcentajes distintos? | El tablero usa el corte más reciente que puede ver cada cuenta, por parte. Leidy puede ver el borrador. Jerson, como cliente de este equipo, puede consultar los cortes finalizados. |
+| ¿Qué ocurre si se cambia la lista? | El administrador puede clonar, editar y activar otra versión. Un corte existente conserva la versión de las preguntas con la que empezó. |
+| ¿Qué pasa si alguien pierde su contraseña? | El administrador entra a Cuentas y roles y usa Restablecer contraseña. La cuenta vuelve a entrar con su nueva clave. |
+| ¿La app certifica al equipo? | La aplicación entrega un resultado de autoevaluación académica basado en lo registrado. Con eso el equipo puede explicar el avance y las mejoras pendientes. |
 
-Si el ingeniero quiere revisar los demás botones de Administración o repetir todas las respuestas, tengo a mano la [guía de la demostración](guia_demo_precargada.md) y los [datos completos por rol](datos_demo_equipo.md).
+## 6. Campos listos para copiar
+
+| Pantalla o campo | Valor |
+|---|---|
+| Biblioteca y Buscar una norma | `29110-5-1-2` |
+| Organización activa | **Mesa de Ayuda ESPE Demo** |
+| Contraseña de las cuentas de prueba | `EspeDemo-29110!` |
+| Administrador | `admin.demo@ejemplo.com` |
+| Jerson | `jerson.demo@ejemplo.com` |
+| Ariel | `ariel.demo@ejemplo.com` |
+| Alexander | `alexander.demo@ejemplo.com` |
+| Leidy | `leidy.demo@ejemplo.com` |
+
+**Ariel · BAS-21**. Elige **LT · Líder técnico** y **Cumple (C)**. Conserva la fecha del formulario. Deja vacíos **Acción de mejora** y **Enlace de evidencia HTTP(S)**.
+
+| Campo | Copia este valor |
+|---|---|
+| Responsable de la práctica | `Ariel Llumiquinga` |
+| Observación | `El equipo técnico revisó el alcance del prototipo antes de implementar.` |
+| Descripción de la evidencia | `Página 1. Registro de revisión técnica del alcance` |
+| Archivo | [evidencias-mesa-ayuda-espe.pdf](../output/pdf/evidencias-mesa-ayuda-espe.pdf) |
+
+**Alexander · BAS-22**. Elige **PR · Programador** y **No cumple (NC)**. Conserva la fecha del formulario y deja vacío el enlace.
+
+| Campo | Copia este valor |
+|---|---|
+| Responsable de la práctica | `Alexander Ñacato` |
+| Observación de la brecha | `Todavía falta una guía para que otra persona pueda instalar y preparar el entorno de desarrollo.` |
+| Acción de mejora | `Escribir los pasos de instalación y probarlos en el equipo de Ariel.` |
+
+**Leidy**. En el tablero, elige **Valor → NC** para mostrar BAS-22. En el borrador confirma **Finalizar evaluación**. **Jerson** abre el nuevo corte de **5,3 %**, muestra el PDF de BAS-21 y descarga el reporte en **PDF**.
+
+Si me piden llenar el enunciado o crear una organización desde cero, los datos están en la [ficha de práctica por rol](datos_demo_equipo.md). Si ya cerré el corte durante el ensayo, uso la [guía para preparar otra copia](guia_demo_precargada.md#arranque-y-reinicio-para-otro-ensayo).

@@ -1,6 +1,8 @@
 # Documentación editable en LaTeX
 
-Los archivos de esta carpeta son fuentes editables para compilar por separado en un editor LaTeX, incluido Overleaf. Suba juntos los archivos de la carpeta y seleccione como principal `informe.tex`, `manual_usuario.tex`, `manual_tecnico.tex`, `evidencias.tex`, `guion_presentacion.tex`, `presentacion.tex` o `contraste_normativo.tex`; compile cada uno con XeLaTeX. Los documentos de texto necesitan `comun.tex` en la misma carpeta. Se utiliza Times New Roman cuando está disponible y una fuente compatible como alternativa. La presentación tiene páginas horizontales para proyectar.
+Los archivos de esta carpeta son fuentes editables para compilar por separado en un editor LaTeX, incluido Overleaf. Suba juntos los archivos de la carpeta y seleccione como principal `informe.tex`, `manual_usuario.tex`, `manual_tecnico.tex`, `evidencias.tex`, `presentacion.tex` o `contraste_normativo.tex`; compile cada uno con XeLaTeX. Los documentos de texto necesitan `comun.tex` en la misma carpeta. Se utiliza Times New Roman cuando está disponible y una fuente compatible como alternativa. La presentación tiene páginas horizontales para proyectar.
+
+El [guion de exposición de 20 minutos](../guion_demo_en_vivo.md) está en Markdown.
 
 `trazabilidad_aplicacion.tex` y su PDF relacionan requisitos, componentes, pruebas y pendientes. `listas_vigentes.tex` y su PDF contienen las listas iniciales seleccionadas por el servidor; regenere la fuente desde `server/` con `dart run tool/exportar_listas_latex.dart` y compile con XeLaTeX. El documento conserva códigos, preguntas, evidencias, roles y fuentes declaradas del código. Para una base modificada por administración se requiere un contraste adicional.
 

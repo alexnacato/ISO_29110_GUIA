@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design/app_theme.dart';
+import 'session_client.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({
@@ -10,7 +11,7 @@ class LoginPage extends StatefulWidget {
     super.key,
   });
 
-  final Future<void> Function(String username, String password) onLogin;
+  final Future<void> Function(String email, String password) onLogin;
   final bool busy;
   final String? error;
 
@@ -20,20 +21,20 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final username = TextEditingController();
+  final email = TextEditingController();
   final password = TextEditingController();
   bool showPassword = false;
 
   @override
   void dispose() {
-    username.dispose();
+    email.dispose();
     password.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (widget.busy || !formKey.currentState!.validate()) return;
-    widget.onLogin(username.text.trim(), password.text);
+    widget.onLogin(email.text.trim(), password.text);
   }
 
   Widget _brandPanel(bool compact, {bool fill = false}) => Container(
@@ -159,16 +160,17 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 30),
                 TextFormField(
-                  controller: username,
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Correo (o usuario anterior)',
-                    prefixIcon: Icon(Icons.person_outline),
+                    labelText: 'Correo',
+                    prefixIcon: Icon(Icons.email_outlined),
                   ),
-                  autofillHints: const [AutofillHints.username],
+                  autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Escribe tu usuario.'
-                      : null,
+                  validator: (value) => isValidEmail(value ?? '')
+                      ? null
+                      : 'Escribe un correo válido.',
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

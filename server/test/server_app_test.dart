@@ -11,7 +11,7 @@ void main() {
     final store = EvaluationStore.inMemory();
     try {
       await store.auth.createInitialAdmin(
-        username: 'admin',
+        username: 'admin@ejemplo.org',
         displayName: 'Alexander',
         password: 'clave-de-prueba-segura',
       );
@@ -21,7 +21,7 @@ void main() {
           'POST',
           Uri.parse('http://localhost/api/login'),
           body: jsonEncode({
-            'username': 'admin',
+            'username': 'admin@ejemplo.org',
             'password': 'clave-de-prueba-segura',
           }),
         ),

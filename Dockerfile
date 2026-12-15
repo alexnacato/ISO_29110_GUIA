@@ -28,6 +28,10 @@ WORKDIR /opt/server
 COPY server/pubspec.yaml server/pubspec.lock ./
 RUN dart pub get --enforce-lockfile
 COPY server/ ./
+# Use the SQLite library shipped in the container so startup works offline.
+RUN sqlite_library="$(ldconfig -p | awk '/libsqlite3\.so\.0 / {print $NF; exit}')" \
+    && test -n "$sqlite_library" \
+    && printf '\nhooks:\n  user_defines:\n    sqlite3:\n      source: system\n      name: %s\n' "$sqlite_library" >> pubspec.yaml
 
 FROM server-build AS runtime
 WORKDIR /opt/server

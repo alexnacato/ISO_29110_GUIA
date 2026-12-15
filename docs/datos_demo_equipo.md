@@ -53,6 +53,8 @@ Para probar el adjunto, sube el [PDF del enunciado](../output/pdf/enunciado-mesa
 3. En cada pregunta, pulsen **Añadir detalles y evidencia**, elijan explícitamente **Rol que evalúa esta pregunta** y **Resultado**, copien los campos de abajo y pulsen **Guardar respuesta**. Si el formulario solicita fecha, usen la del día de la demostración.
 4. Cuando cambie la persona, cierren sesión desde la Biblioteca, entren con la cuenta siguiente y pulsen **Continuar** en la misma lista de la misma organización.
 
+Para guardar cada PDF, abran **Archivos de evidencia → Seleccionar archivo**, elijan el documento, escriban su descripción y pulsen **Guardar archivo**. El mensaje **Archivo guardado** confirma la carga.
+
 ### Leidy Saraguro · GP
 
 | Pregunta | Resultado | Responsable de la práctica | Observación | Acción de mejora |

@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +14,12 @@ void main() {
   testWidgets('exige seleccionar rol y registra C con evidencia', (
     tester,
   ) async {
+    final originalPicker = FilePickerPlatform.instance;
+    final picker = _EvidencePicker();
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = originalPicker);
+    var uploadAttempts = 0;
+    Map<String, Object>? attachment;
     var saved = false;
     var finalized = false;
     String? savedEvidence;
@@ -21,8 +29,29 @@ void main() {
         return http.Response('{"links":[]}', 200);
       }
       if (request.url.path == '/api/evaluations/1/answers/7/attachments') {
+        if (request.method == 'POST') {
+          expect(request.headers['x-csrf-token'], 'csrf-de-prueba');
+          final data = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(data['filename'], 'evidencia.pdf');
+          expect(data['description'], 'Registro de revisión');
+          expect(base64Decode(data['contentBase64'] as String), _pdfBytes);
+          uploadAttempts++;
+          if (uploadAttempts == 1) return http.Response('Error temporal', 500);
+          attachment = {
+            'id': 5,
+            'filename': 'evidencia.pdf',
+            'size': _pdfBytes.length,
+            'description': 'Registro de revisión',
+          };
+          return http.Response('{"id":5,"filename":"evidencia.pdf"}', 201);
+        }
         return http.Response(
-          '{"attachments":[{"id":4,"filename":"plan.pdf","size":150}]}',
+          jsonEncode({
+            'attachments': [
+              {'id': 4, 'filename': 'plan.pdf', 'size': 150},
+              ?attachment,
+            ],
+          }),
           200,
         );
       }
@@ -241,7 +270,53 @@ void main() {
     await tester.tap(find.text('Archivos de evidencia'));
     await tester.pumpAndSettle();
     expect(find.text('plan.pdf'), findsOneWidget);
-    expect(find.text('Adjuntar archivo'), findsOneWidget);
+    final saveFile = find.widgetWithText(FilledButton, 'Guardar archivo');
+    expect(saveFile.hitTestable(), findsOneWidget);
+    expect(tester.widget<FilledButton>(saveFile).onPressed, isNull);
+    await tester.tap(find.text('Seleccionar archivo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Seleccionado: evidencia.pdf'), findsNothing);
+    expect(uploadAttempts, 0);
+    picker.file = _EvidenceFile();
+    await tester.tap(find.text('Seleccionar archivo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Seleccionado: evidencia.pdf'), findsOneWidget);
+    expect(uploadAttempts, 0);
+    await tester.tap(saveFile);
+    await tester.pumpAndSettle();
+    expect(find.text('Describe qué demuestra el archivo.'), findsOneWidget);
+    expect(uploadAttempts, 0);
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Registro de revisión',
+    );
+    await tester.tap(saveFile);
+    await tester.pumpAndSettle();
+    expect(uploadAttempts, 1);
+    expect(
+      find.textContaining('No se pudo guardar el archivo'),
+      findsOneWidget,
+    );
+    expect(find.text('Seleccionado: evidencia.pdf'), findsOneWidget);
+    await tester.tap(saveFile);
+    await tester.pumpAndSettle();
+    expect(uploadAttempts, 2);
+    expect(find.text('Archivo guardado: evidencia.pdf'), findsOneWidget);
+    expect(find.text('evidencia.pdf'), findsOneWidget);
+    expect(tester.widget<FilledButton>(saveFile).onPressed, isNull);
+    await tester.binding.setSurfaceSize(const Size(400, 360));
+    await tester.pumpAndSettle();
+    expect(saveFile.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.binding.setSurfaceSize(null);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Archivos de evidencia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archivos de evidencia'));
+    await tester.pumpAndSettle();
+    expect(find.text('evidencia.pdf'), findsOneWidget);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
     expect(
@@ -267,6 +342,56 @@ void main() {
     expect(finalized, isTrue);
     expect(find.text('Evaluación finalizada'), findsOneWidget);
     expect(find.text('Editar detalles y evidencia'), findsNothing);
+    await tester.ensureVisible(find.text('Archivos de evidencia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archivos de evidencia'));
+    await tester.pumpAndSettle();
+    expect(find.text('evidencia.pdf'), findsOneWidget);
+    expect(saveFile, findsNothing);
     client.close();
   });
+}
+
+final _pdfBytes = Uint8List.fromList(ascii.encode('%PDF-1.4'));
+
+class _EvidencePicker extends FilePickerPlatform {
+  PlatformFile? file;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    void Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => [?file];
+}
+
+final class _EvidenceFile extends PlatformFile {
+  @override
+  String get name => 'evidencia.pdf';
+
+  @override
+  Uri get uri => Uri.file(name);
+
+  @override
+  Never get xFile => throw UnsupportedError('Test file');
+
+  @override
+  int lengthSync() => _pdfBytes.length;
+
+  @override
+  Future<int> length() async => lengthSync();
+
+  @override
+  Future<Uint8List> readAsBytes() async => _pdfBytes;
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(_pdfBytes);
 }

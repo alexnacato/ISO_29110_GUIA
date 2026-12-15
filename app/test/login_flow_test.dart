@@ -52,7 +52,7 @@ void main() {
         }
         if (request.method == 'POST' && request.url.path == '/api/login') {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
-          expect(body['username'], 'alexander');
+          expect(body['username'], 'alexander@ejemplo.org');
           expect(body['password'], 'clave-de-prueba-segura');
           return http.Response(
             jsonEncode({
@@ -111,6 +111,13 @@ void main() {
       );
       await tester.enterText(fields.first, 'alexander');
       await tester.enterText(fields.last, 'clave-de-prueba-segura');
+      await tester.tap(find.widgetWithText(FilledButton, 'Ingresar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Correo'), findsOneWidget);
+      expect(find.text('Escribe un correo válido.'), findsOneWidget);
+      expect(calls, ['GET /api/session']);
+
+      await tester.enterText(fields.first, ' alexander@ejemplo.org ');
       await tester.tap(find.widgetWithText(FilledButton, 'Ingresar'));
       await tester.pumpAndSettle();
       expect(find.text('Guía de evaluación'), findsOneWidget);
